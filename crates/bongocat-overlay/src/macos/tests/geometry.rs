@@ -9,6 +9,14 @@ fn main_window_level_tracks_always_on_top() {
     assert_eq!(main_window_level(false), NSNormalWindowLevel);
 }
 
+#[test]
+fn only_windows_that_share_an_area_overlap() {
+    let at = |x, y| NSRect::new(NSPoint::new(x, y), NSSize::new(100.0, 50.0));
+    assert!(windows_overlap(at(0.0, 0.0), at(99.0, -49.0)));
+    assert!(!windows_overlap(at(0.0, 0.0), at(100.0, 0.0)));
+    assert!(!windows_overlap(at(0.0, 0.0), at(0.0, 50.0)));
+}
+
 /// The always-on-top level has a neighbour on either side it must stay between.
 ///
 /// Above the menu bar: `NSMainMenuWindowLevel` is the level macOS gives its own

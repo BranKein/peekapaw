@@ -31,6 +31,8 @@ pub(crate) struct NativeOverlay {
     /// resets it together with the panel that carries it.
     pub(crate) applied_alpha: f64,
     pub(crate) applied_click_through: bool,
+    /// The configured level, and the product's own window the cat stepped behind.
+    pub(crate) applied_level: (bool, Option<isize>),
     /// Something changed since the last presented frame.
     pub(crate) needs_draw: bool,
 }
@@ -183,6 +185,7 @@ impl NativeOverlay {
             corner_radius_percent: options.corner_radius_percent,
             applied_alpha: f64::from(options.opacity_percent) / 100.0,
             applied_click_through: options.click_through,
+            applied_level: (options.always_on_top, None),
             needs_draw: true,
         })
     }
@@ -352,8 +355,21 @@ impl NativeOverlay {
         Ok(())
     }
 
-    pub(crate) fn set_always_on_top(&self, always_on_top: bool) {
-        self.panel.setLevel(main_window_level(always_on_top));
+    /// Keep the configured level, or stand directly behind `front`, a window of the
+    /// product's own that the cat would otherwise cover.
+    pub(crate) fn apply_level(&mut self, always_on_top: bool, front: Option<&NSWindow>) {
+        let front = front.filter(|_| always_on_top);
+        let level = (always_on_top, front.map(NSWindow::windowNumber));
+        if level == self.applied_level {
+            return;
+        }
+        self.panel
+            .setLevel(front.map_or(main_window_level(always_on_top), NSWindow::level));
+        if let Some(front) = front {
+            self.panel
+                .orderWindow_relativeTo(NSWindowOrderingMode::Below, front.windowNumber());
+        }
+        self.applied_level = level;
     }
 
     pub(crate) fn set_click_through(&self, click_through: bool) {

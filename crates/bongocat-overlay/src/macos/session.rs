@@ -275,9 +275,6 @@ impl ProductOverlaySession {
                     };
                     self.overlay.resize(bounds)?;
                 }
-                if next_options.always_on_top != self.options.always_on_top {
-                    self.overlay.set_always_on_top(next_options.always_on_top);
-                }
             }
             self.options = next_options;
         }
@@ -549,7 +546,23 @@ impl ProductOverlaySession {
         // read fresh every frame, so releasing the key restores both settings on
         // the next one without either of them being touched.
         let held = options.hold_modifier_pressed(pressed_modifiers);
-        let takes_pointer = !options.click_through || held;
+        // The settings window is there to be used: the cat waits behind it, and what
+        // the pointer does over it is not meant for the cat.
+        let front = self
+            .application
+            .keyWindow()
+            .filter(|window| windows_overlap(window.frame(), self.overlay.panel.frame()));
+        if self.overlay.panel.isVisible() {
+            self.overlay
+                .apply_level(options.always_on_top, front.as_deref());
+        }
+        let on_front = front.is_some_and(|window| {
+            let frame = window.frame();
+            let NSPoint { x, y } = NSEvent::mouseLocation();
+            (frame.origin.x..frame.origin.x + frame.size.width).contains(&x)
+                && (frame.origin.y..frame.origin.y + frame.size.height).contains(&y)
+        });
+        let takes_pointer = (!options.click_through || held) && !on_front;
         let pointer = cursor
             .filter(|_| input_running)
             .and_then(|sample| appkit_pointer_position(sample.pointer, mtm))

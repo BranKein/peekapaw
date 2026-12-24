@@ -745,7 +745,15 @@ impl ProductOverlaySession {
         // read fresh every frame, so releasing the key restores both settings on
         // the next one without either of them being touched.
         let held = options.hold_modifier_pressed(pressed_modifiers);
-        let takes_pointer = !options.click_through || held;
+        // What the pointer does over the settings window is not meant for the cat.
+        let on_front = match cursor {
+            Some(sample) => self
+                .overlay
+                .window
+                .is_behind_own_window_at(sample.pointer.x, sample.pointer.y)?,
+            None => false,
+        };
+        let takes_pointer = (!options.click_through || held) && !on_front;
         let pointer = cursor.filter(|_| input_running).map(|sample| {
             (
                 (sample.pointer.x - f64::from(bounds.x)) as f32,
