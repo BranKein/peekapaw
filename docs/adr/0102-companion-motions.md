@@ -14,8 +14,8 @@ One motion state in `bongocat-layered-cat` picks one pose. The highest wins:
 | Lifted | the window follows a held button | on release |
 | Agent needs attention | ADR-0103 | after 12 seconds, or a click on the cat |
 | Agent finished | ADR-0103 | after 5 seconds, or a click on the cat |
-| Sulking, its back turned | 3 more clicks while angry | after 5 seconds, or when petted |
-| Angry | 5 clicks within 3 seconds | after 2 seconds, or when petted |
+| Sulking, its back turned | 3 more clicks or 2 more touches while angry | after 5 seconds, or when petted; each touch of the tail adds 1.5, up to 10 |
+| Angry | 5 clicks within 3 seconds, or 4 touches of whiskers or tail within 6 | after 2 seconds, or when petted |
 | Clicked | press and release on the cat | after the reaction |
 | Petted | the pointer strokes the head back and forth | 1.2 seconds after the last stroke |
 | Batting | the pointer moves briskly within reach | after 0.9 to 1.4 seconds; then a rest of 2 to 6 seconds |
@@ -68,9 +68,19 @@ down and rolling its head, batting at a ball of yarn, or lying down with one. Ea
 these is picked by weight and never comes three times in a row. A click that
 acknowledges an agent's event does not count towards anger, and a drag is no click.
 
-**Ears.** A pointer over an ear folds that ear, which springs back with a quiver. The
-rig tests the ear's own triangle where the last frame put the head, so size, mirroring
-and pose need no cases of their own. Folding is no pose and holds nothing back.
+**Touch.** A pointer folds the ear it is over, bends the whiskers it brushes, with a
+twitch of that cheek and eye, and makes the tail give way. Each springs back with a
+quiver. The rig tests the parts where the last frame put them, so size, mirroring and
+pose need no cases of their own; the first of ear, whiskers and tail counts, and the
+last two reach a little further than they are drawn. A touch is no pose. It only keeps
+the cat from batting at the same pointer.
+
+Whiskers and tail add to the one annoyance that clicks use; ears do not. What counts
+is coming back, not staying: a touch counts after 100 ms, or at once if the last one
+of that part ended less than 1.5 seconds before, so a pointer that merely crosses does
+not count. Neither does one that pets, drags or touches a cat calling for an agent.
+Movement over the whiskers does not count as petting, which leaves the strokes between
+them.
 
 **Clicks and petting** are observed, never consumed. The overlay session already
 knows the pointer and the button from the input service. It publishes both with

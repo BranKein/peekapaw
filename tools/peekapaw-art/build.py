@@ -225,6 +225,10 @@ def parts(cat):
     angry = cover_eyes((-1, 1), lambda q: f"M{X + q * (ex - 32)} {EY - 1} L{X + q * (ex + 32)} {EY - 18} V{EY - 40} H{X + q * (ex - 32)}Z") + both(
         lambda q: f'<path d="M{X + q * (ex - 25)} {EY - 1} L{X + q * (ex + 25)} {EY - 15}" stroke="{lash}" stroke-width="6" stroke-linecap="round"/>')
 
+    def wink(q):
+        return cover_eyes((q,), lambda _: f"M{X} {EY - 60} H{X + q * 160} V{EY + 60} H{X}Z") + (
+            f'<path d="M{X + q * ex - 19} {EY + 7} q19 -20 38 0" fill="none" stroke="{lash}" stroke-width="6" stroke-linecap="round"/>')
+
     # The side view, for lying down with the head on the left.
     side = "M176 504 C150 470 168 404 226 386 C282 360 372 354 428 380 C486 408 506 504 470 504Z"
     haunch = (f'<path d="M388 504 C366 470 384 432 424 430 C462 428 484 458 478 490" fill="none" stroke="{t}" stroke-width="4" stroke-linecap="round" opacity=".8"/>'
@@ -293,8 +297,8 @@ def parts(cat):
         "mouth_o": ((284, nose_y + 4, 32, 26), f'<ellipse cx="{X}" cy="{nose_y + 17}" rx="6" ry="7" fill="none" stroke="{cat.get("mouth", "#8c7466")}" stroke-width="3.2"/>'),
         "eyes_angry": (eyes_box, angry),
         "eyes_smile": (eyes_box, lines(lambda x, q: f"M{x - 19} {EY + 7} q19 -20 38 0", lash, 6)),
-        "eye_wink": ((X + ex - 30, EY - 30, 60, 62), cover_eyes((1,), lambda q: f"M{X} {EY - 60} H{X + 160} V{EY + 60} H{X}Z")
-                     + f'<path d="M{X + ex - 19} {EY + 7} q19 -20 38 0" fill="none" stroke="{lash}" stroke-width="6" stroke-linecap="round"/>'),
+        "eye_wink_left": ((X - ex - 30, EY - 30, 60, 62), wink(-1)),
+        "eye_wink": ((X + ex - 30, EY - 30, 60, 62), wink(1)),
         "head_back": (head_box, f'<clipPath id="head"><path d="{head_path()}"/></clipPath><path d="{head_path()}" fill="{c}"/><g clip-path="url(#head)">{cat.get("head_back", "")}</g>'),
         "body_back": (body_box, f'<clipPath id="fur"><path d="{body}"/></clipPath><path d="{body}" fill="{c}"/><g clip-path="url(#fur)">{cat.get("body_back", "")}</g>' + shade(body, "")),
         "tail_back": strip(230, (t, 35), (cat["tail"], 29)),

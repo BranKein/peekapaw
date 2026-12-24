@@ -1114,3 +1114,215 @@ fn play_is_rare_and_stops_for_anything() {
     cat.frame(&CatInput::default(), ms(now + 16));
     assert_eq!(cat.pose(), Pose::AgentFinished);
 }
+
+/// The pointer at a point of the canvas, the way a mirrored cat shows it as well.
+fn on_canvas(mirror: bool, [x, y]: [f32; 2]) -> CatInput {
+    let x = x / 640.0;
+    CatInput {
+        mirror,
+        ..at(if mirror { 1.0 - x } else { x }, y / 620.0)
+    }
+}
+
+/// Hold the pointer at one place for `frames`, and return the time after.
+fn hold(cat: &mut LayeredCat, input: CatInput, frames: u64, from: u64) -> u64 {
+    for step in 0..frames {
+        cat.frame(&input, ms(from + step * 16));
+    }
+    from + frames * 16
+}
+
+/// Outside the cat, and too far for a paw.
+const ASIDE: [f32; 2] = [600.0, 60.0];
+
+fn whiskers_of(cat: &LayeredCat, side: f32) -> [f32; 2] {
+    [300.0 + side * (cat.shape.head[0] * 0.72 + 38.0), 240.0]
+}
+
+#[test]
+fn whiskers_and_tail_give_way_to_a_finger() {
+    for id in CATS {
+        for mirror in [false, true] {
+            let mut cat = preset(id);
+            let start = hold(&mut cat, on_canvas(mirror, ASIDE), 30, 1_000);
+            let tail = cat.rig.tail_tip();
+            // A little off the thin shapes on purpose.
+            let places = [
+                whiskers_of(&cat, -1.0),
+                whiskers_of(&cat, 1.0),
+                [tail[0] + 18.0, tail[1]],
+            ];
+            for (index, place) in places.into_iter().enumerate() {
+                let now = start + index as u64 * 6_000;
+                let now = hold(&mut cat, on_canvas(mirror, place), 20, now);
+                let given = cat.rig.given_way();
+                for (other, out) in given.into_iter().enumerate() {
+                    let expected = f32::from(other == index);
+                    assert!(
+                        (out - expected).abs() < 0.1,
+                        "{id} {index}: {given:?} {:?}",
+                        cat.pose()
+                    );
+                }
+                assert_ne!(cat.pose(), Pose::Batting, "the touch wins");
+                hold(&mut cat, on_canvas(mirror, ASIDE), 160, now);
+                assert!(cat.rig.given_way().iter().all(|out| *out < 0.05));
+            }
+        }
+    }
+}
+
+/// Touch `part` for a tenth of a second or longer, and let go of it again.
+fn poke(motion: &mut Motion, part: motion::Part, frames: u64, from: u64) -> (Pose, u64) {
+    let mut now = from;
+    let mut pose = Pose::Idle;
+    for step in 0..frames + 20 {
+        now = from + step * 16;
+        motion.touch((step < frames).then_some(part), false, ms(now));
+        pose = motion.update(&CatInput::default(), ms(now));
+    }
+    (pose, now + 16)
+}
+
+#[test]
+fn touching_on_and_on_annoys_but_a_long_touch_does_not() {
+    use motion::Part::{Ear, Tail, Whiskers};
+    for part in [Whiskers(1.0), Tail] {
+        let mut motion = Motion::default();
+        let mut now = 0;
+        let mut poses = Vec::new();
+        for _ in 0..6 {
+            let (pose, next) = poke(&mut motion, part, 10, now);
+            poses.push(pose);
+            now = next;
+        }
+        use Pose::{Angry, Idle, Sulking};
+        assert_eq!(poses, [Idle, Idle, Idle, Angry, Angry, Sulking]);
+        run(&mut motion, now, 400, |_| CatInput::default());
+        let pose = motion.update(&CatInput::default(), ms(now + 6_416));
+        assert_eq!(pose, Idle, "calms down by itself");
+    }
+    // One long touch, ears, and touches far apart are all fine.
+    let mut motion = Motion::default();
+    assert_eq!(poke(&mut motion, Tail, 600, 0).0, Pose::Idle);
+    for step in 0..12 {
+        let from = 20_000 + step * 500;
+        assert_eq!(poke(&mut motion, Ear(1.0), 10, from).0, Pose::Idle);
+        let from = 30_000 + step * 2_500;
+        assert_eq!(poke(&mut motion, Tail, 10, from).0, Pose::Idle);
+    }
+    // Nor is a pointer that only crosses, first one side and then the other.
+    let mut motion = Motion::default();
+    for step in 0..12 {
+        let side = if step % 2 == 0 { 1.0 } else { -1.0 };
+        let (pose, _) = poke(&mut motion, Whiskers(side), 3, step * 2_000);
+        assert_eq!(pose, Pose::Idle);
+    }
+}
+
+#[test]
+fn clicks_and_touches_add_up_to_one_annoyance() {
+    use motion::Part::Tail;
+    let mut motion = Motion::default();
+    let (_, now) = poke(&mut motion, Tail, 10, 0);
+    let (pose, now) = poke(&mut motion, Tail, 10, now);
+    assert_eq!(pose, Pose::Idle);
+    let (pose, now) = click(&mut motion, 2, now);
+    assert_eq!(pose, Pose::Clicked);
+    let (pose, now) = click(&mut motion, 1, now);
+    assert_eq!(
+        pose,
+        Pose::Angry,
+        "half by touches, more than half by clicks"
+    );
+    // The same petting makes up for either.
+    assert_eq!(
+        run(&mut motion, now, 60, rubbing).last(),
+        Some(&Pose::Petted)
+    );
+    // While it shows an agent's event nobody counts.
+    let mut motion = Motion::default();
+    motion.notify(CODEX_WAITS, ms(0));
+    let mut now = 0;
+    for _ in 0..8 {
+        now = poke(&mut motion, Tail, 10, now).1;
+    }
+    let after = motion.update(&CatInput::default(), ms(13_000));
+    assert_eq!(after, Pose::Idle);
+}
+
+#[test]
+fn a_touched_tail_prolongs_the_sulk_but_not_forever() {
+    use motion::Part::Tail;
+    let sulk = |touches: u64| {
+        let mut motion = Motion::default();
+        let (pose, start) = click(&mut motion, 8, 0);
+        assert_eq!(pose, Pose::Sulking);
+        let mut now = start;
+        for _ in 0..touches {
+            let (pose, next) = poke(&mut motion, Tail, 10, now);
+            if pose != Pose::Sulking {
+                break;
+            }
+            now = next;
+        }
+        while motion.update(&CatInput::default(), ms(now)) == Pose::Sulking {
+            now += 16;
+        }
+        now - start
+    };
+    let [left_alone, once, always] = [sulk(0), sulk(1), sulk(100)];
+    assert!((4_700..5_100).contains(&left_alone), "{left_alone}");
+    assert!((6_200..6_700).contains(&once), "{once}");
+    assert!((9_400..10_100).contains(&always), "{always}");
+}
+
+#[test]
+fn petting_across_the_whiskers_is_petting() {
+    for id in CATS {
+        let mut cat = preset(id);
+        // Strokes from whisker tip to whisker tip, quick and slow.
+        for pace in [0.09, 0.2, 0.35] {
+            let mut petted = false;
+            for step in 0..500_u64 {
+                let x = 300.0 + 108.0 * (step as f32 * pace).sin();
+                cat.frame(&on_canvas(false, [x, 245.0]), ms(1_000 + step * 16));
+                petted |= cat.pose() == Pose::Petted;
+                assert!(
+                    !matches!(cat.pose(), Pose::Angry | Pose::Sulking),
+                    "{id} at {pace}"
+                );
+            }
+            assert!(petted, "{id} at {pace}");
+            cat = preset(id);
+        }
+    }
+}
+
+#[test]
+fn nobody_is_ticklish_at_the_wrong_moment() {
+    let reaches = |cat: &LayeredCat, pose| {
+        [whiskers_of(cat, 1.0), cat.rig.tail_tip()]
+            .map(|point| cat.rig.touches(&cat.shape, pose, point, None).is_some())
+    };
+    let mut cat = preset("grey");
+    hold(&mut cat, CatInput::default(), 3, 1_000);
+    assert_eq!(reaches(&cat, Pose::Idle), [true; 2]);
+    assert_eq!(reaches(&cat, Pose::Sulking), [false, true]);
+    for pose in [Pose::CoveringEyes, Pose::Lifted, Pose::Batting] {
+        assert_eq!(reaches(&cat, pose), [false; 2]);
+    }
+
+    // Turned around, the tail is somewhere else and can still be touched there.
+    let mut now = 2_000;
+    for _ in 0..8 {
+        hold(&mut cat, pressing(on_canvas(false, [300.0, 330.0])), 4, now);
+        now = hold(&mut cat, on_canvas(false, [300.0, 330.0]), 8, now + 64);
+    }
+    assert_eq!(cat.pose(), Pose::Sulking);
+    now = hold(&mut cat, on_canvas(false, ASIDE), 40, now);
+    let tip = cat.rig.tail_tip();
+    hold(&mut cat, on_canvas(false, tip), 10, now);
+    assert!(cat.rig.given_way()[2] > 0.9);
+    assert_eq!(cat.rig.given_way()[..2], [0.0; 2]);
+}

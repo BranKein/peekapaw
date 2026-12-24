@@ -6,7 +6,7 @@
 
 use crate::{
     CatInput, Pose, Shape,
-    motion::{GROOM_DURATION, Motion, Play, Startle, Swipe, YAWN_DURATION, shoulder, twitch},
+    motion::{GROOM_DURATION, Motion, Part, Play, Startle, Swipe, YAWN_DURATION, shoulder, twitch},
 };
 use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
 use std::{f32::consts::TAU, time::Duration};
@@ -14,7 +14,7 @@ use std::{f32::consts::TAU, time::Duration};
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
 
 /// Every part the rig draws; a layer list without one of them is refused.
-pub(crate) const PARTS: [&str; 65] = [
+pub(crate) const PARTS: [&str; 66] = [
     "tail",
     "tail_wrapped",
     "hind",
@@ -64,6 +64,7 @@ pub(crate) const PARTS: [&str; 65] = [
     "mouth_o",
     "eyes_angry",
     "eyes_smile",
+    "eye_wink_left",
     "eye_wink",
     "head_back",
     "body_back",
@@ -85,6 +86,8 @@ pub(crate) const PARTS: [&str; 65] = [
 const X: f32 = 300.0;
 const HEAD_Y: f32 = 208.0;
 const EYE_Y: f32 = 212.0;
+/// The middle of the whiskers; the cats differ by less than two.
+const WHISKERS_Y: f32 = 247.0;
 const CHIN: [f32; 2] = [X, 280.0];
 const FEET: [f32; 2] = [X, 500.0];
 const BUBBLE_TIP: [f32; 2] = [400.0, 124.0];
@@ -104,8 +107,14 @@ const MOUSE_LEAN: f32 = -10.0;
 const SHAKE: f32 = 0.72;
 /// Long enough for a paw to reach the key, and shorter than fast typing.
 const STRIKE: f32 = 0.06;
-/// How long an ear quivers after it was let go.
+/// How long a part quivers after it was let go.
 const QUIVER: f32 = 0.45;
+/// How long the cheek and the eye twitch when whiskers are touched.
+const CHEEK_TWITCH: Duration = Duration::from_millis(350);
+/// How far from the middle of the tail a finger still touches it, and how much
+/// further a part must be left behind until it is let go.
+const TAIL_REACH: f32 = 26.0;
+const LET_GO: f32 = 12.0;
 /// A longer pause between frames is a stall or a hidden window, not motion.
 const MAXIMUM_STEP: f32 = 0.1;
 
@@ -219,7 +228,7 @@ struct Paw {
 }
 
 /// The eased values between poses. A pose only sets targets.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct Rig {
     last: Option<Duration>,
     paws: [Paw; 2],
@@ -257,12 +266,45 @@ pub(crate) struct Rig {
     wink: f32,
     /// `1` with the back to us.
     turned: f32,
-    /// How far each ear is folded, and when it was let go.
-    fold: [f32; 2],
-    unfolded_at: [Option<Duration>; 2],
+    fold: [Spring; 2],
+    whiskers: [Spring; 2],
+    /// The cheek and the eye above the whiskers.
+    twinge: [f32; 2],
+    tail: Spring,
+    /// Where the tail would be if nobody touched it, as far as it shows.
+    tail_at: Vec<[f32; 2]>,
     /// Where the last frame put the head, to tell what the pointer touches.
     head: Option<Transform>,
     play: PlayState,
+}
+
+/// A part that gives way to a finger and springs back.
+#[derive(Clone, Copy, Debug, Default)]
+struct Spring {
+    /// `1` as far as it goes.
+    out: f32,
+    /// The way it gives, `-1` or `1`.
+    way: f32,
+    let_go: Option<Duration>,
+}
+
+impl Spring {
+    fn advance(&mut self, out: f32, step: f32, now: Duration) {
+        if out > 0.0 {
+            self.let_go = None;
+        } else if self.out > 0.1 && self.let_go.is_none() {
+            self.let_go = Some(now);
+        }
+        ease(&mut self.out, out, 20.0, step);
+    }
+
+    /// Swings about zero for a moment after it was let go.
+    fn quiver(&self, now: Duration) -> f32 {
+        self.let_go.map_or(0.0, |at| {
+            let age = now.saturating_sub(at).as_secs_f32() / QUIVER;
+            (age * TAU * 2.0).sin() * (1.0 - age).max(0.0)
+        })
+    }
 }
 
 /// The eased values of what the cat plays.
@@ -333,6 +375,11 @@ struct Plan {
     yarn: Option<[f32; 3]>,
     /// The paw that reaches for it from the seat.
     paw: f32,
+}
+
+/// Kept small so the sines stay precise after days of running.
+fn seconds(now: Duration) -> f32 {
+    (now.as_secs_f64() % 3600.0) as f32
 }
 
 /// Rises and falls once between two moments.
@@ -511,9 +558,8 @@ impl Rig {
             now.saturating_sub(last).as_secs_f32().min(MAXIMUM_STEP)
         });
         let first = self.last.replace(now).is_none();
-        // Kept small so the sines stay precise after days of running.
-        let time = (now.as_secs_f64() % 3600.0) as f32;
-        self.advance_moods(pose, motion, input, shape, step, now);
+        let time = seconds(now);
+        self.advance_moods(pose, motion, step, now);
         self.advance(pose, motion, input, step, first, now);
         let event = motion.event(now);
         let event_age = event.map_or(0.0, |(_, age)| age.as_secs_f32());
@@ -594,6 +640,8 @@ impl Rig {
             + self.groom * mix(9.0, 4.0, self.lick)
             + self.yawn * -5.0
             + self.wink * 9.0
+            // Flinches away from a touched cheek.
+            + (self.twinge[0] - self.twinge[1]) * 3.0
             + shaking;
         let nod = mix(sleep * (44.0 + breath * 4.0), 132.0 + breath * 3.0, loaf);
         let head = Transform::about(CHIN, tilt, [1.0, 1.0])
@@ -648,7 +696,7 @@ impl Rig {
         self.tail(
             &mut scene,
             shape,
-            time,
+            now,
             front * (1.0 - smooth(loaf * 2.5 - 0.7)),
             cat,
         );
@@ -720,29 +768,34 @@ impl Rig {
             smooth(loaf * 4.0 - 3.0),
         );
 
-        scene.add_ribbon(
-            "tail_back",
+        // It lashes: quickly over, and a moment of rest at either end.
+        let lash = ((time * TAU / 0.8).sin() * 1.6).clamp(-1.0, 1.0) * 0.5 + 0.5;
+        let away = self.tail_away(now);
+        let tail = |away: f32| {
             curve([
                 [X, 483.0],
                 [X, 518.0],
                 [X + 100.0, 522.0],
                 [X + 120.0, 493.0],
             ])
-            .chain({
-                // It lashes: quickly over, and a moment of rest at either end.
-                let lash = ((time * TAU / 0.8).sin() * 1.6).clamp(-1.0, 1.0) * 0.5 + 0.5;
+            .chain(
                 curve([
                     [X + 120.0, 493.0],
-                    [X + 136.0, 469.0],
-                    [X + 110.0 + lash * 30.0, 447.0],
-                    [X + 124.0 + lash * 34.0, 423.0],
+                    [X + 136.0 + away * 0.3, 469.0],
+                    [X + 110.0 + lash * 30.0 + away * 0.8, 447.0],
+                    [X + 124.0 + lash * 34.0 + away * 1.3, 423.0],
                 ])
-                .skip(1)
-            })
-            .collect(),
-            cat,
-            1.0 - front,
-        );
+                .skip(1),
+            )
+            .collect::<Vec<_>>()
+        };
+        if behind {
+            self.tail_at = tail(0.0)
+                .into_iter()
+                .map(|point| cat.apply(point))
+                .collect();
+        }
+        scene.add_ribbon("tail_back", tail(away), cat, 1.0 - front);
         // In front of the body, and of the head once it is held.
         let held = f32::from(hug > 0.5);
         let reaching = f32::from(bat > 0.5);
@@ -757,10 +810,7 @@ impl Rig {
         });
         let ears = [-1.0, 1.0].map(|side| {
             let pivot = [X + side * head_width * 0.59, HEAD_Y - head_height * 0.55];
-            let quiver = self.unfolded_at[usize::from(side > 0.0)].map_or(0.0, |at| {
-                let age = now.saturating_sub(at).as_secs_f32() / QUIVER;
-                (age * TAU * 2.0).sin() * (1.0 - age).max(0.0) * 13.0
-            });
+            let quiver = self.fold[usize::from(side > 0.0)].quiver(now) * 13.0;
             Transform::about(
                 pivot,
                 side * droop + lag * 0.9 + quiver + if side == flick.0 { flick.1 } else { 0.0 },
@@ -776,7 +826,7 @@ impl Rig {
         .enumerate()
         {
             // The tip bows as far as the folded drawing is high, which then takes over.
-            let fold = self.fold[index];
+            let fold = self.fold[index].out;
             let bow = self.ear_bow(shape, index, fold.min(0.5) * 0.72);
             scene.add(part, bow.then(ears[index]), f32::from(fold < 0.5));
             scene.add(folded, ears[index], f32::from(fold >= 0.5));
@@ -815,14 +865,22 @@ impl Rig {
                 .then(head),
             f32::from(open > 0.0),
         );
-        for (part, side) in [("whiskers_left", -1.0), ("whiskers_right", 1.0)] {
+        for (index, part) in ["whiskers_left", "whiskers_right"].into_iter().enumerate() {
+            let side = index as f32 * 2.0 - 1.0;
+            let whiskers = self.whiskers[index];
+            let bend = whiskers.out * 26.0 + whiskers.quiver(now) * 9.0;
             scene.add(
                 part,
                 Transform::about(
                     [X + side * head_width * 0.72, nose_y + 8.0],
-                    lag,
-                    [1.0, 1.0],
+                    lag + side * whiskers.way * bend,
+                    [1.0 - whiskers.out * 0.12, 1.0],
                 )
+                // The cheek pulls back and up.
+                .then(Transform::translate(
+                    side * self.twinge[index] * -4.0,
+                    self.twinge[index] * -5.0,
+                ))
                 .then(head),
                 1.0,
             );
@@ -929,11 +987,66 @@ impl Rig {
 
     #[cfg(test)]
     pub(crate) fn folds(&self) -> [f32; 2] {
-        self.fold
+        self.fold.map(|ear| ear.out)
+    }
+
+    /// How far the whiskers and the tail give way.
+    #[cfg(test)]
+    pub(crate) fn given_way(&self) -> [f32; 3] {
+        [self.whiskers[0].out, self.whiskers[1].out, self.tail.out]
+    }
+
+    #[cfg(test)]
+    pub(crate) fn tail_tip(&self) -> [f32; 2] {
+        self.tail_at[self.tail_at.len() - 5]
+    }
+
+    /// What a finger at this point of the canvas touches, by where the last frame
+    /// put it. `held` is what it touched before, which reaches a little further.
+    pub(crate) fn touches(
+        &self,
+        shape: &Shape,
+        pose: Pose,
+        point: [f32; 2],
+        held: Option<Part>,
+    ) -> Option<Part> {
+        if matches!(pose, Pose::Playing | Pose::Lifted | Pose::CoveringEyes) {
+            return None;
+        }
+        let asleep = matches!(pose, Pose::SleepingUpright | Pose::SleepingLoaf);
+        let near = |part| if held == Some(part) { LET_GO } else { 0.0 };
+        if pose != Pose::Sulking {
+            let ears = self.touches_ear(shape, point);
+            if !asleep
+                && pose != Pose::Angry
+                && let Some(index) = ears.iter().position(|ear| *ear)
+            {
+                return Some(Part::Ear(index as f32 * 2.0 - 1.0));
+            }
+            // The paws are busy with the pointer anyway.
+            if pose == Pose::Batting {
+                return None;
+            }
+            if let Some([x, y]) = self.head.map(|head| head.undo(point)) {
+                let side = if x < X { -1.0 } else { 1.0 };
+                let whiskers = Part::Whiskers(side);
+                let out = (x - X) * side - shape.head[0] * 0.72;
+                let more = near(whiskers);
+                if (-2.0 - more..56.0 + more).contains(&out) && (y - WHISKERS_Y).abs() < 28.0 + more
+                {
+                    return Some(whiskers);
+                }
+            }
+        }
+        // What is in front of the tail is the body, unless we see its back.
+        let hidden = pose != Pose::Sulking && (point[0] - X).abs() < shape.body * 0.95;
+        let reach = TAIL_REACH + near(Part::Tail);
+        let on_tail = |at: &[f32; 2]| (at[0] - point[0]).hypot(at[1] - point[1]) < reach;
+        (!hidden && self.tail_at.iter().any(on_tail)).then_some(Part::Tail)
     }
 
     /// Which ear is under this point of the canvas, by where the head is now.
-    pub(crate) fn touches_ear(&self, shape: &Shape, point: [f32; 2]) -> [bool; 2] {
+    fn touches_ear(&self, shape: &Shape, point: [f32; 2]) -> [bool; 2] {
         let Some(point) = self.head.map(|head| head.undo(point)) else {
             return [false; 2];
         };
@@ -1214,15 +1327,7 @@ impl Rig {
         }
     }
 
-    fn advance_moods(
-        &mut self,
-        pose: Pose,
-        motion: &Motion,
-        input: &CatInput,
-        shape: &Shape,
-        step: f32,
-        now: Duration,
-    ) {
+    fn advance_moods(&mut self, pose: Pose, motion: &Motion, step: f32, now: Duration) {
         let startled = |wanted| f32::from(pose == Pose::Clicked && motion.startle() == wanted);
         ease(&mut self.surprise, startled(Startle::Surprise), 22.0, step);
         ease(&mut self.wink, startled(Startle::Wink), 22.0, step);
@@ -1234,30 +1339,49 @@ impl Rig {
             step,
         );
 
-        // An ear moves for a finger only while the cat holds still for it.
-        let ticklish = !matches!(
-            pose,
-            Pose::Playing
-                | Pose::SleepingUpright
-                | Pose::SleepingLoaf
-                | Pose::Angry
-                | Pose::Sulking
-                | Pose::Lifted
-                | Pose::CoveringEyes
-        );
-        let touched = motion
-            .pointer()
-            .filter(|_| ticklish && input.hand().is_some())
-            .map_or([false; 2], |point| self.touches_ear(shape, point));
-        for (index, touched) in touched.into_iter().enumerate() {
-            let fold = &mut self.fold[index];
-            if touched {
-                self.unfolded_at[index] = None;
-            } else if *fold > 0.5 && self.unfolded_at[index].is_none() {
-                self.unfolded_at[index] = Some(now);
+        let touched = motion.touched();
+        let at = motion.pointer().unwrap_or_default();
+        let by = |part: Part| touched.filter(|touch| touch.part == part);
+        // Asleep it only twitches.
+        let far = if matches!(pose, Pose::SleepingUpright | Pose::SleepingLoaf) {
+            0.25
+        } else {
+            1.0
+        };
+        for (index, side) in [-1.0, 1.0].into_iter().enumerate() {
+            let ear = f32::from(by(Part::Ear(side)).is_some());
+            self.fold[index].advance(ear, step, now);
+
+            let touch = by(Part::Whiskers(side));
+            let whiskers = &mut self.whiskers[index];
+            if touch.is_some_and(|touch| touch.since == now) {
+                // Up from a finger below them, and down from one above.
+                let height = self.head.map_or(at[1], |head| head.undo(at)[1]);
+                whiskers.way = if height > WHISKERS_Y { -1.0 } else { 1.0 };
             }
-            ease(fold, f32::from(touched), 20.0, step);
+            let out = touch.map_or(0.0, |_| far);
+            whiskers.advance(out, step, now);
+            let twinge = touch.is_some_and(|touch| now.saturating_sub(touch.since) < CHEEK_TWITCH);
+            ease(&mut self.twinge[index], f32::from(twinge) * far, 24.0, step);
         }
+        let touch = by(Part::Tail);
+        if touch.is_some_and(|touch| touch.since == now) {
+            let nearest = self.tail_at.iter().copied().min_by(|a, b| {
+                let distance = |p: &[f32; 2]| (p[0] - at[0]).hypot(p[1] - at[1]);
+                distance(a).total_cmp(&distance(b))
+            });
+            self.tail.way = if nearest.is_some_and(|point| at[0] > point[0]) {
+                -1.0
+            } else {
+                1.0
+            };
+        }
+        self.tail.advance(touch.map_or(0.0, |_| far), step, now);
+    }
+
+    /// How far aside the tail is after a touch.
+    fn tail_away(&self, now: Duration) -> f32 {
+        self.tail.way * (self.tail.out * 38.0 - self.tail.quiver(now) * 14.0)
     }
 
     /// Whether a front leg is drawn before the head.
@@ -1377,7 +1501,15 @@ impl Rig {
         mix_leg(now, covering, smooth(self.cover))
     }
 
-    fn tail(&self, scene: &mut Scene, shape: &Shape, time: f32, opacity: f32, cat: Transform) {
+    fn tail(
+        &mut self,
+        scene: &mut Scene,
+        shape: &Shape,
+        now: Duration,
+        opacity: f32,
+        cat: Transform,
+    ) {
+        let time = seconds(now);
         let base = X + shape.body;
         let calm = (time * TAU / 3.8).sin() * 7.0;
         let busy = (time * TAU / 0.9).sin() * 9.0;
@@ -1421,10 +1553,25 @@ impl Rig {
                 lift,
             )
         });
-        let points = curve([p[0], p[1], p[2], p[3]])
-            .chain(curve([p[3], p[4], p[5], p[6]]).skip(1))
-            .collect();
-        scene.add_ribbon("tail", points, cat, opacity);
+        let points = |away: f32| {
+            // Its foot stays, and the tip goes furthest.
+            let p: [[f32; 2]; 7] = std::array::from_fn(|index| {
+                let far = (index as f32 - 1.0).max(0.0) / 5.0;
+                [
+                    p[index][0] + away * far,
+                    p[index][1] + away.abs() * far * 0.2,
+                ]
+            });
+            curve([p[0], p[1], p[2], p[3]])
+                .chain(curve([p[3], p[4], p[5], p[6]]).skip(1))
+                .collect::<Vec<_>>()
+        };
+        self.tail_at.clear();
+        if opacity > 0.5 {
+            let at_rest = points(0.0).into_iter().map(|point| cat.apply(point));
+            self.tail_at.extend(at_rest);
+        }
+        scene.add_ribbon("tail", points(self.tail_away(now)), cat, opacity);
     }
 
     /// The part that draws the shut eyes of a pose, or nothing for open ones.
@@ -1521,7 +1668,9 @@ impl Rig {
             f32::from(shape.lid && !shut && self.anger < 0.5),
         );
         scene.add("eyes_angry", head, self.anger * f32::from(!shut));
-        scene.add("eye_wink", head, self.wink * f32::from(!shut));
+        let open = f32::from(!shut);
+        scene.add("eye_wink_left", head, self.twinge[0] * open);
+        scene.add("eye_wink", head, self.wink.max(self.twinge[1]) * open);
         for part in ["eyes_closed", "eyes_happy", "eyes_squint", "eyes_smile"] {
             // While the eyes open again no pose names a line any more.
             let shown = if line.is_empty() { "eyes_closed" } else { line };

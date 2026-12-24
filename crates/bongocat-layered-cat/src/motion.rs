@@ -61,13 +61,28 @@ pub(crate) const YAWN_DURATION: Duration = Duration::from_millis(2200);
 /// The head shake on waking.
 pub(crate) const WAKE_DURATION: Duration = Duration::from_millis(1000);
 
-/// This many clicks within the window make the cat angry.
-pub(crate) const ANGER_CLICKS: usize = 5;
+/// This many clicks within the window make the cat angry. Touches of the whiskers
+/// or the tail add to the same annoyance, each its share for as long as its window.
+pub(crate) const ANGER_CLICKS: u8 = 5;
 pub(crate) const ANGER_WINDOW: Duration = Duration::from_secs(3);
+pub(crate) const ANGER_TOUCHES: u8 = 4;
+pub(crate) const TOUCH_WINDOW: Duration = Duration::from_secs(6);
 pub(crate) const ANGER_DURATION: Duration = Duration::from_secs(2);
 /// This many more while it is angry make it turn its back.
-pub(crate) const SULK_CLICKS: usize = 3;
+pub(crate) const SULK_CLICKS: u8 = 3;
+pub(crate) const SULK_TOUCHES: u8 = 2;
 pub(crate) const SULK_DURATION: Duration = Duration::from_secs(5);
+/// Each touch of the tail while it sulks adds this, up to the longest.
+pub(crate) const SULK_MORE: Duration = Duration::from_millis(1500);
+pub(crate) const SULK_LONGEST: Duration = Duration::from_secs(10);
+/// A pointer that leaves again before this only crossed, unless it was there just
+/// before, within `TOUCH_AGAIN`.
+pub(crate) const TOUCH_DWELL: Duration = Duration::from_millis(100);
+pub(crate) const TOUCH_AGAIN: Duration = Duration::from_millis(1500);
+/// Coming back sooner than this is still the same touch.
+pub(crate) const TOUCH_GAP: Duration = Duration::from_millis(120);
+/// A hand that held the button may still be on the part it let go over.
+const TOUCH_AFTER_BUTTON: Duration = Duration::from_millis(300);
 
 /// Seconds between two bouts of batting.
 const BAT_REST: [f32; 2] = [2.2, 5.7];
@@ -162,6 +177,21 @@ impl Swipe {
     }
 }
 
+/// What a pointer can touch on the cat, with the side, `-1` for the left.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Part {
+    Ear(f32),
+    Whiskers(f32),
+    Tail,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Touch {
+    pub(crate) part: Part,
+    pub(crate) since: Duration,
+    counted: bool,
+}
+
 /// The face a click gets.
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Startle {
@@ -244,10 +274,14 @@ pub(crate) struct Motion {
     lifted: bool,
     clicked_at: Option<Duration>,
     startles: [Option<Startle>; 2],
-    /// Clicks that count towards the next worse mood.
-    clicks: VecDeque<Duration>,
-    /// `Angry` or `Sulking`, and since when.
-    mood: Option<(Pose, Duration)>,
+    /// Shares of the next worse mood, and until when each counts.
+    annoyance: VecDeque<(f32, Duration)>,
+    /// `Angry` or `Sulking`, since when and until when.
+    mood: Option<(Pose, [Duration; 2])>,
+    touched: Option<Touch>,
+    /// The touch before, and when it ended.
+    let_go: Option<(Touch, Duration)>,
+    button_held_at: Option<Duration>,
     stroke: Option<Stroke>,
 
     screen: Option<[f64; 2]>,
@@ -306,8 +340,7 @@ impl Motion {
         let tapped = self.track_button(input, now);
         self.track_stroke(input, now);
         if self.petting(now) {
-            self.mood = None;
-            self.clicks.clear();
+            self.calm();
         }
         let pointer_moved = self.track_pointer(input, now);
         // The first update only learns how much was typed before the cat came.
@@ -578,35 +611,95 @@ impl Motion {
             self.showing = self.waiting.pop_front().map(|event| (event, now));
             return;
         }
-        self.clicks.push_back(now);
-        match self.mood {
-            None => {
-                self.clicks
-                    .retain(|at| now.saturating_sub(*at) < ANGER_WINDOW);
-                if self.clicks.len() >= ANGER_CLICKS {
-                    self.mood = Some((Pose::Angry, now));
-                    self.clicks.clear();
+        self.annoy([ANGER_CLICKS, SULK_CLICKS], ANGER_WINDOW, now);
+    }
+
+    /// Something that alone makes the cat angry when done as often as the first
+    /// count within `window`, and makes it sulk as often as the second after that.
+    fn annoy(&mut self, [to_anger, to_sulk]: [u8; 2], window: Duration, now: Duration) {
+        self.annoyance.retain(|(_, until)| now < *until);
+        let (next, lasting, times) = match self.mood {
+            None => (Pose::Angry, ANGER_DURATION, to_anger),
+            Some((Pose::Angry, _)) => (Pose::Sulking, SULK_DURATION, to_sulk),
+            Some(_) => return,
+        };
+        self.annoyance
+            .push_back((1.0 / f32::from(times), now + window));
+        // Thirds and fifths do not add up to one exactly.
+        if self.annoyance.iter().map(|(share, _)| share).sum::<f32>() > 0.999 {
+            self.annoyance.clear();
+            self.mood = Some((next, [now, now + lasting]));
+        }
+    }
+
+    fn calm(&mut self) {
+        self.mood = None;
+        self.annoyance.clear();
+    }
+
+    pub(crate) fn touched(&self) -> Option<Touch> {
+        self.touched
+    }
+
+    /// Take note of what the pointer touches, before `update` for the same moment.
+    pub(crate) fn touch(&mut self, part: Option<Part>, button_down: bool, now: Duration) {
+        if button_down {
+            self.button_held_at = Some(now);
+        }
+        // Holding, dragging and stroking are something else, and a cat that calls
+        // or sleeps is not cross.
+        let innocent = self
+            .button_held_at
+            .is_some_and(|at| now.saturating_sub(at) < TOUCH_AFTER_BUTTON)
+            || self.showing.is_some()
+            || self.asleep.is_some()
+            || self.petting(now)
+            || matches!(part, Some(Part::Ear(_)));
+        if self.touched.map(|touch| touch.part) != part {
+            if let Some(touch) = self.touched {
+                self.let_go = Some((touch, now));
+            }
+            let before = self
+                .let_go
+                .filter(|(touch, _)| Some(touch.part) == part)
+                .map(|(touch, ended)| (touch, now.saturating_sub(ended)));
+            self.touched = part.map(|part| match before {
+                Some((touch, gap)) if gap < TOUCH_GAP => touch,
+                before => {
+                    let again = before.is_some_and(|(_, gap)| gap < TOUCH_AGAIN);
+                    if again && !innocent {
+                        self.count_touch(now);
+                    }
+                    Touch {
+                        part,
+                        since: now,
+                        counted: again,
+                    }
                 }
+            });
+        }
+        if let Some(touch) = &mut self.touched
+            && !touch.counted
+            && (innocent || now.saturating_sub(touch.since) >= TOUCH_DWELL)
+        {
+            touch.counted = true;
+            if !innocent {
+                self.count_touch(now);
             }
-            Some((Pose::Angry, _)) if self.clicks.len() >= SULK_CLICKS => {
-                self.mood = Some((Pose::Sulking, now));
-            }
-            Some(_) => {}
+        }
+    }
+
+    fn count_touch(&mut self, now: Duration) {
+        if let Some((Pose::Sulking, [since, until])) = &mut self.mood {
+            *until = (*until + SULK_MORE).min(*since + SULK_LONGEST);
+        } else {
+            self.annoy([ANGER_TOUCHES, SULK_TOUCHES], TOUCH_WINDOW, now);
         }
     }
 
     fn advance_mood(&mut self, now: Duration) {
-        let over = self.mood.is_some_and(|(mood, since)| {
-            let duration = if mood == Pose::Angry {
-                ANGER_DURATION
-            } else {
-                SULK_DURATION
-            };
-            now.saturating_sub(since) >= duration
-        });
-        if over {
-            self.mood = None;
-            self.clicks.clear();
+        if self.mood.is_some_and(|(_, [_, until])| now >= until) {
+            self.calm();
         }
     }
 
@@ -614,6 +707,12 @@ impl Motion {
         let Some([x, _]) = input
             .hand()
             .filter(|point| !input.mouse_left_down && over_head(*point))
+            // Whiskers are not for petting; strokes between them count.
+            .filter(|_| {
+                !self
+                    .touched
+                    .is_some_and(|touch| matches!(touch.part, Part::Whiskers(_)))
+            })
         else {
             // Petting ends by itself, so a pointer that slips off keeps the glow.
             if self
@@ -686,6 +785,7 @@ impl Motion {
         } else if let Some(point) = target
             && self.brisk > BRISK
             && now >= self.bat_rests_until
+            && self.touched.is_none()
             && within_reach(point)
         {
             let options = if (point[0] - 300.0).abs() < Swipe::CATCH_WIDTH {

@@ -270,6 +270,11 @@ impl LayeredCat {
 
     /// Advance the cat to `now` and draw it.
     pub fn frame(&mut self, input: &CatInput, now: Duration) -> RenderSnapshot {
+        let touched = input.gaze.and(input.hand()).and_then(|point| {
+            let held = self.motion.touched().map(|touch| touch.part);
+            self.rig.touches(&self.shape, self.pose, point, held)
+        });
+        self.motion.touch(touched, input.mouse_left_down, now);
         self.pose = self.motion.update(input, now);
         let placements = self
             .rig

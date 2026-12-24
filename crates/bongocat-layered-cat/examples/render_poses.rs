@@ -57,6 +57,11 @@ fn wiggle(at: u64, input: &mut CatInput, x: f32, y: f32) {
     point(input, x + sway, y - sway);
 }
 
+/// Slowly, so that it is nothing to bat at.
+fn rest(at: u64, input: &mut CatInput, x: f32, y: f32) {
+    point(input, x + 0.01 * at as f32 / 16.0, y);
+}
+
 fn petting(at: u64, input: &mut CatInput) {
     point(input, 300.0 + 70.0 * (at as f32 / 120.0).sin(), 170.0);
 }
@@ -251,6 +256,24 @@ fn main() -> Result<(), Box<dyn Error>> {
     ];
     for (name, script) in ears {
         scenes.push(scene(name, script, 500));
+    }
+    let touches: [(&str, Script); 4] = [
+        ("left whiskers from below", |at, input| {
+            rest(at, input, 200.0, 262.0)
+        }),
+        ("right whiskers from above", |at, input| {
+            rest(at, input, 402.0, 232.0)
+        }),
+        ("tail from the right", |at, input| {
+            rest(at, input, 470.0, 400.0)
+        }),
+        ("tail from the left", |at, input| {
+            rest(at, input, 440.0, 365.0)
+        }),
+    ];
+    for (name, script) in touches {
+        scenes.push(scene(name, script, 260));
+        scenes.push(scene(name, script, 700));
     }
     for (activity, moments) in [
         (
