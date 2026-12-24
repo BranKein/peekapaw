@@ -540,7 +540,7 @@ impl Rig {
             scene.add(
                 "z",
                 centred([from_x + x, from_y + y - breath * 4.0], [size, size]),
-                smooth(self.sleep * 3.0 - 2.0) * (0.55 + 0.15 * index as f32),
+                smooth(self.sleep * 3.0 - 2.0) * (0.8 + 0.1 * index as f32),
             );
         }
         self.bubble(&mut scene, event);

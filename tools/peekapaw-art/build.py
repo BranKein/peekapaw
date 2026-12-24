@@ -231,7 +231,7 @@ def parts(cat):
         "heart": ((386, 76, 68, 62), f'<path d="{HEART}" fill="#ee7f8b"/>'),
         "sparkle": ((276, 276, 48, 48), f'<path d="M300 278 Q303 297 322 300 Q303 303 300 322 Q297 303 278 300 Q297 297 300 278Z" fill="{accent}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>'),
         # Drawn with a light edge so it reads on a dark desktop as well.
-        "z": ((276, 276, 48, 48), f'<path d="M286 286H313L287 314H314" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'
+        "z": ((276, 276, 48, 48), f'<path d="M286 286H313L287 314H314" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>'
                                   f'<path d="M286 286H313L287 314H314" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'),
         "bubble": ((388, 8, 250, 126), "".join(
             f'<path transform="translate(0 {dy})" d="M424 14H606C622 14 632 24 632 40V70C632 86 622 96 606 96H444C434 110 418 122 396 126C406 116 411 106 412 95C402 91 398 82 398 70V40C398 24 408 14 424 14Z" {style}/>'
