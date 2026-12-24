@@ -19,6 +19,7 @@
 //! protocol, `product_windows` the product's windows, and the rest one concern
 //! each.
 
+mod agent_watcher;
 #[cfg(test)]
 mod binary_tests;
 mod dev_plugins;
@@ -222,6 +223,7 @@ struct ProductCoordinator {
     /// the settings window is closed, and the model window draws the panels the
     /// service composes.
     plugin_service: Option<bongocat_plugin_service::PluginService>,
+    agent_watcher: Option<agent_watcher::AgentWatcher>,
     /// The currently open settings window, if any; close destroys it.
     settings_window: Option<SettingsWindowHandle>,
     /// Process-local memory for the last settings sidebar page.
@@ -296,6 +298,10 @@ fn build_single_instance_environment() -> SingleInstanceEnvironment {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // An agent waits for its hook to exit, so this comes before everything else.
+    if let Some(code) = agent_watcher::run_command() {
+        std::process::exit(code);
+    }
     let run_options = match RunOptions::parse(env::args().skip(1)) {
         Ok(options) => options,
         Err(error) if error.help => {
@@ -383,6 +389,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(service) = &plugin_service {
         application.attach_plugin_service(service.client());
     }
+    let agent_watcher = agent_watcher::AgentWatcher::start(
+        application.storage_root(),
+        application.runtime_client(),
+    )
+    .inspect_err(|_| {
+        application.record_log_once(
+            ApplicationLogEvent::new(ApplicationLogCode::ServiceDegraded)
+                .with_context(ApplicationLogContext::Service("agent_events"))
+                .with_context(ApplicationLogContext::Reason(
+                    "agent_event_spool_unavailable",
+                )),
+        );
+    })
+    .ok();
     application.install_process_panic_hook();
     let core_log = CoreLogHandle::install(
         application.logs_directory(),
@@ -452,7 +472,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         taskbar_icon_visible: application.config().system.show_taskbar_icon,
     };
     // Startup model restore: activate the configured selection, or fall back
-    // to the always-available standard preset when it is missing or unusable;
+    // to the always-available default preset when it is missing or unusable;
     // see `Application::restore_startup_model`.
     application.restore_startup_model()?;
     let runtime_client = application.runtime_client();
@@ -677,6 +697,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             overlay,
             settings_service: Some(settings_service),
             plugin_service,
+            agent_watcher,
             settings_window: None,
             settings_navigation_memory: SettingsNavigationMemory::new(),
             update_service: Some(update_service),

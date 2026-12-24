@@ -809,6 +809,7 @@ version = "2.4.1"
 dependencies = [
  "async-io",
  "atomic-write-file",
+ "bongocat-agent-events",
  "bongocat-audio",
  "bongocat-config",
  "bongocat-i18n",

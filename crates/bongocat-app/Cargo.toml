@@ -15,6 +15,7 @@ storage-test-injection = []
 [dependencies]
 async-io.workspace = true
 atomic-write-file.workspace = true
+bongocat-agent-events.workspace = true
 bongocat-audio.workspace = true
 bongocat-config.workspace = true
 bongocat-i18n.workspace = true
