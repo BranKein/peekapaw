@@ -27,6 +27,8 @@ struct Scene {
     after: Option<Pose>,
     /// The moment to draw.
     at: u64,
+    /// The variant it must be of, as the cat calls it, or nothing.
+    activity: &'static str,
 }
 
 fn point(input: &mut CatInput, x: f32, y: f32) {
@@ -77,6 +79,12 @@ fn far_pointer(at: u64, input: &mut CatInput) {
     point(input, -500.0 + (at as f32 / 200.0).sin() * 220.0, 420.0);
 }
 
+/// A click every quarter of a second, for three seconds.
+fn pestering(at: u64, input: &mut CatInput) {
+    point(input, 300.0, 330.0);
+    input.mouse_left_down = at < 3_000 && at % 250 < 100;
+}
+
 fn waking(at: u64, input: &mut CatInput) {
     input.other_input = at < FRAME;
 }
@@ -109,6 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         script,
         after: None,
         at,
+        activity: "",
     };
     let upright = Some(Pose::SleepingUpright);
     let loaf = Some(Pose::SleepingLoaf);
@@ -208,6 +217,60 @@ fn main() -> Result<(), Box<dyn Error>> {
             ..scene(name, script, at)
         });
     }
+    let bat: [(&str, Script); 2] = [
+        ("right", |at, input| wiggle(at, input, 405.0, 270.0)),
+        ("left", |at, input| wiggle(at, input, 200.0, 290.0)),
+    ];
+    for (name, script) in bat {
+        for (activity, moments) in [
+            ("Batting Tap", [560, 800]),
+            ("Batting DoubleTap", [640, 940]),
+            ("Batting Swat", [560, 860]),
+            ("Batting Catch", [560, 1000]),
+        ] {
+            for at in moments {
+                scenes.push(Scene {
+                    activity,
+                    ..scene(name, script, at)
+                });
+            }
+        }
+    }
+    for activity in ["Clicked Surprise", "Clicked Wink", "Clicked Squint"] {
+        scenes.push(Scene {
+            activity,
+            ..scene("click", clicking, 400)
+        });
+    }
+    for at in [1500, 2350, 2420, 2500, 2700, 3100, 7450] {
+        scenes.push(scene("clicking on and on", pestering, at));
+    }
+    let ears: [(&str, Script); 2] = [
+        ("left ear", |_, input| point(input, 222.0, 118.0)),
+        ("right ear", |_, input| point(input, 378.0, 118.0)),
+    ];
+    for (name, script) in ears {
+        scenes.push(scene(name, script, 500));
+    }
+    for (activity, moments) in [
+        (
+            "Playing Roll",
+            &[300, 700, 1300, 2200, 2900, 8000, 8700][..],
+        ),
+        ("Playing Yarn", &[300, 900, 1700, 2000, 2500, 3600, 5600]),
+        (
+            "Playing YarnLying",
+            &[1500, 2300, 2900, 3200, 3600, 6900, 7300, 9000, 11300, 13200],
+        ),
+    ] {
+        for at in moments {
+            scenes.push(Scene {
+                after: Some(Pose::Playing),
+                activity,
+                ..scene(activity, still, *at)
+            });
+        }
+    }
     let rows = rows.unwrap_or_else(|| (0..scenes.len()).collect());
 
     let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
@@ -219,8 +282,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         Rgba([background[1], background[2], background[3], 255]),
     );
     for (row, index) in rows.iter().enumerate() {
-        let Scene { name, at, .. } = scenes[*index];
-        writeln!(std::io::stdout(), "row {row}: {index} {name} at {at} ms")?;
+        let Scene {
+            name, activity, at, ..
+        } = scenes[*index];
+        writeln!(
+            std::io::stdout(),
+            "row {row}: {index} {name} {activity} at {at} ms"
+        )?;
     }
     for (column, id) in CATS.into_iter().enumerate() {
         let model = catalog.load(&ModelId::parse(id)?)?;
@@ -245,13 +313,13 @@ fn play(
     load: impl Fn() -> Result<LayeredCat, LayeredCatError>,
 ) -> Result<RenderSnapshot, LayeredCatError> {
     // The way of sleeping depends on the clock, so try moments until it fits.
-    for offset in 0..64 {
+    for offset in 0..256 {
         let mut cat = load()?;
         // Away from the blink at zero.
         let mut start = 1000 + offset * FRAME;
         if let Some(wanted) = scene.after {
             // A key now and then keeps it awake until it washes itself.
-            let nudged = wanted == Pose::Grooming;
+            let nudged = matches!(wanted, Pose::Grooming | Pose::Playing);
             for step in 0..6_000 {
                 let mut input = CatInput::default();
                 if nudged && step % 400 == 0 {
@@ -263,7 +331,7 @@ fn play(
                     break;
                 }
             }
-            if cat.pose() != wanted {
+            if cat.pose() != wanted || !cat.activity().starts_with(scene.activity) {
                 continue;
             }
             if matches!(wanted, Pose::SleepingUpright | Pose::SleepingLoaf) {
@@ -277,6 +345,7 @@ fn play(
             cat.notify(event, Duration::from_millis(start));
         }
         let mut at = 0;
+        let mut seen = scene.activity.is_empty();
         loop {
             let mut input = CatInput {
                 gaze: Some([1.0, 1.0]),
@@ -284,13 +353,17 @@ fn play(
             };
             (scene.script)(at, &mut input);
             let snapshot = cat.frame(&input, Duration::from_millis(start + at));
+            seen |= cat.activity() == scene.activity;
             if at >= scene.at {
-                return Ok(snapshot);
+                if seen {
+                    return Ok(snapshot);
+                }
+                break;
             }
             at += FRAME;
         }
     }
-    unreachable!("one of sixty-four moments picks either way of sleeping")
+    unreachable!("one of so many moments picks every variant")
 }
 
 /// Rasterize the snapshot's triangles with bilinear sampling, as the GPU does.

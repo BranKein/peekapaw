@@ -136,6 +136,8 @@ struct Layers {
 struct Shape {
     /// Half the width and height of the head.
     head: [f32; 2],
+    /// How far the ears stand up from it.
+    ear: f32,
     /// Half the width of the body.
     body: f32,
     /// Half the distance between the eyes.
@@ -217,6 +219,11 @@ impl LayeredCat {
     /// What the cat was doing in the last frame.
     pub fn pose(&self) -> Pose {
         self.pose
+    }
+
+    /// The same with the variant the cat picked, for looking at one on purpose.
+    pub fn activity(&self) -> String {
+        self.motion.activity(self.pose)
     }
 
     pub fn notify(&mut self, event: AgentEvent, now: Duration) {

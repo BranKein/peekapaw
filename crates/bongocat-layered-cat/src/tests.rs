@@ -454,7 +454,7 @@ fn batting_comes_in_bouts_with_a_rest_between() {
     assert!(whole.len() >= 4, "{bouts:?}");
     for (pose, frames) in whole {
         let range = match pose {
-            Pose::Batting => 1_450..=1_550,
+            Pose::Batting => 880..=1_430,
             _ => 2_150..=5_800,
         };
         assert!(
@@ -580,7 +580,7 @@ fn a_mirrored_cat_keeps_its_writing_readable() {
 #[test]
 fn damaged_layer_lists_are_refused() {
     let list = |version: u32, parts: &str| {
-        let shape = r#"{"head":[1,1],"body":1,"eye":1,"pupil":[1,1],"dilate":[1,1],"travel":[1,1],"drop":0,"glint":[1,1,1],"lid":false}"#;
+        let shape = r#"{"head":[1,1],"body":1,"eye":1,"pupil":[1,1],"ear":1,"dilate":[1,1],"travel":[1,1],"drop":0,"glint":[1,1,1],"lid":false}"#;
         format!(r#"{{"version":{version},"canvas":[640,620],"shape":{shape},"parts":{parts}}}"#)
     };
     let error = |bytes: &str| {
@@ -875,4 +875,240 @@ fn the_user_decides_about_batting_and_sleep() {
     };
     assert!(!run(later, 290).contains("Yawning"));
     assert!(run(later, 320).contains("Yawning"));
+}
+
+/// Press and release `count` times from `from`, and return the pose and the time after.
+fn click(motion: &mut Motion, count: u64, from: u64) -> (Pose, u64) {
+    let (mut pose, mut now) = (Pose::Idle, from);
+    for _ in 0..count {
+        motion.update(&pressing(at(0.47, 0.5)), ms(now));
+        pose = motion.update(&at(0.47, 0.5), ms(now + 60));
+        now += 200;
+    }
+    (pose, now)
+}
+
+#[test]
+fn clicking_on_and_on_makes_it_cross_and_then_sulk() {
+    let mut motion = Motion::default();
+    assert_eq!(click(&mut motion, 4, 0).0, Pose::Clicked);
+    let (pose, now) = click(&mut motion, 1, 800);
+    assert_eq!(pose, Pose::Angry);
+    assert_eq!(click(&mut motion, 2, now).0, Pose::Angry);
+    let (pose, now) = click(&mut motion, 1, now + 400);
+    assert_eq!(pose, Pose::Sulking);
+    // Calls it off by itself, and starts counting afresh.
+    let still = at(0.47, 0.5);
+    assert_eq!(motion.update(&still, ms(now + 4_600)), Pose::Sulking);
+    assert_eq!(motion.update(&still, ms(now + 5_000)), Pose::Idle);
+    assert_eq!(click(&mut motion, 4, now + 6_000).0, Pose::Clicked);
+
+    let mut motion = Motion::default();
+    let (_, now) = click(&mut motion, 5, 0);
+    assert_eq!(motion.update(&still, ms(now + 2_000)), Pose::Idle);
+
+    // Slow clicks never do, nor does dragging it about.
+    let mut motion = Motion::default();
+    for step in 0..20 {
+        assert_eq!(click(&mut motion, 1, step * 800).0, Pose::Clicked);
+    }
+    let mut motion = Motion::default();
+    for step in 0..12 {
+        motion.update(&dragged(0), ms(step * 200));
+        motion.update(&dragged(20), ms(step * 200 + 50));
+        let pose = motion.update(&at(0.47, 0.33), ms(step * 200 + 100));
+        assert_eq!(pose, Pose::Idle);
+    }
+}
+
+#[test]
+fn petting_makes_up_for_it_and_whatever_matters_comes_first() {
+    for clicks in [5, 8] {
+        let mut motion = Motion::default();
+        let (pose, now) = click(&mut motion, clicks, 0);
+        assert!(matches!(pose, Pose::Angry | Pose::Sulking));
+        let poses = run(&mut motion, now, 60, rubbing);
+        assert_eq!(poses.last(), Some(&Pose::Petted));
+        assert_eq!(click(&mut motion, 4, now + 1_000).0, Pose::Clicked);
+
+        let mut motion = Motion::default();
+        let (_, now) = click(&mut motion, clicks, 0);
+        assert_eq!(motion.update(&secure(), ms(now)), Pose::CoveringEyes);
+        motion.notify(CODEX_WAITS, ms(now + 16));
+        let pose = motion.update(&at(0.47, 0.5), ms(now + 16));
+        assert_eq!(pose, Pose::AgentNeedsAttention);
+    }
+}
+
+#[test]
+fn reactions_vary_and_never_come_three_times_in_a_row() {
+    let varied = |seen: &[String], kinds: usize| {
+        assert!(!seen.windows(3).any(|w| w[0] == w[1] && w[1] == w[2]));
+        let kinds_seen: std::collections::BTreeSet<_> = seen.iter().collect();
+        assert_eq!(kinds_seen.len(), kinds, "{kinds_seen:?}");
+    };
+    let mut motion = Motion::default();
+    let faces: Vec<_> = (0..60)
+        .map(|step| {
+            let (pose, _) = click(&mut motion, 1, step * 1_009);
+            motion.activity(pose)
+        })
+        .collect();
+    varied(&faces, 3);
+
+    let mut motion = Motion::default();
+    let (mut swipes, mut last) = (Vec::new(), Pose::Idle);
+    for step in 0..40_000 {
+        // In front of the chest, where all of them are possible.
+        let input = at(0.62 + 0.04 * (step as f32 * 0.5).sin(), 0.5);
+        let pose = motion.update(&input, ms(step * 16));
+        if pose == Pose::Batting && last != pose {
+            swipes.push(motion.activity(pose));
+        }
+        last = pose;
+    }
+    varied(&swipes, 4);
+    let count = |name: &str| swipes.iter().filter(|swipe| swipe.ends_with(name)).count();
+    let [soft, hard] = [
+        count(" Tap") + count("DoubleTap"),
+        count("Swat") + count("Catch"),
+    ];
+    assert!(soft > hard, "{soft} soft, {hard} hard");
+}
+
+#[test]
+fn a_finger_on_an_ear_folds_that_one() {
+    // Where each ear's middle is on the canvas, by the shapes in `build.py`.
+    for id in CATS {
+        for mirror in [false, true] {
+            for side in [-1.0_f32, 1.0] {
+                let mut cat = preset(id);
+                let [half_width, half_height] = cat.shape.head;
+                let point = |x: f32, y: f32| {
+                    let x = x / 640.0;
+                    CatInput {
+                        mirror,
+                        ..at(if mirror { 1.0 - x } else { x }, y / 620.0)
+                    }
+                };
+                let ear = point(
+                    300.0 + side * half_width * 0.67,
+                    208.0 - half_height * 0.75 - cat.shape.ear * 0.35,
+                );
+                let folds = |cat: &mut LayeredCat, input: CatInput, from: u64| {
+                    for step in 0..30 {
+                        cat.frame(&input, ms(from + step * 16));
+                    }
+                    cat.rig.folds()
+                };
+                let folded = folds(&mut cat, ear, 1_000);
+                let index = usize::from(side > 0.0);
+                assert!(folded[index] > 0.9, "{id} {side} {mirror}: {folded:?}");
+                assert_eq!(folded[1 - index], 0.0, "{id}");
+                let brow = point(300.0, 208.0 - half_height * 0.6);
+                assert!(folds(&mut cat, brow, 2_000)[index] < 0.05, "springs back");
+            }
+        }
+    }
+    // Stroking the head still pets, and a sleeping cat's ears are left alone.
+    let mut cat = preset("grey");
+    for step in 0..60 {
+        cat.frame(&rubbing(step), ms(1_000 + step * 16));
+    }
+    assert_eq!(cat.pose(), Pose::Petted);
+}
+
+/// A cat that has just begun to play, at a moment near `offset`, and the time.
+fn playing(id: &str, offset: u64) -> (LayeredCat, u64) {
+    let mut cat = preset(id);
+    let mut now = offset;
+    loop {
+        let input = if (now - offset).is_multiple_of(40_000) {
+            typing()
+        } else {
+            CatInput::default()
+        };
+        // Drawing all the minutes until then would take long.
+        if cat.motion.update(&input, ms(now)) == Pose::Playing {
+            cat.frame(&input, ms(now));
+            return (cat, now);
+        }
+        now += 100;
+    }
+}
+
+#[test]
+fn play_stays_inside_the_window_and_ends_by_itself() {
+    for id in CATS {
+        let mut plays = std::collections::BTreeSet::new();
+        for offset in 0..24 {
+            let (mut cat, start) = playing(id, offset);
+            if !plays.insert(cat.activity()) {
+                continue;
+            }
+            let mut now = start;
+            // A second longer, for the way back.
+            while cat.pose() == Pose::Playing || now < start + 5_000 {
+                let snapshot = cat.frame(&CatInput::default(), ms(now));
+                for drawable in &snapshot.drawables {
+                    let inside = drawable
+                        .vertices
+                        .iter()
+                        .all(|vertex| vertex.position.iter().all(|at| at.abs() <= 1.0));
+                    assert!(
+                        inside || !drawable.visible,
+                        "{id} {} after {} ms",
+                        cat.activity(),
+                        now - start
+                    );
+                }
+                now += 16;
+            }
+            assert!(now - start < 15_000);
+        }
+        assert_eq!(plays.len(), 3, "{plays:?}");
+    }
+}
+
+#[test]
+fn play_is_rare_and_stops_for_anything() {
+    let mut motion = Motion::default();
+    let (mut starts, mut last) = (Vec::new(), Pose::Idle);
+    for step in 0..36_000_u64 {
+        let input = if step % 400 == 0 {
+            typing()
+        } else {
+            CatInput::default()
+        };
+        let pose = motion.update(&input, ms(step * 100));
+        if pose == Pose::Playing && last != pose {
+            starts.push(step * 100);
+        }
+        last = pose;
+    }
+    assert!((5..=24).contains(&starts.len()), "{starts:?}");
+    assert!(starts.windows(2).all(|pair| pair[1] - pair[0] >= 150_000));
+
+    let interruptions: [(CatInput, Pose); 4] = [
+        (typing(), Pose::Idle),
+        (secure(), Pose::CoveringEyes),
+        (pressing(at(0.47, 0.8)), Pose::Idle),
+        (far(5), Pose::HoldingMouse),
+    ];
+    for (input, expected) in interruptions {
+        let (mut cat, now) = playing("grey", 0);
+        // A pointer that merely appears has not moved yet.
+        if input == far(5) {
+            cat.frame(&far(0), ms(now + 8));
+            assert_eq!(cat.pose(), Pose::Playing);
+        }
+        cat.frame(&input, ms(now + 16));
+        assert_eq!(cat.pose(), expected);
+        cat.frame(&CatInput::default(), ms(now + 1_300));
+        assert_ne!(cat.pose(), Pose::Playing);
+    }
+    let (mut cat, now) = playing("grey", 0);
+    cat.notify(CLAUDE_FINISHED, ms(now));
+    cat.frame(&CatInput::default(), ms(now + 16));
+    assert_eq!(cat.pose(), Pose::AgentFinished);
 }

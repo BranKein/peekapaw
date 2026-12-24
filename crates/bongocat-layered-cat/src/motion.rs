@@ -15,6 +15,7 @@ pub enum Pose {
     #[default]
     Idle,
     Grooming,
+    Playing,
     Yawning,
     SleepingUpright,
     SleepingLoaf,
@@ -22,6 +23,10 @@ pub enum Pose {
     Batting,
     Petted,
     Clicked,
+    /// Clicked too often. Petting makes up for it at once.
+    Angry,
+    /// And still clicked after that.
+    Sulking,
     AgentFinished,
     AgentNeedsAttention,
     /// Above the agent poses, because a cat cannot sit and wave in mid-air. The
@@ -56,7 +61,14 @@ pub(crate) const YAWN_DURATION: Duration = Duration::from_millis(2200);
 /// The head shake on waking.
 pub(crate) const WAKE_DURATION: Duration = Duration::from_millis(1000);
 
-pub(crate) const BAT_DURATION: Duration = Duration::from_millis(1500);
+/// This many clicks within the window make the cat angry.
+pub(crate) const ANGER_CLICKS: usize = 5;
+pub(crate) const ANGER_WINDOW: Duration = Duration::from_secs(3);
+pub(crate) const ANGER_DURATION: Duration = Duration::from_secs(2);
+/// This many more while it is angry make it turn its back.
+pub(crate) const SULK_CLICKS: usize = 3;
+pub(crate) const SULK_DURATION: Duration = Duration::from_secs(5);
+
 /// Seconds between two bouts of batting.
 const BAT_REST: [f32; 2] = [2.2, 5.7];
 /// How far from the shoulder a pointer is worth reaching for.
@@ -79,6 +91,8 @@ pub(crate) const GROOM_DURATION: Duration = Duration::from_millis(3200);
 const GROOM_REST: [f32; 2] = [180.0, 420.0];
 /// Nothing may have happened for this long before a wash.
 const GROOM_QUIET: Duration = Duration::from_secs(10);
+/// Seconds between two plays, which need the same quiet as a wash.
+const PLAY_REST: [f32; 2] = [150.0, 420.0];
 /// Petting that lasts this long makes the cat knead.
 const KNEAD_AFTER: Duration = Duration::from_millis(2500);
 /// Seconds a pointer rests near the cat before it gets a slow blink.
@@ -118,9 +132,102 @@ struct Stroke {
     last_moved: Duration,
 }
 
+/// How the cat goes for a pointer.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) enum Swipe {
+    Tap,
+    DoubleTap,
+    Swat,
+    /// With both paws, for a pointer in front of the chest.
+    Catch,
+}
+
+impl Swipe {
+    /// Each with its weight. The catch comes last, for it is not always possible.
+    const ALL: [(Self, f32); 4] = [
+        (Self::Tap, 4.0),
+        (Self::DoubleTap, 3.0),
+        (Self::Swat, 1.5),
+        (Self::Catch, 2.0),
+    ];
+    const CATCH_WIDTH: f32 = 140.0;
+
+    pub(crate) fn duration(self) -> Duration {
+        Duration::from_millis(match self {
+            Self::Tap => 900,
+            Self::DoubleTap => 1050,
+            Self::Swat => 1100,
+            Self::Catch => 1400,
+        })
+    }
+}
+
+/// The face a click gets.
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) enum Startle {
+    #[default]
+    Squint,
+    Surprise,
+    Wink,
+}
+
+impl Startle {
+    const ALL: [(Self, f32); 3] = [
+        (Self::Squint, 1.0),
+        (Self::Surprise, 1.0),
+        (Self::Wink, 1.0),
+    ];
+}
+
+/// What the cat does to pass the time.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) enum Play {
+    /// Lies down and rolls about.
+    Roll,
+    /// Bats at a ball of yarn that rolls in.
+    Yarn,
+    /// Lies down to it, bats it and holds it.
+    YarnLying,
+}
+
+impl Play {
+    const ALL: [(Self, f32); 3] = [(Self::Roll, 1.0), (Self::Yarn, 1.0), (Self::YarnLying, 1.0)];
+    const LONGEST: Duration = Self::YarnLying.duration();
+
+    pub(crate) const fn duration(self) -> Duration {
+        Duration::from_millis(match self {
+            Self::Roll => 9_000,
+            Self::Yarn => 7_200,
+            Self::YarnLying => 13_500,
+        })
+    }
+}
+
+/// Pick by weight, but never the same one three times in a row.
+fn pick<T: Copy + PartialEq>(options: &[(T, f32)], last: &mut [Option<T>; 2], now: Duration) -> T {
+    let allowed = |option: &&(T, f32)| last.iter().any(|last| *last != Some(option.0));
+    let total: f32 = options
+        .iter()
+        .filter(allowed)
+        .map(|(_, weight)| weight)
+        .sum();
+    let mut left = chance(now) * total;
+    let mut picked = options[0].0;
+    for (option, weight) in options.iter().filter(allowed) {
+        picked = *option;
+        left -= weight;
+        if left < 0.0 {
+            break;
+        }
+    }
+    *last = [last[1], Some(picked)];
+    picked
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Bat {
     pub(crate) since: Duration,
+    pub(crate) swipe: Swipe,
     /// `-1` for the left paw, `1` for the right one.
     pub(crate) side: f32,
 }
@@ -136,6 +243,11 @@ pub(crate) struct Motion {
     press: Option<Press>,
     lifted: bool,
     clicked_at: Option<Duration>,
+    startles: [Option<Startle>; 2],
+    /// Clicks that count towards the next worse mood.
+    clicks: VecDeque<Duration>,
+    /// `Angry` or `Sulking`, and since when.
+    mood: Option<(Pose, Duration)>,
     stroke: Option<Stroke>,
 
     screen: Option<[f64; 2]>,
@@ -156,11 +268,15 @@ pub(crate) struct Motion {
     woke_at: Option<Duration>,
     bat: Option<Bat>,
     bat_rests_until: Duration,
+    swipes: [Option<Swipe>; 2],
     holding_mouse: bool,
 
     petted_since: Option<Duration>,
     groomed_at: Option<Duration>,
     grooms_after: Option<Duration>,
+    playing: Option<(Play, Duration)>,
+    plays_after: Option<Duration>,
+    plays: [Option<Play>; 2],
 }
 
 impl Motion {
@@ -186,8 +302,13 @@ impl Motion {
         }
         self.sleep_after = input.settings.sleep_after.unwrap_or(NEVER);
         self.advance_events(now);
+        self.advance_mood(now);
         let tapped = self.track_button(input, now);
         self.track_stroke(input, now);
+        if self.petting(now) {
+            self.mood = None;
+            self.clicks.clear();
+        }
         let pointer_moved = self.track_pointer(input, now);
         // The first update only learns how much was typed before the cat came.
         let typing = input.paws.iter().any(|paw| paw.held)
@@ -222,6 +343,7 @@ impl Motion {
             self.stop_batting(now);
             self.holding_mouse = false;
             self.stop_grooming(now);
+            self.stop_playing(now);
             return pose;
         }
 
@@ -231,13 +353,16 @@ impl Motion {
         self.advance_mouse(hands_free, now);
         let quiet = now.saturating_sub(self.quiet_since);
         let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < self.sleep_after;
-        self.advance_grooming(free, quiet, now);
+        self.advance_grooming(free && self.playing.is_none(), quiet, now);
+        self.advance_play(free && self.groomed_at.is_none(), quiet, now);
         if self.bat.is_some() {
             Pose::Batting
         } else if self.holding_mouse {
             Pose::HoldingMouse
         } else if self.groomed_at.is_some() {
             Pose::Grooming
+        } else if self.playing.is_some() {
+            Pose::Playing
         } else if (self.sleep_after..self.sleep_after + YAWN_DURATION).contains(&quiet) {
             Pose::Yawning
         } else if quiet >= self.sleep_after {
@@ -268,16 +393,21 @@ impl Motion {
                 AgentEventKind::NeedsAttention => Pose::AgentNeedsAttention,
             });
         }
+        if let Some((mood, _)) = self.mood {
+            return Some(mood);
+        }
         if self.click_age(now).is_some() {
             return Some(Pose::Clicked);
         }
-        self.stroke
-            .is_some_and(|stroke| {
-                stroke.turned
-                    && stroke.length >= PET_STROKE
-                    && now.saturating_sub(stroke.last_moved) < PET_LINGER
-            })
-            .then_some(Pose::Petted)
+        self.petting(now).then_some(Pose::Petted)
+    }
+
+    fn petting(&self, now: Duration) -> bool {
+        self.stroke.is_some_and(|stroke| {
+            stroke.turned
+                && stroke.length >= PET_STROKE
+                && now.saturating_sub(stroke.last_moved) < PET_LINGER
+        })
     }
 
     /// The event in the speech bubble and how long it has been there. The bubble
@@ -291,6 +421,25 @@ impl Motion {
         self.clicked_at
             .map(|at| now.saturating_sub(at))
             .filter(|age| *age < CLICK_DURATION)
+    }
+
+    /// The face the last click got.
+    pub(crate) fn startle(&self) -> Startle {
+        self.startles[1].unwrap_or_default()
+    }
+
+    pub(crate) fn activity(&self, pose: Pose) -> String {
+        match (pose, self.bat, self.playing) {
+            (Pose::Batting, Some(bat), _) => format!("{pose:?} {:?}", bat.swipe),
+            (Pose::Playing, _, Some((play, _))) => format!("{pose:?} {play:?}"),
+            (Pose::Clicked, ..) => format!("{pose:?} {:?}", self.startle()),
+            _ => format!("{pose:?}"),
+        }
+    }
+
+    pub(crate) fn play(&self, now: Duration) -> Option<(Play, Duration)> {
+        self.playing
+            .map(|(play, since)| (play, now.saturating_sub(since)))
     }
 
     pub(crate) fn wake_age(&self, now: Duration) -> Option<Duration> {
@@ -420,8 +569,45 @@ impl Motion {
 
     fn click(&mut self, now: Duration) {
         self.clicked_at = Some(now);
-        // A click also acknowledges the event the cat is showing.
-        self.showing = self.waiting.pop_front().map(|event| (event, now));
+        pick(&Startle::ALL, &mut self.startles, now);
+        // Strokes from before the click do not make up for it.
+        self.stroke = None;
+        // A click also acknowledges the event the cat is showing, and nobody is
+        // cross about that.
+        if self.showing.take().is_some() {
+            self.showing = self.waiting.pop_front().map(|event| (event, now));
+            return;
+        }
+        self.clicks.push_back(now);
+        match self.mood {
+            None => {
+                self.clicks
+                    .retain(|at| now.saturating_sub(*at) < ANGER_WINDOW);
+                if self.clicks.len() >= ANGER_CLICKS {
+                    self.mood = Some((Pose::Angry, now));
+                    self.clicks.clear();
+                }
+            }
+            Some((Pose::Angry, _)) if self.clicks.len() >= SULK_CLICKS => {
+                self.mood = Some((Pose::Sulking, now));
+            }
+            Some(_) => {}
+        }
+    }
+
+    fn advance_mood(&mut self, now: Duration) {
+        let over = self.mood.is_some_and(|(mood, since)| {
+            let duration = if mood == Pose::Angry {
+                ANGER_DURATION
+            } else {
+                SULK_DURATION
+            };
+            now.saturating_sub(since) >= duration
+        });
+        if over {
+            self.mood = None;
+            self.clicks.clear();
+        }
     }
 
     fn track_stroke(&mut self, input: &CatInput, now: Duration) {
@@ -494,7 +680,7 @@ impl Motion {
             .pointer
             .filter(|point| allowed && input.hand().is_some() && point[1] <= BAT_LOWEST);
         if let Some(bat) = self.bat {
-            if target.is_none() || now.saturating_sub(bat.since) >= BAT_DURATION {
+            if target.is_none() || now.saturating_sub(bat.since) >= bat.swipe.duration() {
                 self.stop_batting(now);
             }
         } else if let Some(point) = target
@@ -502,8 +688,14 @@ impl Motion {
             && now >= self.bat_rests_until
             && within_reach(point)
         {
+            let options = if (point[0] - 300.0).abs() < Swipe::CATCH_WIDTH {
+                &Swipe::ALL[..]
+            } else {
+                &Swipe::ALL[..3]
+            };
             self.bat = Some(Bat {
                 since: now,
+                swipe: pick(options, &mut self.swipes, now),
                 side: side_of(point),
             });
         }
@@ -534,6 +726,29 @@ impl Motion {
     fn stop_grooming(&mut self, now: Duration) {
         if self.groomed_at.take().is_some() {
             self.grooms_after = Some(now + between(GROOM_REST, now));
+        }
+    }
+
+    fn advance_play(&mut self, allowed: bool, quiet: Duration, now: Duration) {
+        let after = *self
+            .plays_after
+            .get_or_insert_with(|| now + between(PLAY_REST, now));
+        if let Some((play, age)) = self.play(now) {
+            // The quiet is shorter than the play once anything has happened.
+            if !allowed || quiet < age || age >= play.duration() {
+                self.stop_playing(now);
+            }
+        } else if allowed
+            && now >= after
+            && (GROOM_QUIET..self.sleep_after.saturating_sub(Play::LONGEST)).contains(&quiet)
+        {
+            self.playing = Some((pick(&Play::ALL, &mut self.plays, now), now));
+        }
+    }
+
+    fn stop_playing(&mut self, now: Duration) {
+        if self.playing.take().is_some() {
+            self.plays_after = Some(now + between(PLAY_REST, now));
         }
     }
 

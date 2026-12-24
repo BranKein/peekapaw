@@ -71,8 +71,16 @@ CATS = {
              '<rect x="270" y="126" width="11" height="30" rx="5.5" transform="rotate(-6 275 126)"/><rect x="319" y="126" width="11" height="30" rx="5.5" transform="rotate(6 325 126)"/>'
              '<path d="M196 206 q26 2 36 10 q-20 4 -36 2z M404 206 q-26 2 -36 10 q20 4 36 2z"/></g>',
         body='<path d="M262 250 L338 250 C346 310 330 350 300 362 C270 350 254 310 262 250Z" fill="#fff6ea"/>'
-             '<g fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round"><path d="M182 372 q30 -2 46 12 M176 412 q30 -2 46 12 M418 372 q-30 -2 -46 12 M424 412 q-30 -2 -46 12"/></g>'),
+             '<g fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round"><path d="M182 372 q30 -2 46 12 M176 412 q30 -2 46 12 M418 372 q-30 -2 -46 12 M424 412 q-30 -2 -46 12"/></g>',
+        head_back='<g fill="#d67f35"><rect x="294" y="122" width="12" height="62" rx="6"/><rect x="266" y="126" width="11" height="48" rx="5.5"/><rect x="323" y="126" width="11" height="48" rx="5.5"/></g>',
+        body_back='<path fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round" d="M182 372 q50 -6 76 8 M176 412 q50 -6 76 8 M418 372 q-50 -6 -76 8 M424 412 q-50 -6 -76 8 M300 300 v34 M300 352 v30"/>',
+        body_lie='<path fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round" d="M318 350 q10 26 4 50 M358 348 q10 28 4 54 M398 352 q12 26 6 48"/>'),
 }
+# From behind, the calico's patches are the front's, seen from the other side.
+CATS["calico"].update(
+    head_back=f'<g transform="matrix(-1 0 0 1 600 0)">{CATS["calico"]["head"]}</g>',
+    body_back=f'<g transform="matrix(-1 0 0 1 600 0)">{CATS["calico"]["body"]}</g>',
+    body_lie='<path d="M330 330 C318 392 356 428 410 410 C452 396 470 380 480 340Z" fill="#ef9443"/>')
 
 
 def both(draw):
@@ -120,13 +128,35 @@ def parts(cat):
     loaf = (f"M{X} 352 C{X + lw * .62} 340 {X + lw} 388 {X + lw} 446 C{X + lw} 486 {X + lw - 22} 504 {X + lw - 60} 504 "
             f"L{X - lw + 60} 504 C{X - lw + 22} 504 {X - lw} 486 {X - lw} 446 C{X - lw} 388 {X - lw * .62} 340 {X} 352Z")
 
-    def ear(q):
-        fill = cat.get("ear_l" if q < 0 else "ear_r", c)
-        points = [(X + q * hw * .34, HY - hh * .8), (X + q * hw * .72, HY - hh * .82 - cat["eh"]), (X + q * hw * .84, HY - hh * .34)]
+    def ear_points(q):
+        return [(X + q * hw * .34, HY - hh * .8), (X + q * hw * .72, HY - hh * .82 - cat["eh"]), (X + q * hw * .84, HY - hh * .34)]
+
+    def ear_fill(q):
+        return cat.get("ear_l" if q < 0 else "ear_r", c)
+
+    def ear(q, fill, inner):
+        points = ear_points(q)
         gx, gy = (sum(p[i] for p in points) / 3 for i in (0, 1))
         shape = lambda k: "L".join(f"{gx + (x - gx) * k} {gy + (y - gy) * k}" for x, y in points)
         return (f'<path d="M{shape(1)}Z" fill="{fill}" stroke="{fill}" stroke-width="16" stroke-linejoin="round"/>'
-                f'<path d="M{shape(.52)}Z" fill="{cat["ear"]}" stroke="{cat["ear"]}" stroke-width="9" stroke-linejoin="round"/>')
+                f'<path d="M{shape(.52)}Z" fill="{inner}" stroke="{inner}" stroke-width="9" stroke-linejoin="round"/>')
+
+    def ear_folded(q):
+        """The tip has flopped over the crease, which shows the ear's back."""
+        fill, inner = ear_fill(q), cat["ear"]
+        back = t if fill == c else fill
+        mix = lambda u, v, k: tuple(u[i] + (v[i] - u[i]) * k for i in (0, 1))
+        a, tip, b = ear_points(q)
+        left, right = mix(a, tip, .64), mix(b, tip, .64)
+        middle = mix(left, right, .5)
+        flap = (middle[0] + q * cat["eh"] * .34, middle[1] + cat["eh"] * .3)
+        inner_a, inner_b = mix(a, b, .22), mix(a, b, .72)
+        path = lambda *points: "L".join(f"{x} {y}" for x, y in points)
+        opening = path(mix(inner_a, middle, .25), mix(left, right, .3), mix(left, right, .7), mix(inner_b, middle, .25))
+        return (f'<path d="M{path(a, left, right, b)}Z" fill="{fill}" stroke="{fill}" stroke-width="16" stroke-linejoin="round"/>'
+                f'<path d="M{opening}Z" fill="{inner}" stroke="{inner}" stroke-width="6" stroke-linejoin="round"/>'
+                f'<path d="M{path(left, right, flap)}Z" fill="{back}" stroke="{back}" stroke-width="13" stroke-linejoin="round"/>'
+                f'<path d="M{path(left, flap, right)}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 7)"/>')
 
     def eye_hole(q):
         x, y = X + q * ex, EY
@@ -174,14 +204,43 @@ def parts(cat):
         return (268, 270, 64, 60), ellipse(X, X, 29, ry, sock_t) + ellipse(X, X + shift, 27.5, 25 if up else 18.5, sock) + toes
 
     def keyboard():
-        art = f'<rect x="118" y="506" width="364" height="86" rx="15" fill="{case}"/><rect x="118" y="584" width="364" height="16" rx="8" fill="#000" opacity=".13"/>'
+        art = f'<rect x="118" y="506" width="364" height="86" rx="15" fill="{case}"/>'
         for row, widths in enumerate(([23] * 12, [33] + [23] * 11, [33, 23, 23, 141, 23, 23, 33])):
             x, f = 131, 338 / (sum(widths) + 5 * (len(widths) - 1))
             for i, w in enumerate(widths):
                 lit = (row, i) in ((0, 0), (2, 6))
                 art += f'<rect x="{x}" y="{517 + row * 22}" width="{w * f}" height="17" rx="4.5" fill="{accent if lit else keys}"/>'
                 x += (w + 5) * f
-        return art
+        # The cat sits behind it, so the keyboard faces away from us. Its shadow does not.
+        return f'<rect x="118" y="520" width="364" height="80" rx="15" fill="#000" opacity=".13"/><g transform="rotate(180 300 549)">{art}</g>'
+
+    def cover_eyes(sides, edge):
+        """Fur over the part of these open eyes that lies above a line."""
+        holes = "".join(eye_hole(q).replace("/>", ' fill="#fff" stroke="#fff" stroke-width="5"/>', 1) if "fill=" not in eye_hole(q)
+                        else eye_hole(q).replace('fill="#000"', 'fill="#fff" stroke="#fff" stroke-width="5"') for q in sides)
+        above = "".join(f'<path d="{edge(q)}"/>' for q in sides)
+        return (f'<clipPath id="above">{above}</clipPath><mask id="open"><g clip-path="url(#above)">{holes}</g></mask>'
+                f'<g mask="url(#open)">{face}</g>')
+
+    angry = cover_eyes((-1, 1), lambda q: f"M{X + q * (ex - 32)} {EY - 1} L{X + q * (ex + 32)} {EY - 18} V{EY - 40} H{X + q * (ex - 32)}Z") + both(
+        lambda q: f'<path d="M{X + q * (ex - 25)} {EY - 1} L{X + q * (ex + 25)} {EY - 15}" stroke="{lash}" stroke-width="6" stroke-linecap="round"/>')
+
+    # The side view, for lying down with the head on the left.
+    side = "M176 504 C150 470 168 404 226 386 C282 360 372 354 428 380 C486 408 506 504 470 504Z"
+    haunch = (f'<path d="M388 504 C366 470 384 432 424 430 C462 428 484 458 478 490" fill="none" stroke="{t}" stroke-width="4" stroke-linecap="round" opacity=".8"/>'
+              f'<g transform="translate(84 195)">{{}}</g>')
+
+    def paw_lie():
+        return ellipse(X, X + 2, 29, 18, sock_t) + ellipse(X, X, 27, 16, sock) + f'<path d="M{X - 7} {X + 5} v9 M{X + 7} {X + 5} v9" stroke="{sock_t}" stroke-width="3.2" stroke-linecap="round"/>'
+
+    def shade_lie(x, y, turn):
+        return ((150, 340, 190, 168), shade(side, f"translate({x - 300} {y - 208}) rotate({turn} 300 208)"))
+
+    def strip(length, *strokes):
+        """A straight strip for the rig to bend, with a round cap beyond each end."""
+        half = max(width for _, width in strokes) / 2
+        return (0, 0, 2 * half, length + 2 * half), "".join(
+            f'<path d="M{half} {half}v{length}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>' for color, width in strokes)
 
     tucked = both(lambda q: f'<path d="M{288 + q * 6} 507 C{288 + q * 8} 478 {288 + q * 74} 474 {288 + q * 80} 507" fill="{sock}" stroke="{sock_t}" stroke-width="3.5"/>')
     tail_x = X + lw
@@ -205,13 +264,18 @@ def parts(cat):
         "shade_loaf": ((X - hw - 26, 340, 2 * hw + 30, 96), shade(loaf, "translate(-14 132) rotate(-3 300 280)")),
         "keyboard": ((114, 502, 372, 102), keyboard()),
         "key": ((284, 288, 32, 24), f'<rect x="288.500" y="291.500" width="23" height="17" rx="4.500" fill="{accent}"/>'),
-        "mouse": ((44, 520, 56, 72), ellipse(72, 556, 25, 33, case) + f'<rect x="68" y="534" width="8" height="15" rx="4" fill="{accent}"/>'),
+        "mouse": ((44, 520, 56, 72), ellipse(72, 556, 25, 33, case) + f'<rect x="68" y="563" width="8" height="15" rx="4" fill="{accent}"/>'),
         "leg": leg(104, (-.13, .53), (-.34, .19), .5, (.29, .78)),
         "leg_up": leg(200, (.02, .4), (-.1, .12), .7, (.5, .8)),
         "paw": paw(False),
         "paw_up": paw(True),
-        "ear_left": ((X - hw * .9 - 14, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(-1)),
-        "ear_right": ((X + hw * .34 - 12, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(1)),
+        "ear_left": ((X - hw * .9 - 14, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(-1, ear_fill(-1), cat["ear"])),
+        "ear_right": ((X + hw * .34 - 12, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(1, ear_fill(1), cat["ear"])),
+        "ear_folded_left": ((X - hw * .9 - 24, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 36, cat["eh"] + hh * .5 + 24), ear_folded(-1)),
+        "ear_folded_right": ((X + hw * .34 - 12, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 36, cat["eh"] + hh * .5 + 24), ear_folded(1)),
+        # Seen from behind, the left ear is on the right.
+        "ear_back_left": ((X - hw * .9 - 14, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(-1, ear_fill(1), ear_fill(1))),
+        "ear_back_right": ((X + hw * .34 - 12, HY - hh * .82 - cat["eh"] - 12, hw * .62 + 26, cat["eh"] + hh * .5 + 24), ear(1, ear_fill(-1), ear_fill(-1))),
         "iris": ((lid_x, EY - 28, lid_w, 58), f'<rect x="{lid_x}" y="{EY - 28}" width="{lid_w}" height="58" fill="{cat["iris"]}"/>'),
         "pupil": ((282, 282, 36, 36), ellipse(X, X, 16, 16, INK)),
         "glint": ((292, 292, 16, 16), ellipse(X, X, 6, 6, "#fff")),
@@ -225,6 +289,29 @@ def parts(cat):
         "eyes_happy": (eyes_box, lines(lambda x, q: f"M{x - 17} {EY + 6} q17 -19 34 0", happy, 6)),
         "eyes_squint": (eyes_box, lines(lambda x, q: f"M{x + q * 14} {EY - 11} L{x - q * 13} {EY + 1} L{x + q * 14} {EY + 13}", lash, 6)),
         "mouth": ((276, nose_y + 6, 48, 18), f'<path d="M{X - 13} {nose_y + 12} q6.5 7 13 0 q6.5 7 13 0" fill="none" stroke="{cat.get("mouth", "#8c7466")}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+        "mouth_angry": ((276, nose_y + 4, 48, 22), f'<path d="M{X - 13} {nose_y + 18} q6.5 -8 13 0 q6.5 -8 13 0" fill="none" stroke="{cat.get("mouth", "#8c7466")}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+        "mouth_o": ((284, nose_y + 4, 32, 26), f'<ellipse cx="{X}" cy="{nose_y + 17}" rx="6" ry="7" fill="none" stroke="{cat.get("mouth", "#8c7466")}" stroke-width="3.2"/>'),
+        "eyes_angry": (eyes_box, angry),
+        "eyes_smile": (eyes_box, lines(lambda x, q: f"M{x - 19} {EY + 7} q19 -20 38 0", lash, 6)),
+        "eye_wink": ((X + ex - 30, EY - 30, 60, 62), cover_eyes((1,), lambda q: f"M{X} {EY - 60} H{X + 160} V{EY + 60} H{X}Z")
+                     + f'<path d="M{X + ex - 19} {EY + 7} q19 -20 38 0" fill="none" stroke="{lash}" stroke-width="6" stroke-linecap="round"/>'),
+        "head_back": (head_box, f'<clipPath id="head"><path d="{head_path()}"/></clipPath><path d="{head_path()}" fill="{c}"/><g clip-path="url(#head)">{cat.get("head_back", "")}</g>'),
+        "body_back": (body_box, f'<clipPath id="fur"><path d="{body}"/></clipPath><path d="{body}" fill="{c}"/><g clip-path="url(#fur)">{cat.get("body_back", "")}</g>' + shade(body, "")),
+        "tail_back": strip(230, (t, 35), (cat["tail"], 29)),
+        "body_lie": ((150, 340, 366, 180), f'<clipPath id="fur"><path d="{side}"/></clipPath><path d="{side}" fill="{c}"/><g clip-path="url(#fur)">{cat.get("body_lie", "")}</g>' + haunch.format(paw_lie())),
+        "shade_lie_rest": shade_lie(196, 416, -7),
+        "shade_lie_flop": shade_lie(192, 430, -27),
+        "shade_lie_bat": shade_lie(198, 404, -9),
+        "shade_lie_hug": shade_lie(200, 388, 8),
+        "arm": strip(100, (t, 43), (c, 37)),
+        "paw_lie": ((268, 280, 64, 42), paw_lie()),
+        "yarn": ((264, 264, 72, 72), '<g transform="translate(300 300)"><circle r="34" fill="#ee6b78"/><g fill="none" stroke="#c94354" stroke-width="3.6" stroke-linecap="round"><path d="M-31 -10 C-12 -26 14 -26 30 -12 M-33 3 C-12 -12 14 -12 33 1 M-29 16 C-10 2 12 2 28 17"/><path d="M-6 33 C8 18 14 4 12 -10 M8 32 C22 20 27 8 26 -2" stroke="#ffb0b6"/></g></g>'),
+        "thread": strip(110, ("#d8505f", 5)),
+        "mark_angry": ((266, 266, 68, 68), '<path transform="translate(300 300)" fill="none" stroke="#e5484d" stroke-width="8" stroke-linecap="round" d="M-22 -8 Q-7 -7 -8 -22 M8 -22 Q7 -7 22 -8 M22 8 Q7 7 8 22 M-8 22 Q-7 7 -22 8"/>'),
+        "mark_surprise": ((270, 256, 60, 88), '<g transform="rotate(12 300 300)" fill="#e5484d"><path d="M291 269 Q291 262 300 262 Q309 262 309 269 L305.500 309 Q305 313 300 313 Q295 313 294.500 309Z"/><circle cx="300" cy="328" r="8"/></g>'),
+        # Drawn for the right paw, at (300, 300): motion below it, the hit beyond it.
+        "swat": ((228, 270, 142, 130), '<path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9" d="M238 366 Q286 370 322 340 M260 392 Q314 392 348 356"/>'
+                                       '<path stroke="#ffd257" stroke-width="7" stroke-linecap="round" d="M336 280 l18 -7 M342 304 h22 M334 326 l16 12"/>'),
         "mouth_open": ((280, 280, 40, 40), f'<clipPath id="mouth"><ellipse cx="300" cy="300" rx="14" ry="16"/></clipPath>{ellipse(X, X, 14, 16, "#8f3f49")}<g clip-path="url(#mouth)">{ellipse(X, 314, 12, 10, "#ee7f8b")}</g>'),
         "whiskers_left": ((X - hw * .72 - 50, nose_y - 18, 54, 52), whiskers(-1)),
         "whiskers_right": ((X + hw * .72 - 4, nose_y - 18, 54, 52), whiskers(1)),
@@ -241,7 +328,7 @@ def parts(cat):
         "label_claude": ((460, 34, 164, 46), label("Claude")),
         "label_codex": ((460, 34, 164, 46), label("Codex")),
         "label_t3": ((460, 34, 164, 46), label("T3 Code")),
-    }, {"head": [hw, hh], "body": bw, "eye": ex, **EYES[cat["eye"]]}
+    }, {"head": [hw, hh], "ear": cat["eh"], "body": bw, "eye": ex, **EYES[cat["eye"]]}
 
 
 def rasterize(rect, svg):
@@ -268,7 +355,16 @@ def build(name, cat):
     art, shape = parts(cat)
     # Whole texels, so a part is neither stretched nor shifted.
     art = {part: ([int(x // 1), int(y // 1), int(-(-(x % 1 + w) // 1)), int(-(-(y % 1 + h) // 1))], svg) for part, ((x, y, w, h), svg) in art.items()}
-    images = {part: rasterize(rect, svg) for part, (rect, svg) in art.items()}
+    images = {}
+    for part, (rect, svg) in art.items():
+        image = rasterize(rect, svg)
+        # Only what shows takes up texture. A strip keeps its box, which the rig measures.
+        if rect[:2] != [0, 0]:
+            left, top, right, bottom = (edge // SCALE for edge in image.getbbox())
+            right, bottom = min(right + 1, rect[2]), min(bottom + 1, rect[3])
+            rect[:] = [rect[0] + left, rect[1] + top, right - left, bottom - top]
+            image = image.crop([edge * SCALE for edge in (left, top, right, bottom)])
+        images[part] = image
     # Shelf packing, tallest first.
     atlas = Image.new("RGBA", (ATLAS, ATLAS))
     x = y = GAP
@@ -283,7 +379,7 @@ def build(name, cat):
         x += image.width + GAP
         shelf = max(shelf, image.height)
     height = y + shelf + GAP
-    assert height <= ATLAS
+    assert height <= ATLAS, height
     output = MODELS / name
     output.mkdir(parents=True, exist_ok=True)
     bleed(atlas.crop((0, 0, ATLAS, height))).save(output / "texture.png", optimize=True)
