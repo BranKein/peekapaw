@@ -180,6 +180,10 @@ impl InputState {
                                     InputControl::Gamepad(_) => Some(&mut self.presses[1]),
                                     InputControl::Mouse(_) => None,
                                 };
+                                if control == InputControl::Mouse(MouseButton::Left) {
+                                    self.mouse_left_presses =
+                                        self.mouse_left_presses.wrapping_add(1);
+                                }
                                 let press_number = presses.map_or(0, |presses| {
                                     let number = *presses;
                                     *presses = presses.wrapping_add(1);

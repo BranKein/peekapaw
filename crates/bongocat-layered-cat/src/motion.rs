@@ -131,6 +131,7 @@ pub(crate) struct Motion {
     showing: Option<(AgentEvent, Duration)>,
     waiting: VecDeque<AgentEvent>,
     mouse_was_down: bool,
+    mouse_presses: u64,
     press: Option<Press>,
     lifted: bool,
     clicked_at: Option<Duration>,
@@ -182,7 +183,7 @@ impl Motion {
             self.covering_since = None;
         }
         self.advance_events(now);
-        self.track_button(input, now);
+        let tapped = self.track_button(input, now);
         self.track_stroke(input, now);
         let pointer_moved = self.track_pointer(input, now);
         // The first update only learns how much was typed before the cat came.
@@ -199,6 +200,7 @@ impl Motion {
             || pointer_moved
             || typing
             || input.mouse_left_down
+            || tapped
             || input.other_input
             || reaction.is_some()
         {
@@ -361,13 +363,18 @@ impl Motion {
         }
     }
 
+    /// Returns whether a press came and went between two frames.
     // shortcut: the pointer is compared with the window's box, so a click on
     // another window lying over the cat also counts; use the native window's own
     // mouse messages if that is ever noticed.
-    fn track_button(&mut self, input: &CatInput, now: Duration) {
+    fn track_button(&mut self, input: &CatInput, now: Duration) -> bool {
         let down = input.mouse_left_down;
         let hand = input.hand();
         let pointer = input.signals.pointer.filter(|_| hand.is_some());
+        let pressed = self.last_update.is_some() && self.mouse_presses != input.mouse_left_presses;
+        self.mouse_presses = input.mouse_left_presses;
+        // Came and went since the last frame, too short to have gone anywhere.
+        let tapped = pressed && !down && !self.mouse_was_down;
         if down && !self.mouse_was_down {
             self.press = pointer.map(|pointer| Press {
                 at: now,
@@ -389,10 +396,10 @@ impl Motion {
                             <= CLICK_MAXIMUM_TRAVEL
                 });
             if clicked {
-                self.clicked_at = Some(now);
-                // A click also acknowledges the event the cat is showing.
-                self.showing = self.waiting.pop_front().map(|event| (event, now));
+                self.click(now);
             }
+        } else if tapped && hand.is_some_and(over_cat) {
+            self.click(now);
         }
         // Only the window following the hand is a drag, so this stays right
         // whatever decides that a window may be moved.
@@ -405,6 +412,13 @@ impl Motion {
                     })
                 }));
         self.mouse_was_down = down;
+        tapped
+    }
+
+    fn click(&mut self, now: Duration) {
+        self.clicked_at = Some(now);
+        // A click also acknowledges the event the cat is showing.
+        self.showing = self.waiting.pop_front().map(|event| (event, now));
     }
 
     fn track_stroke(&mut self, input: &CatInput, now: Duration) {

@@ -73,6 +73,8 @@ pub struct CatInput {
     /// The left paw, then the right one.
     pub paws: [PawInput; 2],
     pub mouse_left_down: bool,
+    /// Presses so far, so that one shorter than a frame is not missed.
+    pub mouse_left_presses: u64,
     /// Any other sign of someone at the computer, such as a second button.
     pub other_input: bool,
     /// The direction the cat looks for a pointer to its right and below it, or

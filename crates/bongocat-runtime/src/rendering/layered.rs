@@ -25,6 +25,7 @@ pub(crate) fn layered_input(
     CatInput {
         paws: input.paws,
         mouse_left_down: input.mouse_left_down,
+        mouse_left_presses: input.mouse_left_presses,
         other_input: input.mouse_right_down
             || input.stick_left_down
             || input.stick_right_down

@@ -46,6 +46,7 @@ pub(crate) struct InputState {
     /// Presses so far of the keyboard and of gamepads. It outlives a reset, so
     /// that typing carries on with the other paw.
     pub(crate) presses: [u64; 2],
+    pub(crate) mouse_left_presses: u64,
     pub(crate) last_sequence: Option<u64>,
     pub(crate) last_timestamp: Option<MonotonicMillis>,
     pub(crate) last_reset_reason: Option<InputResetReason>,

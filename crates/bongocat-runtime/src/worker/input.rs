@@ -88,6 +88,7 @@ pub(crate) fn compose_model_input(
     let mut input =
         input_state.model_snapshot_with_filter(input_bindings, normalized_cursor, filter);
     input.paws = input_state.paws(filter);
+    input.mouse_left_presses = input_state.mouse_left_presses;
     let axes = if model_settings.ignore_gamepad {
         [0.0; 6]
     } else {

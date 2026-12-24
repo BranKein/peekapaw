@@ -31,6 +31,20 @@ fn a_repeated_down_edge_is_a_duplicate_and_keeps_the_key_pressed() {
 }
 
 #[test]
+fn only_left_presses_count_as_clicks() {
+    let mut state = InputState::default();
+    let (left, right) = (
+        InputControl::Mouse(MouseButton::Left),
+        InputControl::Mouse(MouseButton::Right),
+    );
+    state.apply(edge(0, 0, left, InputEdge::Down));
+    state.apply(edge(1, 0, left, InputEdge::Up));
+    state.apply(edge(2, 1, right, InputEdge::Down));
+    state.apply(edge(3, 2, left, InputEdge::Down));
+    assert_eq!(state.mouse_left_presses, 2);
+}
+
+#[test]
 fn a_release_with_nothing_pressed_is_counted_rather_than_ignored() {
     let mut state = InputState::default();
     state.apply(edge(0, 1, A, InputEdge::Up));

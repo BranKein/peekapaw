@@ -797,3 +797,18 @@ fn a_reaching_leg_stays_short_and_bent_in_every_direction() {
         }
     }
 }
+
+#[test]
+fn a_click_shorter_than_a_frame_counts() {
+    let after = |point: CatInput| {
+        let mut motion = Motion::default();
+        let press = |presses| CatInput {
+            mouse_left_presses: presses,
+            ..point
+        };
+        assert_ne!(motion.update(&press(7), ms(0)), Pose::Clicked, "old news");
+        motion.update(&press(8), ms(16))
+    };
+    assert_eq!(after(at(0.47, 0.33)), Pose::Clicked);
+    assert_eq!(after(at(0.02, 0.02)), Pose::Idle);
+}

@@ -57,6 +57,8 @@ pub struct ModelInputSnapshot {
     pub left_hand_down: bool,
     pub right_hand_down: bool,
     pub mouse_left_down: bool,
+    /// Presses so far, because a trackpad's tap can be over within one frame.
+    pub mouse_left_presses: u64,
     pub mouse_right_down: bool,
     pub stick_left_down: bool,
     pub stick_right_down: bool,
