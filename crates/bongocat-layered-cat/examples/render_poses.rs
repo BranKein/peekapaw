@@ -251,8 +251,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         scenes.push(scene("clicking on and on", pestering, at));
     }
     let ears: [(&str, Script); 2] = [
-        ("left ear", |_, input| point(input, 222.0, 118.0)),
-        ("right ear", |_, input| point(input, 378.0, 118.0)),
+        ("left ear", |_, input| point(input, 242.0, 140.0)),
+        ("right ear", |_, input| point(input, 358.0, 140.0)),
     ];
     for (name, script) in ears {
         scenes.push(scene(name, script, 500));

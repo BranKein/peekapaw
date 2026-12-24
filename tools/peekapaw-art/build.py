@@ -87,6 +87,11 @@ def both(draw):
     return draw(-1) + draw(1)
 
 
+def blend(color, other, share):
+    channels = ((int(color[i:i + 2], 16), int(other[i:i + 2], 16)) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in channels)
+
+
 def ellipse(x, y, rx, ry, fill):
     return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{fill}"/>'
 
@@ -142,21 +147,22 @@ def parts(cat):
                 f'<path d="M{shape(.52)}Z" fill="{inner}" stroke="{inner}" stroke-width="9" stroke-linejoin="round"/>')
 
     def ear_folded(q):
-        """The tip has flopped over the crease, which shows the ear's back."""
+        """The tip has flopped forward over a round crease, a little darker than the coat."""
         fill, inner = ear_fill(q), cat["ear"]
-        back = t if fill == c else fill
+        flap = blend(fill, t, .3) if fill == c else blend(fill, "#000000", .1)
         mix = lambda u, v, k: tuple(u[i] + (v[i] - u[i]) * k for i in (0, 1))
+        at = lambda point: f"{point[0]} {point[1]}"
         a, tip, b = ear_points(q)
-        left, right = mix(a, tip, .64), mix(b, tip, .64)
-        middle = mix(left, right, .5)
-        flap = (middle[0] + q * cat["eh"] * .34, middle[1] + cat["eh"] * .3)
-        inner_a, inner_b = mix(a, b, .22), mix(a, b, .72)
-        path = lambda *points: "L".join(f"{x} {y}" for x, y in points)
-        opening = path(mix(inner_a, middle, .25), mix(left, right, .3), mix(left, right, .7), mix(inner_b, middle, .25))
-        return (f'<path d="M{path(a, left, right, b)}Z" fill="{fill}" stroke="{fill}" stroke-width="16" stroke-linejoin="round"/>'
-                f'<path d="M{opening}Z" fill="{inner}" stroke="{inner}" stroke-width="6" stroke-linejoin="round"/>'
-                f'<path d="M{path(left, right, flap)}Z" fill="{back}" stroke="{back}" stroke-width="13" stroke-linejoin="round"/>'
-                f'<path d="M{path(left, flap, right)}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 7)"/>')
+        left, right = mix(a, tip, .5), mix(b, tip, .62)
+        crest = mix(mix(left, right, .5), tip, .52)
+        end = mix(mix(a, b, .62), crest, .42)
+        # Both sides of the flap swell a little on their way to its round end.
+        out, back = (mix(mix(side, end, .5), crest, -.12) for side in (left, right))
+        hang = f"{at(left)} Q{at(crest)} {at(right)} Q{at(back)} {at(end)} Q{at(out)} {at(left)}Z"
+        opening = "L".join(map(at, (mix(a, b, .24), mix(left, right, .3), mix(left, right, .7), mix(a, b, .74))))
+        return (f'<path d="M{at(a)} L{at(left)} Q{at(crest)} {at(right)} L{at(b)}Z" fill="{fill}" stroke="{fill}" stroke-width="16" stroke-linejoin="round"/>'
+                f'<path d="M{opening}Z" fill="{inner}" stroke="{inner}" stroke-width="8" stroke-linejoin="round"/>'
+                f'<path d="M{hang}" fill="{flap}" stroke="{flap}" stroke-width="15" stroke-linejoin="round"/>')
 
     def eye_hole(q):
         x, y = X + q * ex, EY
