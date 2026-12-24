@@ -57,6 +57,7 @@ pub(crate) fn evaluate_renderer(
                 });
             }
             update_renderer_health(snapshot, Ok(()));
+            snapshot.news.store(true, Ordering::Release);
         }
         Err(code) => update_renderer_health(snapshot, Err(code)),
     }

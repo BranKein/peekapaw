@@ -253,6 +253,8 @@ impl RuntimeOwner {
                 motion_audio.diagnostics(),
             )),
             changed: Condvar::new(),
+            news: AtomicBool::new(false),
+            listener: Mutex::default(),
             activity: Default::default(),
         });
         let platform_input_diagnostics = PlatformInputDiagnosticsProducer::default();

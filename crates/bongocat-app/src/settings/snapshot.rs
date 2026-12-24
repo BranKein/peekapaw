@@ -100,6 +100,8 @@ impl InputCapabilityCache {
 
 pub(super) struct SettingsSnapshotClock {
     pub(super) revision: u64,
+    /// Moves with `revision`, except for the input counters.
+    pub(super) presentation_revision: u64,
     observed_config_revision: Option<u64>,
     observed_runtime_diagnostics: Option<SettingsRuntimeDiagnostics>,
     observed_input_diagnostics: Option<SettingsInputDiagnostics>,
@@ -113,6 +115,7 @@ impl SettingsSnapshotClock {
     pub(super) const fn new(config_revision: Option<u64>) -> Self {
         Self {
             revision: 0,
+            presentation_revision: 0,
             observed_config_revision: config_revision,
             observed_runtime_diagnostics: None,
             observed_input_diagnostics: None,
@@ -140,6 +143,7 @@ impl SettingsSnapshotClock {
 
     pub(super) fn mark_changed(&mut self) {
         self.revision = self.revision.saturating_add(1);
+        self.presentation_revision = self.presentation_revision.saturating_add(1);
     }
 
     pub(super) fn mark_catalog_changed(&mut self) {
@@ -159,7 +163,7 @@ impl SettingsSnapshotClock {
     ) -> Option<SettingsInputDiagnostics> {
         let previous = self.observed_input_diagnostics.replace(diagnostics);
         if previous.is_some_and(|previous| previous != diagnostics) {
-            self.mark_changed();
+            self.revision = self.revision.saturating_add(1);
         }
         previous
     }

@@ -23,6 +23,8 @@ mod agent_watcher;
 #[cfg(test)]
 mod binary_tests;
 mod dev_plugins;
+#[cfg(target_os = "macos")]
+mod frame_wake;
 mod gamepad_observer;
 #[cfg(target_os = "macos")]
 mod macos_menu;
@@ -1022,7 +1024,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             #[cfg(target_os = "macos")]
             let (mut dock_icon, mut shown_dock_icon) = (None, None);
             loop {
-                Timer::after(Duration::from_millis(50)).await;
+                Timer::after(Duration::from_millis(500)).await;
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
                     break;
                 }
@@ -1039,12 +1041,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     shown_dock_icon = wanted;
                 });
-                // Ask for the revision first. This loop runs at 20 Hz for the whole
+                // Ask for the revision first. This loop runs twice a second for the whole
                 // product lifetime, and a full snapshot also scans the model catalog —
                 // work the menu cannot act on. The revision is a cheap comparison
                 // against state the service already holds, and a menu update only needs
                 // the snapshot once the revision has actually moved.
-                let Ok(revision) = system_menu_client.read_snapshot_revision().await else {
+                let Ok(revision) = system_menu_client.read_presentation_revision().await else {
                     continue;
                 };
                 if last_menu_revision == Some(revision) {
@@ -1088,7 +1090,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let system_menu_failures = Arc::clone(&run_failures);
         cx.spawn(async move |cx| {
             loop {
-                Timer::after(Duration::from_millis(50)).await;
+                Timer::after(Duration::from_millis(100)).await;
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
                     break;
                 }                while let Ok(request) = status_icon_receiver.try_recv() {
@@ -1247,7 +1249,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut gamepad_connections = GamepadConnectionObserver::default();
             let mut retry_delay = None;
             let mut frame_pacer: Option<bongocat_runtime::FramePacer> = None;
+            #[cfg(target_os = "macos")]
+            let mut frame_wake = frame_wake::FrameWake::new(
+                &frame_runtime_client,
+                bongocat_runtime::HIDDEN_OVERLAY_FRAME_INTERVAL,
+            );
+            #[cfg(target_os = "macos")]
+            let mut every_frame = true;
             loop {
+                // A cat that rests costs nothing: the next tick waits for news, and
+                // the hidden-overlay cadence covers what nobody announces. The Windows
+                // tick also pumps the window's messages, so it keeps its pace.
+                #[cfg(target_os = "macos")]
+                let news = !every_frame && retry_delay.is_none();
+                #[cfg(target_os = "windows")]
+                let news = false;
+                #[cfg(target_os = "macos")]
+                if news {
+                    frame_wake.next().await;
+                }
                 // Only the pacing inputs are read here. The overlay session reads
                 // the full snapshot inside `tick`, so asking for a second copy per
                 // frame just to learn the frame rate reallocated the active model's
@@ -1273,22 +1293,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         })
                         .wait(Instant::now(), frame_interval)
                 };
-                Timer::after(wait).await;
+                // The runtime already paces what it announces, so news is only held back
+                // when it follows the previous tick unusually closely.
+                let wait = if news {
+                    wait.saturating_sub(frame_interval / 2)
+                } else {
+                    wait
+                };
+                if !(news && wait.is_zero()) {
+                    Timer::after(wait).await;
+                }
                 if frame_source_shutdown.stop_requested() {
                     break;
                 }
                 let context_menu_requested = context_menu_receiver.try_recv().is_ok();
                 let resize_outcome = resize_receiver.try_recv().ok();
                 #[cfg(target_os = "macos")]
-                let (keep_running, next_retry_delay) = cx.update(|cx| {
+                let (keep_running, next_retry_delay, next_every_frame) = cx.update(|cx| {
                     if !cx.has_global::<ProductCoordinator>() {
-                        return (false, None);
+                        return (false, None, true);
                     }
                     handle_shortcut_toggle_settings(cx);
                     let (keep_running, failure, settings_window, failures, next_retry_delay) = {
                         let coordinator = cx.global_mut::<ProductCoordinator>();
                         if !coordinator.frame_source_running {
-                            return (false, None);
+                            return (false, None, true);
                         }
                         let result = coordinator
                             .overlay
@@ -1367,11 +1396,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             );
                         });
                     }
-                    (keep_running, next_retry_delay)
+                    let every_frame = cx
+                        .global::<ProductCoordinator>()
+                        .overlay
+                        .as_ref()
+                        .is_none_or(ProductOverlaySession::needs_every_frame);
+                    (keep_running, next_retry_delay, every_frame)
                 });
                 #[cfg(target_os = "macos")]
                 {
                     retry_delay = next_retry_delay;
+                    every_frame = next_every_frame;
                 }
                 #[cfg(target_os = "windows")]
                 let (tick_result, system_termination_requested) = if frame_active {

@@ -115,12 +115,14 @@ pub(super) fn run_service(
                     startup_item.state(),
                 )));
             }
-            // The application polls this from its system menu loop. It answers "did anything
+            // The settings windows poll this while they are open. It answers "did anything
             // change?" and stops there on purpose: building the snapshot also scans the model
             // catalog, so polling the whole thing twenty times a second spends milliseconds of
             // filesystem work per tick on a value the poller only compares for equality.
             //
-            // It is also the one thing that runs for the whole product lifetime without
+            // The system menu loop polls the presentation revision instead, for the same
+            // reason: the input counters move with every key press and the menu shows none
+            // of them. That poll is also the one thing that runs for the whole product lifetime without
             // the user having done anything, which is what the remembered per-model
             // expression needs: a shortcut reaches the runtime directly, so nothing the
             // user does in the settings window announces it. The common answer is a
@@ -130,6 +132,12 @@ pub(super) fn run_service(
                 let _ =
                     observe_snapshot_state(&application, &mut clock, startup_item.state(), false);
                 let _ = reply.respond(clock.revision);
+            }
+            SettingsCommand::ReadPresentationRevision { reply } => {
+                application.persist_user_expression_memory();
+                let _ =
+                    observe_snapshot_state(&application, &mut clock, startup_item.state(), false);
+                let _ = reply.respond(clock.presentation_revision);
             }
             SettingsCommand::ReadAutomaticUpdateSettings { reply } => {
                 let application_config = &application.config().updates;

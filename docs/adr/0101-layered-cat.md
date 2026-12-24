@@ -34,13 +34,20 @@ motions these cats need (ADR-0102) are reactions to state, not authored clips.
   under translated names; the three Live2D presets stay after them.
 - A cat has no motions or expressions to trigger, no key images, and does not
   care which key is pressed (ADR-0102).
-- A resting cat is drawn only as often as it visibly moves. After each frame the cat
-  works out how long nothing on it will move by a pixel, at most 66 ms, and the
-  runtime skips evaluation until then. Input, an agent event and a blink end the rest
-  at once: the loops keep their full rate, so nothing is answered later. The macOS
-  overlay presents only when something changed. On an M-series Mac this took a
-  release build from about 11% to 7% of one core awake and from 12% to 6% asleep;
-  typing stays at 11–12%, because then every frame differs.
+- A layered cat is drawn only as often as it visibly moves, and at most about 30
+  times a second. After each frame the cat works out how long nothing on it will move
+  by about a pixel, at most 100 ms, and the runtime sleeps until then. A press, an
+  agent event and a password field are drawn at once; the eyes follow a pointer within
+  50 ms, and a pointer that starts to move is noticed within 66 ms. Presenting a frame
+  costs the same however little changed in it, so fewer frames is what saves power.
+- The macOS frame loop sleeps until the runtime announces a frame or a snapshot, with
+  the hidden-overlay cadence of 100 ms as a heartbeat. It ticks at the configured rate
+  only while something in the overlay itself moves: a fade, a resize drag, a plugin
+  layer. The Windows tick also pumps the window's messages and keeps its steady pace.
+- The loops that only poll wake less often. The macOS input run loop sleeps up to
+  100 ms instead of 10 ms while no gamepad is connected and no recovery is due. Its
+  event tap wakes it for every edge, reconciliation keeps its 250 ms interval, and
+  only pointer moves are gathered, for 30 ms.
 
 ## Consequences
 

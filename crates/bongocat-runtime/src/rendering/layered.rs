@@ -4,6 +4,17 @@ use super::*;
 use bongocat_agent_events::AgentEvent;
 
 impl RuntimeRenderer {
+    /// How long nothing new will need drawing if no input arrives.
+    pub(crate) fn due_in(&self, now: Duration) -> Duration {
+        match &self.active {
+            Some(ActiveRenderModel {
+                model: RenderModel::Layered(cat),
+                ..
+            }) => cat.due_in(now),
+            _ => Duration::ZERO,
+        }
+    }
+
     pub(crate) fn notify_agent(&mut self, event: AgentEvent, now: Duration) {
         if let Some(ActiveRenderModel {
             model: RenderModel::Layered(cat),

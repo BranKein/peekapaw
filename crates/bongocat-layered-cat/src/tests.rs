@@ -835,18 +835,22 @@ fn a_resting_cat_needs_few_frames_but_reacts_at_once() {
     let idle = CatInput::default();
     drawn(&mut cat, 10_000, &idle);
     let resting = drawn(&mut cat, 13_100, &idle);
-    assert!((30..110).contains(&resting), "{resting} of 188 frames");
+    assert!((25..60).contains(&resting), "{resting} of 188 frames");
     cat.frame(&idle, ms(16_200));
     cat.frame(&idle, ms(16_216));
     assert!(!cat.is_due(&idle, ms(16_217)));
     assert!(cat.is_due(&typed([1, 0], [true, false]), ms(16_217)));
+    // A pointer move can wait for a moment, a press cannot.
+    assert!(!cat.is_due(&at(0.9, 0.9), ms(16_220)));
+    assert!(cat.is_due(&at(0.9, 0.9), ms(16_280)));
     let event = AgentEvent {
         source: AgentSource::Claude,
         kind: AgentEventKind::Finished,
     };
     cat.notify(event, ms(16_217));
     assert!(cat.is_due(&idle, ms(16_217)));
-    assert!(drawn(&mut cat, 16_217, &idle) > 100, "cheering is lively");
+    let cheering = drawn(&mut cat, 16_217, &idle);
+    assert!((75..100).contains(&cheering), "{cheering} frames in 3 s");
 }
 
 #[test]

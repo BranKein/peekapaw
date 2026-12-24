@@ -190,6 +190,13 @@ impl ProductOverlaySession {
         }
     }
 
+    /// Whether the next tick has to follow at the frame rate. When this is false the
+    /// caller may wait for [`RuntimeClient::on_change`] instead.
+    #[cfg(target_os = "macos")]
+    pub fn needs_every_frame(&self) -> bool {
+        self.inner.needs_every_frame()
+    }
+
     pub fn is_visible(&self) -> bool {
         self.inner.is_visible()
     }

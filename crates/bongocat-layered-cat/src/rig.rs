@@ -487,7 +487,12 @@ fn smooth(value: f32) -> f32 {
 /// Whether the next blink is only a frame or two away. It closes the eyes too
 /// quickly to be noticed late.
 pub(crate) fn about_to_blink(now: Duration) -> bool {
-    blink_phase(now) > BLINK_PERIOD - 0.035
+    until_blink(now).is_zero()
+}
+
+/// How long until [`about_to_blink`].
+pub(crate) fn until_blink(now: Duration) -> Duration {
+    Duration::from_secs_f32((BLINK_PERIOD - 0.035 - blink_phase(now)).max(0.0))
 }
 
 fn blink_phase(now: Duration) -> f32 {

@@ -75,6 +75,10 @@ pub const DEFAULT_MAXIMUM_FPS: u16 = 60;
 pub const MINIMUM_FPS: u16 = 15;
 pub const MAXIMUM_FPS: u16 = 240;
 pub const HIDDEN_OVERLAY_FRAME_INTERVAL: Duration = Duration::from_millis(100);
+/// How long the input has to be quiet before the worker stops waking for every frame.
+pub(crate) const RESTING_AFTER: Duration = Duration::from_millis(500);
+/// How late the first pointer move may be noticed then.
+pub(crate) const LONGEST_REST: Duration = Duration::from_millis(66);
 // Automatic playback uses the upper half of the runtime event sequence space.
 // Audio commands use their own client-allocated sequence domain, so automatic
 // playback can never collide with a product command or an audio waiter.

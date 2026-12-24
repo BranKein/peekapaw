@@ -662,6 +662,20 @@ impl ProductOverlaySession {
         .validate()
     }
 
+    /// Whether the window changes by itself, without news from the runtime: a fade, a
+    /// resize drag, or plugin panels, which are composed elsewhere.
+    pub(crate) fn needs_every_frame(&self) -> bool {
+        let fading = |visible: f64| visible > 0.0 && visible < 1.0;
+        fading(self.hover.visible())
+            || fading(self.idle.visible())
+            || self.hud_layer.layer().is_some()
+            || self.pending_model_frame.is_some()
+            || self
+                .right_button_monitor
+                .as_ref()
+                .is_some_and(RightButtonMonitor::is_resize_dragging)
+    }
+
     pub(crate) fn is_visible(&self) -> bool {
         self.overlay.panel.isVisible()
     }

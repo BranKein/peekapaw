@@ -75,6 +75,21 @@ impl SettingsClient {
             .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))
     }
 
+    /// The revision of everything in the snapshot but the input counters.
+    pub async fn read_presentation_revision(&self) -> Result<u64, SettingsError> {
+        let (reply, receiver) = async_channel::bounded(1);
+        self.commands
+            .send(SettingsCommand::ReadPresentationRevision {
+                reply: SettingsReply(reply),
+            })
+            .await
+            .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))?;
+        receiver
+            .recv()
+            .await
+            .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))
+    }
+
     pub async fn read_automatic_update_settings(
         &self,
     ) -> Result<AutomaticUpdateSettings, SettingsError> {

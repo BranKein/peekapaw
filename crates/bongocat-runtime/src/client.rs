@@ -35,6 +35,16 @@ impl RuntimeClient {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = signals;
     }
 
+    /// Call `listener` on the runtime thread after every new snapshot or frame. It
+    /// must only pass the news on; a second listener replaces the first.
+    pub fn on_change(&self, listener: impl Fn() + Send + 'static) {
+        *self
+            .snapshot
+            .listener
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(listener));
+    }
+
     pub fn send(&self, command: RuntimeCommand) -> Result<u64, SendError> {
         self.producer.send(command)
     }

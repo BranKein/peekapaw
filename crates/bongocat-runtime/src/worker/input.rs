@@ -9,6 +9,7 @@ use super::GamepadAxisValues;
 use crate::input_state::{InputState, ModelInputFilter};
 use crate::*;
 
+/// Returns whether the pointer, or the model following it, is still moving.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn consume_cursor(
     cursor_producer: &CursorProducer,
@@ -21,14 +22,14 @@ pub(crate) fn consume_cursor(
     normalized_cursor: &mut NormalizedCursorPosition,
     model_settings: ModelSettings,
     now: Duration,
-) {
+) -> bool {
     let sample = cursor_producer.take();
     if let Some(sample) = sample {
         smoother.set_target(sample, now);
     }
     let advanced = smoother.advance(now);
     if sample.is_none() && !advanced {
-        return;
+        return false;
     }
     *normalized_cursor = smoother.normalized();
     publish(snapshot, |current| {
@@ -44,6 +45,7 @@ pub(crate) fn consume_cursor(
             model_settings,
         );
     });
+    true
 }
 
 #[allow(clippy::too_many_arguments)]

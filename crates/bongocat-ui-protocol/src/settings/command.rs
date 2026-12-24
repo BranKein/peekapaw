@@ -34,6 +34,11 @@ pub enum SettingsCommand {
     ReadSnapshotRevision {
         reply: SettingsReply<u64>,
     },
+    /// Like [`Self::ReadSnapshotRevision`], but the input counters do not move it: they
+    /// change with every key press and only the diagnostics page shows them.
+    ReadPresentationRevision {
+        reply: SettingsReply<u64>,
+    },
     /// Read only the persisted automatic-update schedule without rebuilding the
     /// model-catalog snapshot.
     ReadAutomaticUpdateSettings {

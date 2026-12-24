@@ -397,8 +397,8 @@ GPUI 仍是 pre-1.0，公共渲染 API 也没有稳定的 Windows/macOS 外部 L
   设置侧边栏当前页面由 app coordinator 持有的 process-local `SettingsNavigationMemory` 记录：
   `SettingPage::title_suffix` 在当前页渲染时回报页面，新的设置窗口用该 index 作为
   `Settings::default_selected_index`；应用重启后重新从 Appearance 开始。系统菜单的 presentation 轮询
-  同样不得每秒重建完整快照：它先读取只返回 revision 的命令（`ReadSnapshotRevision`，只比较 service
-  已持有的状态），仅在 revision 变化时才读取完整快照，完整快照中的模型目录扫描因此不再随 `20 Hz`
+  同样不得每秒重建完整快照：它先读取只返回 revision 的命令（`ReadPresentationRevision`，只比较 service
+  已持有的状态，且不随输入计数变化），仅在 revision 变化时才读取完整快照，完整快照中的模型目录扫描因此不再随 `2 Hz`
   轮询反复执行；`CGPreflightListenEventAccess` 这类 TCC 查询由 snapshot clock 按上限 `1 s` 缓存，
   只有显示用途的值不再要求每次快照都访问系统。Windows GPUI 0.2.2 的最终 `WM_DESTROY` 同步重入
   兼容退出路径仍只用于显式 Quit 后的产品 owner 关闭阶段；普通设置/更新窗口销毁必须由双平台原生
@@ -594,6 +594,13 @@ Gamepad axes -------- latest-value slot -------+        +--> UI snapshot
   不可变 `RenderSnapshot`，不读取 config 或 GPUI 状态。overlay 隐藏时，runtime 周期等待和产品
   frame source 统一降至 `100 ms`；可靠 command 仍会立即唤醒 runtime，产品重新显示的轮询延迟
   上限为 `100 ms`。
+- macOS 产品 frame source 由变化驱动：runtime 每轮循环至多通知一次“有新帧或新 snapshot”，frame
+  source 等待该通知，并以 `100 ms` 心跳兜底；仅当淡入淡出、缩放拖动、插件层或待提交的模型帧需要
+  时才按设定帧率逐帧 tick。Windows tick 同时负责窗口消息泵，保持固定节拍。
+- 小猫静止时 runtime 等到下一次可见变化（最长 `66 ms`）再求值；command 立即唤醒它，手柄连接、
+  模型切换或 Live2D 模型激活时保持设定帧率。
+- macOS 输入 run loop 在没有手柄且没有待恢复状态时最长休眠 `100 ms`，不超过下一次校正或 CapsLock
+  释放期限；event tap 的任何边沿都会立即唤醒并单独处理，只有指针移动按 `30 ms` 合并。
 - `motion_start` 触发的动作只播放一个循环：到达 clip 声明时长后，动作进入 completed 状态并
   保留该次完整求值产生的最终参数、part opacity 与 model opacity，作为当前 motion layer 在后续
   每帧默认值恢复后继续重放；它不会继续推进，也不会自动退回 idle。这里的“最终样本”包含

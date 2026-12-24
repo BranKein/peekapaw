@@ -42,6 +42,8 @@ fn full_queue_returns_the_original_typed_command() {
                 motion_audio.diagnostics(),
             )),
             changed: Condvar::new(),
+            news: AtomicBool::new(false),
+            listener: Mutex::default(),
             activity: Default::default(),
         }),
         platform_input_diagnostics: PlatformInputDiagnosticsProducer::default(),
@@ -118,6 +120,8 @@ fn input_producer_overflow_is_observable_and_recovery_resets_state() {
                 motion_audio.diagnostics(),
             )),
             changed: Condvar::new(),
+            news: AtomicBool::new(false),
+            listener: Mutex::default(),
             activity: Default::default(),
         }),
         input_producer: InputProducer::new(Arc::new(RuntimeInputSubmitter {

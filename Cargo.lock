@@ -807,6 +807,7 @@ dependencies = [
 name = "bongocat-app"
 version = "2.4.1"
 dependencies = [
+ "async-channel",
  "async-io",
  "atomic-write-file",
  "bongocat-agent-events",

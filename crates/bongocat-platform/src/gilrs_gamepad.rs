@@ -65,6 +65,11 @@ impl GilrsGamepad {
         }
     }
 
+    /// Whether anything is connected whose state has to be read at a steady pace.
+    pub(crate) fn is_connected(&self) -> bool {
+        !self.backend_ids.is_empty()
+    }
+
     pub(crate) fn drain(
         &mut self,
         at: MonotonicMillis,

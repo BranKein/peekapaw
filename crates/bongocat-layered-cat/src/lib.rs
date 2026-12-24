@@ -31,9 +31,16 @@ use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
 const LAYERS_VERSION: u32 = 1;
 /// How many canvas pixels anything may move before another frame is worth
 /// drawing. A canvas pixel is about one physical pixel at the default size.
-const VISIBLE_STEP: f32 = 0.8;
+const VISIBLE_STEP: f32 = 1.2;
+/// The shortest time between two frames, but for a press. Presenting one costs the
+/// same however little is in it, and the cat is drawn to look right at 30 a second.
+/// A little under a thirtieth, so that a frame on a 60 Hz grid is not missed.
+const SHORTEST_REST: Duration = Duration::from_millis(30);
 /// However still the cat is, what it does next begins at most this much late.
-const LONGEST_REST: Duration = Duration::from_millis(66);
+const LONGEST_REST: Duration = Duration::from_millis(100);
+/// The longest the eyes may stay behind a pointer that moves. A quick one has them
+/// turn quickly, which shortens the rest by itself.
+const GAZE_REST: Duration = Duration::from_millis(50);
 const MAXIMUM_LAYERS_BYTES: u64 = 64 * 1024;
 
 #[derive(Debug, thiserror::Error)]
@@ -108,6 +115,22 @@ pub struct CatInput {
 }
 
 impl CatInput {
+    /// What has to be answered at once: everything pressed so far, and a password field.
+    fn presses(&self) -> ([u64; 2], u64, bool) {
+        (
+            self.paws.map(|paw| paw.presses),
+            self.mouse_left_presses,
+            self.signals.secure_input,
+        )
+    }
+
+    fn differs_by_pointer(&self, before: &Self) -> bool {
+        let mut other = *before;
+        other.gaze = self.gaze;
+        other.signals.pointer = self.signals.pointer;
+        *self == other
+    }
+
     fn pointer_on_canvas(&self) -> Option<[f32; 2]> {
         let [x, y] = self.signals.pointer?.window;
         let x = if self.mirror { 1.0 - x } else { x };
@@ -235,9 +258,23 @@ impl LayeredCat {
     /// input makes it so; a cat that only breathes needs few frames.
     pub fn is_due(&self, input: &CatInput, now: Duration) -> bool {
         self.drawn.as_ref().is_none_or(|drawn| {
-            *input != drawn.input
-                || now.saturating_sub(drawn.at) >= drawn.rest
-                || rig::about_to_blink(now)
+            let elapsed = now.saturating_sub(drawn.at);
+            input.presses() != drawn.input.presses()
+                || elapsed >= SHORTEST_REST
+                    && (elapsed >= drawn.rest
+                        || rig::about_to_blink(now)
+                        || *input != drawn.input
+                            && (elapsed >= GAZE_REST || !input.differs_by_pointer(&drawn.input)))
+        })
+    }
+
+    /// How long [`Self::is_due`] stays false if the input stays the same.
+    pub fn due_in(&self, now: Duration) -> Duration {
+        self.drawn.as_ref().map_or(Duration::ZERO, |drawn| {
+            (drawn.at + drawn.rest)
+                .saturating_sub(now)
+                .min(rig::until_blink(now))
+                .max((drawn.at + SHORTEST_REST).saturating_sub(now))
         })
     }
 
