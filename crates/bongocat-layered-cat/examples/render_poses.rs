@@ -15,7 +15,6 @@ use std::{error::Error, io::Write as _, path::Path, time::Duration};
 
 const FRAME: u64 = 16;
 const CATS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
-const MINUTE: u64 = 60_000;
 
 /// What happens to the cat, by the time since the scene began.
 type Script = fn(u64, &mut CatInput);
@@ -24,8 +23,8 @@ struct Scene {
     name: &'static str,
     event: Option<AgentEvent>,
     script: Script,
-    /// Which way of sleeping the scene starts from, if any.
-    asleep: Option<Pose>,
+    /// What the cat has come to by itself when the scene begins, if anything.
+    after: Option<Pose>,
     /// The moment to draw.
     at: u64,
 }
@@ -114,7 +113,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         name,
         event: None,
         script,
-        asleep: None,
+        after: None,
         at,
     };
     let upright = Some(Pose::SleepingUpright);
@@ -146,21 +145,34 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
         scene("hand on mouse", far_pointer, 1200),
         Scene {
-            asleep: upright,
+            after: upright,
             ..scene("sleeping upright", still, 6000)
         },
         Scene {
-            asleep: loaf,
+            after: loaf,
             ..scene("sleeping loaf", still, 6000)
         },
     ];
     for at in [16, 96, 160, 224, 288, 352, 480, 640, 800, 912, 1100] {
-        for asleep in [upright, loaf] {
+        for after in [upright, loaf] {
             scenes.push(Scene {
-                asleep,
+                after,
                 ..scene("waking", waking, at)
             });
         }
+    }
+    for (name, after, script, at) in [
+        ("yawning", Some(Pose::Yawning), still as Script, 1100),
+        ("licking a paw", Some(Pose::Grooming), still, 800),
+        ("wiping its face", Some(Pose::Grooming), still, 1700),
+        ("wiping its face", Some(Pose::Grooming), still, 2150),
+        ("kneading", None, petting, 4400),
+        ("kneading", None, petting, 4950),
+    ] {
+        scenes.push(Scene {
+            after,
+            ..scene(name, script, at)
+        });
     }
     let rows = rows.unwrap_or_else(|| (0..scenes.len()).collect());
 
@@ -203,19 +215,29 @@ fn play(
         let mut cat = load()?;
         // Away from the blink at zero.
         let mut start = 1000 + offset * FRAME;
-        if let Some(wanted) = scene.asleep {
-            cat.frame(&CatInput::default(), Duration::from_millis(start));
-            start += MINUTE;
-            for step in 0..400 {
-                cat.frame(
-                    &CatInput::default(),
-                    Duration::from_millis(start + step * FRAME),
-                );
+        if let Some(wanted) = scene.after {
+            // A key now and then keeps it awake until it washes itself.
+            let nudged = wanted == Pose::Grooming;
+            for step in 0..6_000 {
+                let mut input = CatInput::default();
+                if nudged && step % 400 == 0 {
+                    typing(0, &mut input);
+                }
+                cat.frame(&input, Duration::from_millis(start));
+                start += 100;
+                if cat.pose() == wanted {
+                    break;
+                }
             }
             if cat.pose() != wanted {
                 continue;
             }
-            start += 400 * FRAME;
+            if matches!(wanted, Pose::SleepingUpright | Pose::SleepingLoaf) {
+                for _ in 0..64 {
+                    cat.frame(&CatInput::default(), Duration::from_millis(start));
+                    start += 100;
+                }
+            }
         }
         if let Some(event) = scene.event {
             cat.notify(event, Duration::from_millis(start));

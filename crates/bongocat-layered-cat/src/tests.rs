@@ -310,6 +310,8 @@ fn asleep(offset: u64) -> (Motion, u64) {
         Pose::Idle,
         "not a moment too early"
     );
+    assert_eq!(motion.update(&CatInput::default(), ms(now)), Pose::Yawning);
+    let now = now + motion::YAWN_DURATION.as_millis() as u64;
     let pose = motion.update(&CatInput::default(), ms(now));
     assert!(matches!(pose, Pose::SleepingUpright | Pose::SleepingLoaf));
     (motion, now)
@@ -341,8 +343,8 @@ fn any_input_or_event_wakes_the_cat() {
     let mut motion = Motion::default();
     let still = far(0);
     motion.update(&still, ms(0));
-    assert_ne!(motion.update(&still, ms(60_000)), Pose::Idle);
-    assert_eq!(motion.update(&far(5), ms(60_016)), Pose::Idle);
+    assert_ne!(motion.update(&still, ms(63_000)), Pose::Idle);
+    assert_eq!(motion.update(&far(5), ms(63_016)), Pose::Idle);
 
     let (mut motion, now) = asleep(0);
     motion.notify(CODEX_WAITS, ms(now + 16));
@@ -415,10 +417,10 @@ fn whatever_matters_interrupts_the_shake() {
 fn a_cat_woken_by_typing_types_at_once() {
     let mut cat = preset("grey");
     cat.frame(&CatInput::default(), ms(0));
-    cat.frame(&CatInput::default(), ms(60_000));
+    cat.frame(&CatInput::default(), ms(63_000));
     assert_ne!(cat.pose(), Pose::Idle);
-    cat.frame(&typing(KeySide::Left), ms(60_016));
-    assert!(cat.motion.wake_age(ms(60_016)).is_some());
+    cat.frame(&typing(KeySide::Left), ms(63_016));
+    assert!(cat.motion.wake_age(ms(63_016)).is_some());
     assert!(cat.rig.tap(KeySide::Left) > 0.9);
 }
 
@@ -575,4 +577,123 @@ fn damaged_layer_lists_are_refused() {
     assert!(error(&list(1, "{}")).contains("has no"));
     let outside = r#"{"tail":{"rect":[0,0,1,1],"atlas":[0,0,9999,1]}}"#;
     assert!(error(&list(1, outside)).contains("out of bounds"));
+}
+
+#[test]
+fn washing_is_rare_quiet_and_stops_for_anything() {
+    let mut motion = Motion::default();
+    let mut washes = Vec::new();
+    let mut last = Pose::Idle;
+    // An hour in which a key is pressed every forty seconds.
+    for step in 0..36_000_u64 {
+        let input = if step % 400 == 0 {
+            typing(KeySide::Left)
+        } else {
+            CatInput::default()
+        };
+        let pose = motion.update(&input, ms(step * 100));
+        if pose == Pose::Grooming && last != Pose::Grooming {
+            assert!(step % 400 >= 100, "only after a quiet spell");
+            washes.push(step * 100);
+        }
+        last = pose;
+    }
+    assert!((7..=20).contains(&washes.len()), "{washes:?}");
+    assert!(washes.windows(2).all(|pair| pair[1] - pair[0] >= 180_000));
+
+    let interruptions: [(CatInput, Pose); 3] = [
+        (typing(KeySide::Left), Pose::Idle),
+        (secure(), Pose::CoveringEyes),
+        (pressing(at(0.02, 0.02)), Pose::Idle),
+    ];
+    for (input, expected) in interruptions {
+        let (mut motion, now) = washing();
+        assert_eq!(motion.update(&input, ms(now + 16)), expected);
+        assert_ne!(
+            motion.update(&CatInput::default(), ms(now + 1_300)),
+            Pose::Grooming
+        );
+    }
+    let (mut motion, now) = washing();
+    motion.notify(CLAUDE_FINISHED, ms(now));
+    let pose = motion.update(&CatInput::default(), ms(now + 16));
+    assert_eq!(pose, Pose::AgentFinished);
+}
+
+/// A motion that is washing itself, and the time.
+fn washing() -> (Motion, u64) {
+    let mut motion = Motion::default();
+    let mut now = 0;
+    loop {
+        let input = if now % 40_000 == 0 {
+            typing(KeySide::Left)
+        } else {
+            CatInput::default()
+        };
+        if motion.update(&input, ms(now)) == Pose::Grooming {
+            return (motion, now);
+        }
+        now += 100;
+    }
+}
+
+#[test]
+fn a_yawn_leads_to_sleep_unless_something_happens() {
+    let mut motion = Motion::default();
+    motion.update(&CatInput::default(), ms(0));
+    let now = motion::SLEEP_AFTER.as_millis() as u64;
+    assert_eq!(motion.update(&CatInput::default(), ms(now)), Pose::Yawning);
+    let pose = motion.update(&typing(KeySide::Left), ms(now + 500));
+    assert_eq!(pose, Pose::Idle);
+    assert!(
+        motion.wake_age(ms(now + 500)).is_none(),
+        "it was not asleep yet"
+    );
+}
+
+#[test]
+fn only_long_petting_makes_it_knead() {
+    let mut motion = Motion::default();
+    run(&mut motion, 0, 120, rubbing);
+    assert!(!motion.kneading(ms(1_920)));
+    run(&mut motion, 1_920, 180, |step| rubbing(step + 120));
+    assert!(motion.kneading(ms(4_800)));
+    motion.update(&secure(), ms(4_816));
+    assert!(!motion.kneading(ms(4_816)));
+}
+
+#[test]
+fn a_resting_pointer_gets_one_slow_blink() {
+    let mut motion = Motion::default();
+    motion.update(&at(0.3, 0.3), ms(0));
+    let near = at(0.8, 0.3);
+    let blinks = (1..2_000)
+        .map(|step| {
+            motion.update(&near, ms(step * 16));
+            motion.slow_blink(ms(step * 16))
+        })
+        .collect::<Vec<_>>();
+    assert!(blinks[..180].iter().all(|shut| *shut == 0.0));
+    let starts = blinks
+        .windows(2)
+        .filter(|pair| pair[0] == 0.0 && pair[1] > 0.0)
+        .count();
+    assert_eq!(starts, 1);
+}
+
+#[test]
+fn ears_twitch_now_and_then_and_less_in_sleep() {
+    let count = |asleep: bool| {
+        let twitching = (0..36_000_u64)
+            .map(|step| motion::twitch(ms(step * 100), asleep).is_some())
+            .collect::<Vec<_>>();
+        twitching
+            .windows(2)
+            .filter(|pair| !pair[0] && pair[1])
+            .count()
+    };
+    let (awake, asleep) = (count(false), count(true));
+    // Four hundred slots in an hour.
+    assert!((220..340).contains(&awake), "{awake}");
+    assert!((50..150).contains(&asleep), "{asleep}");
 }

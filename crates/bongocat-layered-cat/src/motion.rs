@@ -14,6 +14,8 @@ use std::{collections::VecDeque, time::Duration};
 pub enum Pose {
     #[default]
     Idle,
+    Grooming,
+    Yawning,
     SleepingUpright,
     SleepingLoaf,
     HoldingMouse,
@@ -48,6 +50,8 @@ const PET_STROKE: f32 = 110.0;
 const PET_LINGER: Duration = Duration::from_millis(1200);
 
 pub(crate) const SLEEP_AFTER: Duration = Duration::from_secs(60);
+/// Comes first, so that falling asleep is announced.
+pub(crate) const YAWN_DURATION: Duration = Duration::from_millis(2200);
 /// The head shake on waking.
 pub(crate) const WAKE_DURATION: Duration = Duration::from_millis(1000);
 
@@ -68,6 +72,20 @@ const MOUSE_LINGER: Duration = Duration::from_millis(1500);
 /// Hands that have just typed are not free for the pointer yet.
 const TYPING_LINGER: Duration = Duration::from_millis(1200);
 const MAXIMUM_STEP: f32 = 0.1;
+
+pub(crate) const GROOM_DURATION: Duration = Duration::from_millis(3200);
+/// Seconds between two washes.
+const GROOM_REST: [f32; 2] = [180.0, 420.0];
+/// Nothing may have happened for this long before a wash.
+const GROOM_QUIET: Duration = Duration::from_secs(10);
+/// Petting that lasts this long makes the cat knead.
+const KNEAD_AFTER: Duration = Duration::from_millis(2500);
+/// Seconds a pointer rests near the cat before it gets a slow blink.
+const SLOW_BLINK_REST: [f32; 2] = [3.0, 5.0];
+const SLOW_BLINK_DISTANCE: f32 = 420.0;
+/// An ear twitches at most once in each of these.
+const TWITCH_SLOT: f32 = 9.0;
+const TWITCH: f32 = 0.45;
 
 /// Spread from the clock: a test chooses the moment, and so the outcome.
 pub(crate) fn chance(now: Duration) -> f32 {
@@ -135,6 +153,10 @@ pub(crate) struct Motion {
     bat: Option<Bat>,
     bat_rests_until: Duration,
     holding_mouse: bool,
+
+    petted_since: Option<Duration>,
+    groomed_at: Option<Duration>,
+    grooms_after: Option<Duration>,
 }
 
 impl Motion {
@@ -181,25 +203,35 @@ impl Motion {
                 self.woke_at = Some(now);
             }
         }
+        if reaction == Some(Pose::Petted) {
+            self.petted_since.get_or_insert(now);
+        } else {
+            self.petted_since = None;
+        }
         if let Some(pose) = reaction {
             self.woke_at = None;
             self.stop_batting(now);
             self.holding_mouse = false;
+            self.stop_grooming(now);
             return pose;
         }
 
         let hands_free = !self.typed_within(TYPING_LINGER, now) && self.wake_age(now).is_none();
-        self.advance_bat(
-            input,
-            hands_free && !input.mouse_left_down && !input.other_input,
-            now,
-        );
+        let at_rest = hands_free && !input.mouse_left_down && !input.other_input;
+        self.advance_bat(input, at_rest, now);
         self.advance_mouse(hands_free, now);
+        let quiet = now.saturating_sub(self.quiet_since);
+        let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < SLEEP_AFTER;
+        self.advance_grooming(free, quiet, now);
         if self.bat.is_some() {
             Pose::Batting
         } else if self.holding_mouse {
             Pose::HoldingMouse
-        } else if now.saturating_sub(self.quiet_since) >= SLEEP_AFTER {
+        } else if self.groomed_at.is_some() {
+            Pose::Grooming
+        } else if (SLEEP_AFTER..SLEEP_AFTER + YAWN_DURATION).contains(&quiet) {
+            Pose::Yawning
+        } else if quiet >= SLEEP_AFTER {
             *self.asleep.get_or_insert(if chance(now) < 0.5 {
                 Pose::SleepingUpright
             } else {
@@ -256,6 +288,33 @@ impl Motion {
         self.woke_at
             .map(|at| now.saturating_sub(at))
             .filter(|age| *age < WAKE_DURATION)
+    }
+
+    pub(crate) fn groom_age(&self, now: Duration) -> Option<Duration> {
+        self.groomed_at.map(|at| now.saturating_sub(at))
+    }
+
+    /// How long the yawn has lasted. Only meaningful while the cat yawns.
+    pub(crate) fn yawn_age(&self, now: Duration) -> Duration {
+        now.saturating_sub(self.quiet_since + SLEEP_AFTER)
+    }
+
+    pub(crate) fn kneading(&self, now: Duration) -> bool {
+        self.petted_since
+            .is_some_and(|since| now.saturating_sub(since) >= KNEAD_AFTER)
+    }
+
+    /// How far the eyes are shut by the slow blink a resting pointer gets.
+    pub(crate) fn slow_blink(&self, now: Duration) -> f32 {
+        let near = self
+            .pointer
+            .is_some_and(|[x, y]| (x - 300.0).hypot(y - 350.0) < SLOW_BLINK_DISTANCE);
+        if !near || self.typed_within(TYPING_LINGER, now) {
+            return 0.0;
+        }
+        let begins = self.pointer_moved_at + between(SLOW_BLINK_REST, self.pointer_moved_at);
+        let age = now.saturating_sub(begins).as_secs_f32();
+        (age / 0.5).min((1.5 - age) / 0.6).clamp(0.0, 1.0)
     }
 
     pub(crate) fn bat(&self) -> Option<Bat> {
@@ -435,6 +494,28 @@ impl Motion {
         }
     }
 
+    fn advance_grooming(&mut self, allowed: bool, quiet: Duration, now: Duration) {
+        let after = *self
+            .grooms_after
+            .get_or_insert_with(|| now + between(GROOM_REST, now));
+        if let Some(age) = self.groom_age(now) {
+            if !allowed || age >= GROOM_DURATION {
+                self.stop_grooming(now);
+            }
+        } else if allowed
+            && now >= after
+            && (GROOM_QUIET..SLEEP_AFTER - GROOM_DURATION).contains(&quiet)
+        {
+            self.groomed_at = Some(now);
+        }
+    }
+
+    fn stop_grooming(&mut self, now: Duration) {
+        if self.groomed_at.take().is_some() {
+            self.grooms_after = Some(now + between(GROOM_REST, now));
+        }
+    }
+
     fn advance_mouse(&mut self, allowed: bool, now: Duration) {
         let distance = self
             .pointer
@@ -446,6 +527,21 @@ impl Motion {
             distance > MOUSE_DISTANCE[0] && self.brisk > BRISK
         };
     }
+}
+
+/// Which ear twitches and how far into it, from `0` to `1`.
+pub(crate) fn twitch(now: Duration, asleep: bool) -> Option<(f32, f32)> {
+    let slot = Duration::from_secs_f32(TWITCH_SLOT);
+    let index = (now.as_secs_f64() / f64::from(TWITCH_SLOT)) as u64;
+    let begins = slot * u32::try_from(index).ok()?;
+    let pick = |salt| chance(begins + Duration::from_nanos(salt));
+    if pick(1) > if asleep { 0.25 } else { 0.7 } {
+        return None;
+    }
+    let age =
+        (now.saturating_sub(begins).as_secs_f32() - pick(2) * (TWITCH_SLOT - TWITCH)) / TWITCH;
+    let side = if pick(3) < 0.5 { -1.0 } else { 1.0 };
+    (0.0..1.0).contains(&age).then_some((side, age))
 }
 
 fn side_of(point: [f32; 2]) -> f32 {

@@ -6,7 +6,7 @@
 
 use crate::{
     CatInput, Pose, Shape,
-    motion::{BAT_DURATION, Motion},
+    motion::{BAT_DURATION, GROOM_DURATION, Motion, YAWN_DURATION, twitch},
 };
 use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
 use bongocat_render::{KeyPress, KeySide};
@@ -177,6 +177,12 @@ pub(crate) struct Rig {
     bat: f32,
     bat_side: f32,
     bat_target: [f32; 2],
+    knead: f32,
+    yawn: f32,
+    groom: f32,
+    /// `1` while the paw is at the mouth, `0` while it wipes the cheek.
+    lick: f32,
+    groom_target: [f32; 2],
 }
 
 fn mix(from: f32, to: f32, amount: f32) -> f32 {
@@ -318,12 +324,20 @@ impl Rig {
             + self.mouse * -4.0
             + cover * (time * TAU / 1.9).sin() * 1.2
             + mix(sleep * 7.0, -3.0, loaf)
+            + self.groom * mix(9.0, 4.0, self.lick)
+            + self.yawn * -5.0
             + shaking;
         let nod = mix(sleep * (44.0 + breath * 4.0), 132.0 + breath * 3.0, loaf);
         let head = Transform::about(CHIN, tilt, [1.0, 1.0])
             .then(Transform::translate(
                 gaze_x * 4.0 + mix(sleep * 6.0, -14.0, loaf) + shaking * 0.35,
-                gaze_y * 3.0 + nod + breath + self.pet * 4.0 + taps * 1.5,
+                gaze_y * 3.0
+                    + nod
+                    + breath
+                    + self.pet * 4.0
+                    + taps * 1.5
+                    + self.groom * (8.0 + self.lick * (time * TAU / 0.38).sin() * 3.0)
+                    - self.yawn * 9.0,
             ))
             .then(cat);
 
@@ -415,26 +429,38 @@ impl Rig {
             smooth(loaf * 4.0 - 3.0),
         );
 
-        let droop = self.pet * 9.0 + cover * 7.0 + sleep * 5.0 - self.wave * 4.0;
+        let droop = self.pet * 9.0 + cover * 7.0 + sleep * 5.0 - self.wave * 4.0 + self.yawn * 13.0;
+        let flick = twitch(now, sleep > 0.5).map_or((0.0, 0.0), |(side, age)| {
+            (side, (age * TAU * 2.0).sin() * (1.0 - age) * 13.0)
+        });
         for (part, side) in [("ear_left", -1.0), ("ear_right", 1.0)] {
             let pivot = [X + side * head_width * 0.59, HEAD_Y - head_height * 0.55];
             scene.add(
                 part,
-                Transform::about(pivot, side * droop + lag * 0.9, [1.0, 1.0]).then(head),
+                Transform::about(
+                    pivot,
+                    side * droop + lag * 0.9 + if side == flick.0 { flick.1 } else { 0.0 },
+                    [1.0, 1.0],
+                )
+                .then(head),
                 1.0,
             );
         }
-        let blinking = match waking {
+        let closing = match waking {
             // Shut for the shake, then one blink to get used to the light.
-            Some(age) => age < SHAKE || (0.86..0.96).contains(&age),
-            None => pose != Pose::Batting && (time % BLINK_PERIOD) < BLINK_CLOSED,
+            Some(age) => f32::from(age < SHAKE || (0.86..0.96).contains(&age)),
+            None if pose != Pose::Batting && (time % BLINK_PERIOD) < BLINK_CLOSED => 1.0,
+            None if pose == Pose::Idle => motion.slow_blink(now),
+            None => 0.0,
         };
-        self.face(&mut scene, pose, shape, head, blinking, step);
+        self.face(&mut scene, pose, shape, head, closing, step);
         let open = match pose {
             Pose::AgentFinished => 0.85,
             Pose::Clicked => 0.6,
             Pose::Lifted => 0.45,
             Pose::AgentNeedsAttention if (time * 2.2).fract() < 0.55 => 0.6,
+            Pose::Grooming => 0.5 * self.lick,
+            _ if self.yawn > 0.08 => self.yawn * 1.35,
             _ => 0.0,
         };
         scene.add("mouth", head, f32::from(open == 0.0));
@@ -584,6 +610,28 @@ impl Rig {
         // Follows the plan closely, but eases out when batting is cut short.
         ease(&mut self.bat, reach, 24.0, step);
 
+        ease(&mut self.knead, f32::from(motion.kneading(now)), 6.0, step);
+        let yawning = if pose == Pose::Yawning {
+            let age = motion.yawn_age(now).as_secs_f32() / YAWN_DURATION.as_secs_f32();
+            smooth(age * 3.0).min(smooth((1.0 - age) * 4.0))
+        } else {
+            0.0
+        };
+        ease(&mut self.yawn, yawning, 18.0, step);
+        let washing = motion.groom_age(now).map(|age| age.as_secs_f32());
+        if let Some(age) = washing {
+            // Licks the paw, then wipes the cheek twice.
+            let wipe = (age - 1.3).max(0.0) * TAU / 0.85;
+            self.lick = 1.0 - smooth((age - 1.2) / 0.25);
+            self.groom_target = mix_point(
+                [X + 62.0 + wipe.sin() * 17.0, 226.0 - wipe.cos() * 34.0],
+                [X + 20.0, 300.0],
+                self.lick,
+            );
+        }
+        let tucking = washing.is_some_and(|age| age < GROOM_DURATION.as_secs_f32() - 0.3);
+        ease(&mut self.groom, f32::from(tucking), 9.0, step);
+
         for (index, side) in [KeySide::Left, KeySide::Right].into_iter().enumerate() {
             let press = input.latest_press(side);
             let paw = &mut self.paws[index];
@@ -603,7 +651,11 @@ impl Rig {
     /// Whether a front leg is drawn before the head.
     fn raised(&self, index: usize) -> bool {
         let side = index as f32 * 2.0 - 1.0;
-        let own = if side > 0.0 { self.wave } else { 0.0 };
+        let own = if side > 0.0 {
+            self.wave.max(self.groom)
+        } else {
+            0.0
+        };
         let bat = if side == self.bat_side { self.bat } else { 0.0 };
         self.cover.max(self.cheer).max(own).max(bat) > 0.2
     }
@@ -633,6 +685,16 @@ impl Rig {
             [72.0 + reach, 505.0],
             [74.0 + reach, 520.0],
         ]);
+        // Kneading lifts one paw while the other pushes down.
+        let push = (time * TAU / 1.1).sin() * side;
+        let kneading = at([
+            [28.0, 385.0],
+            [34.0 + push * 3.0, 419.0 - push * 6.0],
+            [35.0 + push * 3.0, 453.0 - push * 12.0],
+            [36.0, 494.0 - push * 14.0],
+            [36.0, 506.0 - push * 14.0],
+        ]);
+        now = mix_leg(now, kneading, smooth(self.knead));
         now = mix_leg(now, hovering, smooth(paw.typing * 1.6));
         now = mix_leg(now, pressing, smooth(paw.tap * 1.3));
 
@@ -659,6 +721,15 @@ impl Rig {
                 [X + 133.0 + wag, 248.0],
             ];
             now = mix_leg(now, waving, smooth(self.wave));
+            let [x, y] = self.groom_target;
+            let washing = [
+                [X + 40.0, 385.0],
+                [X + 98.0, 392.0],
+                [X + 104.0, 340.0],
+                [x + 14.0, y + 26.0],
+                [x, y],
+            ];
+            now = mix_leg(now, washing, smooth(self.groom));
         }
         let pump = (time * TAU / 0.6).sin() * 6.0;
         let cheering = at([
@@ -722,14 +793,16 @@ impl Rig {
         let calm = (time * TAU / 3.8).sin() * 7.0;
         let busy = (time * TAU / 0.9).sin() * 9.0;
         let sway = mix(calm, busy, self.pet.max(self.cheer));
+        // Only the tip gives away that something is being watched.
+        let flick = (time * TAU / 0.45).sin() * 13.0 * self.dilated;
         let sitting = [
             [base - 46.0, 480.0],
             [base + 62.0, 492.0],
             [base + 52.0, 420.0],
             [base + 38.0 + sway * 0.4, 388.0],
             [base + 26.0 + sway * 0.7, 356.0],
-            [base + 44.0 + sway, 334.0],
-            [base + 66.0 + sway * 1.4, 338.0 - sway * 0.4],
+            [base + 44.0 + sway, 334.0 - flick * 0.4],
+            [base + 66.0 + sway * 1.4, 338.0 - sway * 0.4 - flick],
         ];
         let hang = (time * TAU / 1.5).sin() * 9.0 - self.swing * 1.2;
         let hanging = [
@@ -756,18 +829,24 @@ impl Rig {
         pose: Pose,
         shape: &Shape,
         head: Transform,
-        blinking: bool,
+        closing: f32,
         step: f32,
     ) {
         let line = match pose {
             Pose::Clicked => "eyes_squint",
             Pose::Petted | Pose::AgentFinished => "eyes_happy",
-            Pose::CoveringEyes | Pose::SleepingUpright | Pose::SleepingLoaf => "eyes_closed",
-            _ if blinking => "eyes_closed",
+            Pose::Yawning if self.yawn > 0.4 => "eyes_squint",
+            Pose::Yawning
+            | Pose::Grooming
+            | Pose::CoveringEyes
+            | Pose::SleepingUpright
+            | Pose::SleepingLoaf => "eyes_closed",
+            _ if closing >= 1.0 => "eyes_closed",
             _ => "",
         };
         // The lids follow the pose without a jump, however it changes.
-        ease(&mut self.lids, f32::from(!line.is_empty()), 35.0, step);
+        let target = if line.is_empty() { closing } else { 1.0 };
+        ease(&mut self.lids, target, 35.0, step);
         let shut = self.lids > 0.85;
         let hanging = if shape.lid {
             DROWSY_LID - 0.37 * self.dilated
