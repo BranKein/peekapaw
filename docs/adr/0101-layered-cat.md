@@ -1,4 +1,4 @@
-# ADR-0101: A layered cat beside the Live2D models
+# ADR-0101: Layered cats beside the Live2D models
 
 ## Status
 
@@ -6,33 +6,39 @@ Accepted (2026-12-24).
 
 ## Context
 
-The product needs its own cat, drawn from scratch. A new Live2D model needs a rig
+The product needs its own cats, drawn from scratch. A new Live2D model needs a rig
 made by hand in the Cubism Editor, and its `.moc3` can only be changed there. The
-motions this cat needs (ADR-0102) are reactions to state, not authored clips.
+motions these cats need (ADR-0102) are reactions to state, not authored clips.
 
 ## Decision
 
-- The cat is a set of separately drawn parts that code places every frame. The
+- A cat is a set of separately drawn parts that code places every frame. The
   crate `bongocat-layered-cat` owns the parts and turns them into the existing
-  `RenderSnapshot`: one quad per part, one texture atlas. The Metal and D3D11
+  `RenderSnapshot`: one quad per part, or a strip bent along a curve for the legs
+  and the tail, all from one texture atlas. The Metal and D3D11
   renderers do not change and do not know which kind of model they draw.
 - It is an ordinary model package. Its `model3.json` names a layer list,
   `*.layers.json`, where a Live2D package names its moc. That is the only thing
   that tells the two apart; path safety, limits, textures and the cover are shared.
 - Every frame emits the same drawables in the same order. Parts that a pose does
   not use are invisible, because the renderers match drawables by position.
-- `tools/peekapaw-art/build.py` is the source of the drawing. It writes the atlas
-  and the layer list; both are committed so that a build needs no Python.
-- `peekapaw` is the default model and the fallback when a selection is unusable.
-  A selection a user already saved is kept. The three Live2D presets stay.
-- The cat has no motions or expressions to trigger, no key images, and binds every
+- Five cats share one rig and every motion: `grey`, `calico`, `tuxedo`, `siamese`
+  and `cheese`. What differs is data: the atlas, and a short `shape` list in the
+  layer file (head and body size, kind of eye). A sixth cat needs no new code.
+- The eyes are holes in the head part. Pupils move behind them and lids close over
+  them, so nothing has to be masked.
+- `tools/peekapaw-art/build.py` is the source of the drawings. It writes the
+  atlases and the layer lists; both are committed so that a build needs no Python.
+- `grey` is the default model and the fallback when a selection is unusable. A
+  selection a user already saved is kept. The cats come first in the model library,
+  under translated names; the three Live2D presets stay after them.
+- A cat has no motions or expressions to trigger, no key images, and binds every
   key by the half of the keyboard it is on.
 
 ## Consequences
 
-- The cat scales with the same bilinear sampling as Live2D textures. The atlas is
-  drawn at 1.5 times the canvas, which is sharp up to the default size on a Retina
-  display and softens above roughly 140%.
+- A cat scales with the same bilinear sampling as Live2D textures. The atlas is
+  drawn at twice the canvas, which is sharp up to about 180% on a Retina display.
 - Importing a layered package is not offered: the rig in code knows only these
   parts, so another drawing would have to use the same names and places.
 - Removing the Live2D presets later needs new fixtures first: the Cubism, runtime,

@@ -31,25 +31,14 @@ English | [简体中文](README.zh-CN.md)
   </p>
 </div>
 
-<table width="100%">
-  <thead>
-    <tr>
-      <th width="50%" align="center">macOS</th>
-      <th width="50%" align="center">Windows</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td width="50%" align="center"><img src="https://i0.hdslb.com/bfs/openplatform/56f72568579bb44284382fe1f9b9049a700282d3.png" alt="macOS" width="100%" /></td>
-      <td width="50%" align="center"><img src="https://i0.hdslb.com/bfs/openplatform/65129576aa3062f840d0640c060298c1d52b9be2.png" alt="Windows" width="100%" /></td>
-    </tr>
-  </tbody>
-</table>
+<img src="docs/images/cats.png" alt="The five cats: watching, calling you, batting, asleep, and unimpressed" width="100%" />
 
-BongoCat is a desktop companion for Windows and macOS. A Live2D cat lives on your screen, its eyes
-and paws follow your mouse, and it reacts to every key, mouse button and gamepad button you press.
-Bring your own models, move the window wherever you like, and it stays out of your way until you
-want it again.
+BongoCat is a desktop companion for Windows and macOS. A cat lives on your screen and types along
+on its own little keyboard. Its eyes follow your pointer, and now and then it reaches out to bat at
+it. Pet it, click it, pick it up, or leave it alone until it falls asleep. It waves when a coding
+agent needs you, and on macOS it covers its eyes while you enter a password.
+
+Choose between five cats, use one of the Live2D models, or bring your own.
 
 Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 [MMmmmoko](https://github.com/MMmmmoko).
@@ -57,6 +46,7 @@ Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 ## Features
 
 - Runs on macOS and Windows.
+- Five cats with their own looks and habits.
 - Matches the right motion to every key, mouse button or gamepad button you press.
 - Bring your own Live2D models and make the cat your own.
 - Fully open source, public code, and no collection of user data.
@@ -64,7 +54,7 @@ Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 
 ## Coding agent notifications
 
-The default cat can tell you when Claude Code or Codex finishes or needs you. Run the app's own
+The cats can tell you when Claude Code or Codex finishes or needs you. Run the app's own
 program once for each agent you use. On macOS:
 
 ```sh

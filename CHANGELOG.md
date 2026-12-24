@@ -4,7 +4,7 @@
 
 ### ✨ Features
 
-- Added a new default cat that types along, covers its eyes while you enter a password on macOS, reacts to clicks and petting, and tells you when Claude Code, Codex or T3 Code finishes or needs you. A model you already selected is kept.
+- Added five new cats that type along, watch and bat at your pointer, react to clicks, petting and being picked up, fall asleep when you are away, cover their eyes while you enter a password on macOS, and tell you when Claude Code, Codex or T3 Code finishes or needs you. The gray one is the new default; a model you already selected is kept.
 
 ## 2.4.1 - 2026-10-28
 

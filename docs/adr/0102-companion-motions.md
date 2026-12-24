@@ -11,13 +11,24 @@ One motion state in `bongocat-layered-cat` picks one pose. The highest wins:
 | Pose | Trigger | Ends |
 | --- | --- | --- |
 | Covering its eyes | the system protects keyboard entry | when that ends, or after 30 seconds |
+| Lifted | the window follows a held button | on release |
 | Agent needs attention | ADR-0103 | after 12 seconds, or a click on the cat |
 | Agent finished | ADR-0103 | after 5 seconds, or a click on the cat |
 | Clicked | press and release on the cat | after the reaction |
 | Petted | the pointer strokes the head back and forth | 1.2 seconds after the last stroke |
+| Batting | the pointer moves briskly within reach | after 1.5 seconds; then a rest of 2 to 6 seconds |
+| Hand on the mouse | the pointer moves briskly far from the cat | 1.5 seconds after it stops, or when it comes near |
+| Asleep, sitting or as a loaf | 60 seconds without input or an event, then a yawn | on any input or event |
+| Yawning | those 60 seconds have passed | after 2.2 seconds, by falling asleep |
+| Grooming | a quiet spell, every 3 to 7 minutes at most | after 3.2 seconds |
 | Idle | | |
 
+Lifted is above the agent poses because a cat cannot sit and wave in mid-air; the
+speech bubble does not depend on the pose and shows meanwhile.
+
 Typing is not a pose: the paws tap in every pose that leaves them on the keyboard.
+The eyes and the head follow the pointer in every pose with open eyes.
+
 An agent's bubble stays visible while the eyes are covered. Up to four events
 wait; one that needs attention replaces a finished one on screen.
 
@@ -28,13 +39,24 @@ is capped and only comes back after the flag has been off. Windows has no such f
 the cat does not cover its eyes there. Guessing from the focused control would need
 to inspect other applications.
 
+**Waking.** Every change from asleep to awake plays one head shake of about a second:
+the eyes stay shut while the head swings less and less, then open and blink once. A
+reaction to somebody (from Petted up) ends it at once, and typing paws do not wait
+for it. Only batting and the gaze do.
+
+**Small habits** fill the quiet: an ear twitches, the tail sways and flicks its tip at
+a pointer worth chasing, a pointer that rests near the cat gets one slow blink, and
+petting that lasts makes it knead. They never hold back a pose from the table.
+Randomness comes from hashing the clock, so a test that picks the time also picks the
+outcome.
+
 **Clicks and petting** are observed, never consumed. The overlay session already
-knows the pointer and the button from the input service, and publishes the pointer
-only while the window takes pointer events. Dragging (ADR-0080), the context menu
-and click-through therefore behave as before. A press that lasts over 400 ms or
-moves over 12 points on the desktop is a drag, and a plugin's control keeps its own
-clicks. In click-through the cat does not react, because the click belongs to what
-is beneath it.
+knows the pointer and the button from the input service. It publishes both with
+whether the window takes pointer events; when it does not, the cat only looks.
+Dragging (ADR-0080), the context menu and click-through therefore behave as before. A
+press that lasts over 400 ms or moves over 12 points on the desktop is a drag, and a
+plugin's control keeps its own clicks. In click-through the cat does not react to a
+click, because the click belongs to what is beneath it.
 
 The runtime keeps these signals as a latest value beside the command queue, so they
 can never delay a key release.
@@ -42,4 +64,6 @@ can never delay a key release.
 ## Consequences
 
 - Clicks and petting need the same Input Monitoring permission as typing.
+- The overlay already presents every tick at the configured frame rate, so a habit
+  costs no extra frames.
 - While the flag is on, macOS hides keys from the cat, so it cannot type then.

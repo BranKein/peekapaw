@@ -31,28 +31,18 @@
   </p>
 </div>
 
-<table width="100%">
-  <thead>
-    <tr>
-      <th width="50%" align="center">macOS</th>
-      <th width="50%" align="center">Windows</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td width="50%" align="center"><img src="https://i0.hdslb.com/bfs/openplatform/56f72568579bb44284382fe1f9b9049a700282d3.png" alt="macOS" width="100%" /></td>
-      <td width="50%" align="center"><img src="https://i0.hdslb.com/bfs/openplatform/65129576aa3062f840d0640c060298c1d52b9be2.png" alt="Windows" width="100%" /></td>
-    </tr>
-  </tbody>
-</table>
+<img src="docs/images/cats.png" alt="五只小猫：张望、招手、拨弄指针、睡觉和一脸不屑" width="100%" />
 
-BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只 Live2D 小猫住在你的屏幕上，眼神和爪子会跟着鼠标移动，你按下的每个按键、鼠标键和手柄按键它都会有反应。你可以换上自己的模型，把窗口拖到任何位置，需要的时候它就安静地待在一边。
+BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只小猫住在你的屏幕上，在自己的小键盘上跟着你打字，眼睛盯着指针，时不时伸爪拨弄一下。你可以摸摸它、点点它、把它拎起来，也可以不理它，等它自己睡着。编码 agent 需要你时它会招手；在 macOS 上输入密码时，它会捂住眼睛。
+
+你可以在五只小猫中挑选，使用 Live2D 模型，或者换上自己的模型。
 
 灵感来自 [MMmmmoko](https://github.com/MMmmmoko) 的 [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver)。
 
 ## 功能介绍
 
 - 适配 macOS、Windows。
+- 五只小猫，各有各的样子和小习惯。
 - 根据键盘、鼠标或手柄的操作，同步对应的动作。
 - 支持导入自定义模型，自由打造专属猫咪形象。
 - 完全开源，代码公开透明，绝不收集任何用户数据。
@@ -60,7 +50,7 @@ BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只 Live2D
 
 ## 编码 agent 提醒
 
-默认小猫可以在 Claude Code 或 Codex 完成任务、需要你处理时提醒你。为你使用的每个 agent 运行一次应用自带的命令。macOS 上：
+小猫可以在 Claude Code 或 Codex 完成任务、需要你处理时提醒你。为你使用的每个 agent 运行一次应用自带的命令。macOS 上：
 
 ```sh
 "/Applications/BongoCat.app/Contents/MacOS/bongocat-app" agent-hooks install claude

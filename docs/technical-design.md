@@ -1233,13 +1233,15 @@ Linux 阶段再决定增加 Vulkan/OpenGL backend，或基于数据迁移到 wgp
 
 ### 11.4 分层小猫
 
-默认模型 `peekapaw` 不使用 Cubism：`bongocat-layered-cat` 把分开绘制的部件逐帧摆放成
+五只小猫（`grey`、`calico`、`tuxedo`、`siamese`、`cheese`，默认 `grey`）不使用 Cubism，共用一套
+骨架和动作，差异只是数据：`bongocat-layered-cat` 把分开绘制的部件逐帧摆放成
 `RenderSnapshot`，两个平台 renderer 无需区分模型种类。模型包入口仍是 `model3.json`，以
 `*.layers.json` 代替 moc 作为唯一区分（ADR-0101）。
 
-动作由单一优先级决定：遮眼 > agent 需要处理 > agent 完成 > 点击 > 抚摸 > 空闲，打字叠加在其上
+动作由单一优先级决定：遮眼 > 拎起 > agent 需要处理 > agent 完成 > 点击 > 抚摸 > 拨弄指针 > 扶鼠标 >
+睡觉 > 打哈欠 > 舔毛 > 空闲，打字叠加在其上；60 秒无输入后入睡，任何输入唤醒并甩头一次
 （ADR-0102）。overlay session 每帧把窗口内指针位置和系统安全输入标志作为 latest value 交给
-runtime，不占用命令队列，也不消费任何窗口事件；click-through 时不上报指针。安全输入只读取
+runtime，不占用命令队列，也不消费任何窗口事件；click-through 时只跟随视线，不响应点击和抚摸。安全输入只读取
 系统的一个全局布尔值，不读取、记录或推断按键内容，遮眼最长 30 秒。
 
 编码 agent 的 hook 启动 `agent-event <claude|codex>`，它只向当前环境的 `agent-events/` 写入来源、
@@ -1428,11 +1430,11 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   带合法 `model_id` 但包校验失败的目录仍签发 `Invalid` 条目，保持可见。过滤完全在 store
   内部完成：`skipped_entries` 不进入 settings snapshot，也不产生任何用户可见文案或无障
   碍输出，用户只看到可用的模型集合；符号链接始终不被跟随。
-- 默认预置模型 `peekapaw` 是始终可用的默认回退：目录身份 `(origin, model_id)` 在数据结构
+- 默认预置模型 `grey` 是始终可用的默认回退：目录身份 `(origin, model_id)` 在数据结构
   上区分预置模型与用户导入的自定义模型，所有自定义模型不可用时仍能回退到它。
 - 应用启动时执行模型恢复：优先激活配置中完整的 `model.selected_model: { id, source }`；该模型缺失或
-  不可用时记录匿名回退事件、把 `peekapaw` 内置模型持久化为修正后的选择并激活它，恢复失败不阻塞启动。
-  未配置选择时同样默认激活 `standard`。启动还会在 operational 状态下清理指向已不存在模型目录的
+  不可用时记录匿名回退事件、把 `grey` 内置模型持久化为修正后的选择并激活它，恢复失败不阻塞启动。
+  未配置选择时同样默认激活 `grey`。启动还会在 operational 状态下清理指向已不存在模型目录的
   `model.imported_models` 元数据记录；
   目录存在但内容无效的记录保留，由合并目录的稳定诊断码呈现。启动期清理失败的记录留待
   下次启动重试，不影响其他模型或应用整体。
