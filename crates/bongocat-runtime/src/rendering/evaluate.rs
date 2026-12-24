@@ -20,10 +20,13 @@ impl RuntimeRenderer {
         let mut skipped_motion_user_data = 0;
         let mut finished_motions = Vec::new();
         let snapshot = match &mut active.model {
-            RenderModel::Layered(cat) => cat.frame(
-                &layered_input(input, self.companion_signals, self.model_settings),
-                now,
-            ),
+            RenderModel::Layered(cat) => {
+                let input = layered_input(input, self.companion_signals, self.model_settings);
+                if !cat.is_due(&input, now) {
+                    return Ok(RenderEvaluation::default());
+                }
+                cat.frame(&input, now)
+            }
             RenderModel::Live2d(model) => {
                 model.restore_parameter_defaults().map_err(|error| {
                     map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)

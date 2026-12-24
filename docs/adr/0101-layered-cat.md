@@ -34,6 +34,13 @@ motions these cats need (ADR-0102) are reactions to state, not authored clips.
   under translated names; the three Live2D presets stay after them.
 - A cat has no motions or expressions to trigger, no key images, and does not
   care which key is pressed (ADR-0102).
+- A resting cat is drawn only as often as it visibly moves. After each frame the cat
+  works out how long nothing on it will move by a pixel, at most 66 ms, and the
+  runtime skips evaluation until then. Input, an agent event and a blink end the rest
+  at once: the loops keep their full rate, so nothing is answered later. The macOS
+  overlay presents only when something changed. On an M-series Mac this took a
+  release build from about 11% to 7% of one core awake and from 12% to 6% asleep;
+  typing stays at 11–12%, because then every frame differs.
 
 ## Consequences
 

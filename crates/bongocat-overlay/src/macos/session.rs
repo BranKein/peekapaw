@@ -499,14 +499,17 @@ impl ProductOverlaySession {
         if !overlay_visible {
             return Ok(OverlayTickOutcome::Hidden);
         }
-        match self.overlay.draw(self.frames_presented == 0) {
-            Ok(()) => self.retry_backoff.record_success(),
-            Err(error) if error.is_temporary_presentation_unavailable() => {
-                return Ok(self.defer_drawable_unavailable());
+        // The window keeps showing its last frame until there is another one.
+        if self.overlay.needs_draw {
+            match self.overlay.draw(self.frames_presented == 0) {
+                Ok(()) => self.retry_backoff.record_success(),
+                Err(error) if error.is_temporary_presentation_unavailable() => {
+                    return Ok(self.defer_drawable_unavailable());
+                }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
+            self.frames_presented = self.frames_presented.saturating_add(1);
         }
-        self.frames_presented = self.frames_presented.saturating_add(1);
         self.overlay.set_visible(true)?;
         Ok(OverlayTickOutcome::Presented)
     }

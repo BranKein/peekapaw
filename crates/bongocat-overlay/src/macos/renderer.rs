@@ -31,6 +31,8 @@ pub(crate) struct NativeOverlay {
     /// resets it together with the panel that carries it.
     pub(crate) applied_alpha: f64,
     pub(crate) applied_click_through: bool,
+    /// Something changed since the last presented frame.
+    pub(crate) needs_draw: bool,
 }
 
 pub(crate) fn pump_application_events(application: &NSApplication) {
@@ -181,6 +183,7 @@ impl NativeOverlay {
             corner_radius_percent: options.corner_radius_percent,
             applied_alpha: f64::from(options.opacity_percent) / 100.0,
             applied_click_through: options.click_through,
+            needs_draw: true,
         })
     }
 
@@ -297,6 +300,7 @@ impl NativeOverlay {
             self.model = prepared;
             self.resources = Arc::clone(&frame.resources);
             self.model_generation = frame.model_generation;
+            self.needs_draw = true;
             return Ok(true);
         }
         if !Arc::ptr_eq(&self.resources, &frame.resources) {
@@ -305,11 +309,13 @@ impl NativeOverlay {
             ));
         }
         self.model.sync_snapshot(&frame.snapshot)?;
+        self.needs_draw = true;
         Ok(false)
     }
 
     pub(crate) fn draw(&mut self, verify_frame: bool) -> Result<(), OverlayError> {
         autoreleasepool(|_| self.draw_in_autorelease_pool(verify_frame, false))?;
+        self.needs_draw = false;
         self.presentation.record_presented_frame();
         Ok(())
     }
@@ -380,6 +386,7 @@ impl NativeOverlay {
                 height as f64,
             ));
         self.model.resize_masks(&self.device, width, height);
+        self.needs_draw = true;
         Ok(true)
     }
 

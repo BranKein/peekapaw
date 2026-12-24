@@ -59,6 +59,7 @@ pub(crate) fn upload_plugin_layer(
     overlay
         .model
         .set_plugin_layer(&overlay.device, layer, width, height);
+    overlay.needs_draw = true;
 }
 
 impl GpuModel {

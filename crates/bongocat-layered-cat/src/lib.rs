@@ -29,6 +29,11 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
 
 const LAYERS_VERSION: u32 = 1;
+/// How many canvas pixels anything may move before another frame is worth
+/// drawing. A canvas pixel is about one physical pixel at the default size.
+const VISIBLE_STEP: f32 = 0.8;
+/// However still the cat is, what it does next begins at most this much late.
+const LONGEST_REST: Duration = Duration::from_millis(66);
 const MAXIMUM_LAYERS_BYTES: u64 = 64 * 1024;
 
 #[derive(Debug, thiserror::Error)]
@@ -68,7 +73,7 @@ pub struct PawInput {
 }
 
 /// One frame's input, already filtered by the user's model settings.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CatInput {
     /// The left paw, then the right one.
     pub paws: [PawInput; 2],
@@ -146,6 +151,15 @@ pub struct LayeredCat {
     motion: Motion,
     rig: Rig,
     pose: Pose,
+    drawn: Option<Drawn>,
+}
+
+/// The last frame, to tell when the next one would look different.
+struct Drawn {
+    input: CatInput,
+    at: Duration,
+    rest: Duration,
+    parts: Vec<PartFrame>,
 }
 
 impl LayeredCat {
@@ -174,6 +188,7 @@ impl LayeredCat {
             motion: Motion::default(),
             rig: Rig::default(),
             pose: Pose::default(),
+            drawn: None,
         })
     }
 
@@ -188,6 +203,44 @@ impl LayeredCat {
 
     pub fn notify(&mut self, event: AgentEvent, now: Duration) {
         self.motion.notify(event, now);
+        self.drawn = None;
+    }
+
+    /// Whether a frame at `now` would look different from the last one. Any new
+    /// input makes it so; a cat that only breathes needs few frames.
+    pub fn is_due(&self, input: &CatInput, now: Duration) -> bool {
+        self.drawn.as_ref().is_none_or(|drawn| {
+            *input != drawn.input
+                || now.saturating_sub(drawn.at) >= drawn.rest
+                || rig::about_to_blink(now)
+        })
+    }
+
+    /// How long the cat may rest at the pace it just moved with.
+    fn rest_after(&mut self, input: &CatInput, now: Duration, snapshot: &RenderSnapshot) {
+        let parts: Vec<_> = snapshot
+            .drawables
+            .iter()
+            .map(|part| {
+                (
+                    part.opacity,
+                    part.vertices.iter().map(|v| v.position).collect(),
+                )
+            })
+            .collect();
+        let rest = self.drawn.as_ref().map_or(Duration::ZERO, |drawn| {
+            let moved = drawn.parts.iter().zip(&parts).fold(0.0_f32, moved_furthest);
+            let elapsed = now.saturating_sub(drawn.at);
+            elapsed
+                .mul_f32((VISIBLE_STEP / moved.max(0.01)).min(100.0))
+                .min(LONGEST_REST)
+        });
+        self.drawn = Some(Drawn {
+            input: *input,
+            at: now,
+            rest,
+            parts,
+        });
     }
 
     /// Advance the cat to `now` and draw it.
@@ -203,7 +256,7 @@ impl LayeredCat {
             origin_y: rig::CANVAS[1] * 0.5,
             pixels_per_unit: rig::CANVAS[0],
         };
-        RenderSnapshot {
+        let snapshot = RenderSnapshot {
             canvas,
             bounds: ModelBounds::from_canvas(canvas),
             active_keys: Vec::new(),
@@ -214,7 +267,9 @@ impl LayeredCat {
                 .enumerate()
                 .map(|(index, placement)| self.drawable(index, placement, input.mirror))
                 .collect(),
-        }
+        };
+        self.rest_after(input, now, &snapshot);
+        snapshot
     }
 
     fn drawable(&self, index: usize, placement: &Placement, mirror: bool) -> DrawableSnapshot {
@@ -267,6 +322,22 @@ impl LayeredCat {
             indices,
         }
     }
+}
+
+type PartFrame = (f32, Vec<[f32; 2]>);
+
+/// The larger of `furthest` and what this part did, in canvas pixels. Fading by
+/// a fiftieth counts as one.
+fn moved_furthest(furthest: f32, (before, after): (&PartFrame, &PartFrame)) -> f32 {
+    if before.0.max(after.0) <= 0.0 {
+        return furthest;
+    }
+    before
+        .1
+        .iter()
+        .zip(&after.1)
+        .map(|(a, b)| (a[0] - b[0]).hypot(a[1] - b[1]) * rig::CANVAS[0])
+        .fold(furthest.max((before.0 - after.0).abs() * 50.0), f32::max)
 }
 
 /// Points on the canvas with their place in the part's picture, and triangles.

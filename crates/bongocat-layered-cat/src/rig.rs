@@ -210,6 +210,16 @@ fn smooth(value: f32) -> f32 {
     value * value * (3.0 - 2.0 * value)
 }
 
+/// Whether the next blink is only a frame or two away. It closes the eyes too
+/// quickly to be noticed late.
+pub(crate) fn about_to_blink(now: Duration) -> bool {
+    blink_phase(now) > BLINK_PERIOD - 0.035
+}
+
+fn blink_phase(now: Duration) -> f32 {
+    (now.as_secs_f64() % 3600.0) as f32 % BLINK_PERIOD
+}
+
 /// Move toward `target` at a rate independent of the frame rate.
 fn ease(value: &mut f32, target: f32, rate: f32, step: f32) {
     *value = mix(*value, target, 1.0 - (-rate * step).exp());
@@ -463,7 +473,7 @@ impl Rig {
         let closing = match waking {
             // Shut for the shake, then one blink to get used to the light.
             Some(age) => f32::from(age < SHAKE || (0.86..0.96).contains(&age)),
-            None if pose != Pose::Batting && (time % BLINK_PERIOD) < BLINK_CLOSED => 1.0,
+            None if pose != Pose::Batting && blink_phase(now) < BLINK_CLOSED => 1.0,
             None if pose == Pose::Idle => motion.slow_blink(now),
             None => 0.0,
         };

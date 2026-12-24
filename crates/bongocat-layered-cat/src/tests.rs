@@ -812,3 +812,34 @@ fn a_click_shorter_than_a_frame_counts() {
     assert_eq!(after(at(0.47, 0.33)), Pose::Clicked);
     assert_eq!(after(at(0.02, 0.02)), Pose::Idle);
 }
+
+#[test]
+fn a_resting_cat_needs_few_frames_but_reacts_at_once() {
+    let mut cat = preset("grey");
+    let drawn = |cat: &mut LayeredCat, from: u64, input: &CatInput| {
+        (from..from + 3000)
+            .step_by(16)
+            .filter(|now| {
+                cat.is_due(input, ms(*now)) && {
+                    cat.frame(input, ms(*now));
+                    true
+                }
+            })
+            .count()
+    };
+    let idle = CatInput::default();
+    drawn(&mut cat, 10_000, &idle);
+    let resting = drawn(&mut cat, 13_100, &idle);
+    assert!((30..110).contains(&resting), "{resting} of 188 frames");
+    cat.frame(&idle, ms(16_200));
+    cat.frame(&idle, ms(16_216));
+    assert!(!cat.is_due(&idle, ms(16_217)));
+    assert!(cat.is_due(&typed([1, 0], [true, false]), ms(16_217)));
+    let event = AgentEvent {
+        source: AgentSource::Claude,
+        kind: AgentEventKind::Finished,
+    };
+    cat.notify(event, ms(16_217));
+    assert!(cat.is_due(&idle, ms(16_217)));
+    assert!(drawn(&mut cat, 16_217, &idle) > 100, "cheering is lively");
+}
