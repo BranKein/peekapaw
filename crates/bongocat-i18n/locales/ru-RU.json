@@ -110,6 +110,13 @@
         "unavailable": "Недоступна"
       }
     },
+    "presets": {
+      "grey": "Серый толстячок",
+      "calico": "Трёхцветная",
+      "tuxedo": "Смокинг",
+      "siamese": "Сиамская",
+      "cheese": "Рыжик"
+    },
     "card": {
       "cover_missing": "Нет обложки"
     },

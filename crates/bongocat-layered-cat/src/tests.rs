@@ -12,12 +12,14 @@ const CODEX_WAITS: AgentEvent = AgentEvent {
     kind: AgentEventKind::NeedsAttention,
 };
 
-fn preset() -> LayeredCat {
+const CATS: [&str; 5] = ["calico", "tuxedo", "grey", "siamese", "cheese"];
+
+fn preset(id: &str) -> LayeredCat {
     let models = concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources/models");
     let model = PresetModelCatalog::open(models, ModelPackageLimits::default())
         .expect("preset catalog")
-        .load(&ModelId::parse("peekapaw").expect("model id"))
-        .expect("peekapaw package");
+        .load(&ModelId::parse(id).expect("model id"))
+        .expect("cat package");
     LayeredCat::load(&model).expect("layered cat")
 }
 
@@ -30,10 +32,13 @@ fn at(x: f32, y: f32) -> CatInput {
         signals: CompanionSignals {
             pointer: Some(WindowPointer {
                 window: [x, y],
-                screen: [f64::from(x) * 350.0, f64::from(y) * 366.0],
+                screen: [f64::from(x) * 350.0, f64::from(y) * 339.0],
+                window_origin: [0, 0],
+                reachable: true,
             }),
             secure_input: false,
         },
+        gaze: Some([1.0, 1.0]),
         ..CatInput::default()
     }
 }
@@ -58,8 +63,8 @@ fn secure() -> CatInput {
 /// Rub the head from `from` for a second and return the pose at the end.
 fn rub(motion: &mut Motion, from: u64) -> Pose {
     (0..60).fold(Pose::Idle, |_, step| {
-        let x = 0.45 + 0.15 * (step as f32 * 0.4).sin();
-        motion.update(&at(x, 0.4), ms(from + step * 16))
+        let x = 0.47 + 0.1 * (step as f32 * 0.4).sin();
+        motion.update(&at(x, 0.33), ms(from + step * 16))
     })
 }
 
@@ -67,13 +72,16 @@ fn rub(motion: &mut Motion, from: u64) -> Pose {
 fn poses_are_ordered_by_priority() {
     let mut motion = Motion::default();
     assert_eq!(rub(&mut motion, 0), Pose::Petted);
-    motion.update(&pressing(at(0.45, 0.4)), ms(1000));
-    assert_eq!(motion.update(&at(0.45, 0.4), ms(1050)), Pose::Clicked);
+    motion.update(&pressing(at(0.47, 0.33)), ms(1000));
+    assert_eq!(motion.update(&at(0.47, 0.33), ms(1050)), Pose::Clicked);
     motion.notify(CLAUDE_FINISHED, ms(1100));
-    assert_eq!(motion.update(&at(0.45, 0.4), ms(1100)), Pose::AgentFinished);
+    assert_eq!(
+        motion.update(&at(0.47, 0.33), ms(1100)),
+        Pose::AgentFinished
+    );
     motion.notify(CODEX_WAITS, ms(1150));
     assert_eq!(
-        motion.update(&at(0.45, 0.4), ms(1150)),
+        motion.update(&at(0.47, 0.33), ms(1150)),
         Pose::AgentNeedsAttention
     );
     assert_eq!(motion.update(&secure(), ms(1200)), Pose::CoveringEyes);
@@ -97,7 +105,7 @@ fn secure_input_left_on_does_not_hide_the_cat_forever() {
     let mut motion = Motion::default();
     motion.update(&secure(), ms(0));
     assert_eq!(motion.update(&secure(), motion::COVER_LIMIT), Pose::Idle);
-    assert_eq!(motion.update(&secure(), ms(3_600_000)), Pose::Idle);
+    assert_ne!(motion.update(&secure(), ms(3_600_000)), Pose::CoveringEyes);
     // The next password field works again once the signal has been off.
     motion.update(&CatInput::default(), ms(3_600_016));
     assert_eq!(motion.update(&secure(), ms(3_600_032)), Pose::CoveringEyes);
@@ -136,8 +144,8 @@ fn events_wait_their_turn_and_expire() {
 fn clicking_the_cat_acknowledges_its_event() {
     let mut motion = Motion::default();
     motion.notify(CODEX_WAITS, ms(0));
-    motion.update(&pressing(at(0.45, 0.4)), ms(100));
-    assert_eq!(motion.update(&at(0.45, 0.4), ms(150)), Pose::Clicked);
+    motion.update(&pressing(at(0.47, 0.33)), ms(100));
+    assert_eq!(motion.update(&at(0.47, 0.33), ms(150)), Pose::Clicked);
     assert!(motion.event(ms(150)).is_none());
 }
 
@@ -148,7 +156,7 @@ fn dragging_holding_and_clicking_elsewhere_are_not_clicks() {
         motion.update(&down, ms(0));
         motion.update(&up, ms(held))
     };
-    let on_cat = at(0.45, 0.4);
+    let on_cat = at(0.47, 0.33);
     assert_eq!(released(pressing(on_cat), on_cat, 80), Pose::Clicked);
     assert_eq!(released(pressing(on_cat), on_cat, 900), Pose::Idle);
     assert_eq!(
@@ -170,74 +178,366 @@ fn dragging_holding_and_clicking_elsewhere_are_not_clicks() {
         Pose::Clicked,
         "the press may still carry the previous frame's pointer"
     );
-    // Click-through reports no pointer at all.
-    let through = CatInput::default();
-    assert_eq!(released(pressing(through), through, 80), Pose::Idle);
+    let mut through = on_cat;
+    if let Some(pointer) = &mut through.signals.pointer {
+        pointer.reachable = false;
+    }
+    assert_eq!(
+        released(pressing(through), through, 80),
+        Pose::Idle,
+        "a click that passes through belongs to what is beneath"
+    );
 }
 
 #[test]
 fn petting_needs_strokes_and_stops_with_the_hand() {
     let mut crossing = Motion::default();
     for step in 0..30 {
-        let pose = crossing.update(&at(step as f32 / 30.0, 0.4), ms(step * 16));
-        assert_eq!(pose, Pose::Idle, "passing over the head is not petting");
+        let pose = crossing.update(&at(step as f32 / 30.0, 0.33), ms(step * 16));
+        assert_ne!(pose, Pose::Petted, "passing over the head is not petting");
     }
     let mut motion = Motion::default();
     assert_eq!(rub(&mut motion, 0), Pose::Petted);
-    let still = at(0.45, 0.4);
+    let still = at(0.47, 0.33);
     motion.update(&still, ms(1_000));
     assert_eq!(motion.update(&still, ms(2_300)), Pose::Idle);
 }
 
 #[test]
-fn every_frame_is_valid_and_keeps_its_drawables() {
-    let mut cat = preset();
-    let resources = cat.render_resources();
-    let expected = cat
-        .frame(&CatInput::default(), Duration::ZERO)
-        .drawables
-        .len();
-    cat.notify(CLAUDE_FINISHED, ms(500));
-    cat.notify(CODEX_WAITS, ms(4_000));
-    for step in 0..2_000_u64 {
-        let input = match step {
-            0..200 => rubbing(step),
-            1_200..1_400 => secure(),
-            _ => CatInput::default(),
+fn every_cat_loads_and_every_frame_keeps_its_drawables() {
+    for id in CATS {
+        let mut cat = preset(id);
+        let resources = cat.render_resources();
+        let vertices = |snapshot: &RenderSnapshot| {
+            snapshot
+                .drawables
+                .iter()
+                .map(|drawable| drawable.vertices.len())
+                .collect::<Vec<_>>()
         };
-        let snapshot = cat.frame(&input, ms(step * 16));
-        validate_render_snapshot(&resources, &snapshot).expect("valid snapshot");
-        assert_eq!(snapshot.drawables.len(), expected);
+        let expected = vertices(&cat.frame(&CatInput::default(), Duration::ZERO));
+        let mut seen = std::collections::BTreeSet::new();
+        for step in 0..7_000_u64 {
+            if step == 250 {
+                cat.notify(CODEX_WAITS, ms(4_000));
+                cat.notify(CLAUDE_FINISHED, ms(4_000));
+            }
+            let input = match step {
+                0..200 => rubbing(step),
+                1_400..1_450 => secure(),
+                1_450..1_500 => dragged(step as i32),
+                1_600..1_800 => near(step),
+                1_900..2_100 => far(step),
+                6_900.. => typing(KeySide::Right),
+                _ => CatInput::default(),
+            };
+            let snapshot = cat.frame(&input, ms(step * 16));
+            validate_render_snapshot(&resources, &snapshot).expect("valid snapshot");
+            assert_eq!(vertices(&snapshot), expected);
+            seen.insert(cat.pose());
+        }
+        assert!(seen.len() >= 9, "{id} only did {seen:?}");
     }
 }
 
 fn rubbing(step: u64) -> CatInput {
-    at(0.45 + 0.15 * (step as f32 * 0.4).sin(), 0.4)
+    at(0.47 + 0.1 * (step as f32 * 0.4).sin(), 0.33)
 }
 
 #[test]
 fn a_tap_moves_the_paw_that_types() {
-    let paw_top = |snapshot: &RenderSnapshot, index: usize| {
-        // Each resting hand is an arm and three paws, the last six of the ten
-        // drawables that follow the keyboard.
-        snapshot.drawables[index].vertices[0].position[1]
+    let paws = |snapshot: &RenderSnapshot, cat: &LayeredCat| {
+        let [left, top, ..] = cat.parts["paw"].atlas;
+        let uv = [left / cat.texture_size[0], 1.0 - top / cat.texture_size[1]];
+        snapshot
+            .drawables
+            .iter()
+            .filter(|drawable| drawable.visible && drawable.vertices[0].uv == uv)
+            .map(|drawable| drawable.vertices[0].position[1])
+            .collect::<Vec<_>>()
     };
-    let mut cat = preset();
-    let resting = cat.frame(&CatInput::default(), ms(0));
+    let mut cat = preset("grey");
+    let frame = cat.frame(&CatInput::default(), ms(1_000));
+    let resting = paws(&frame, &cat);
+    cat.frame(&typing(KeySide::Left), ms(1_016));
+    let frame = cat.frame(&typing(KeySide::Left), ms(1_032));
+    let typed = paws(&frame, &cat);
+    assert_eq!([resting.len(), typed.len()], [2, 2]);
+    assert!((resting[0] - typed[0]).abs() > 0.01);
+    assert!((resting[1] - typed[1]).abs() < 0.002);
+}
+
+fn typing(side: KeySide) -> CatInput {
     let mut input = CatInput::default();
+    input.key_presses.push(KeyPress::keyboard(0x04, side));
     input
-        .key_presses
-        .push(KeyPress::keyboard(0x04, KeySide::Left));
-    cat.frame(&input, ms(16));
-    let typing = cat.frame(&input, ms(32));
-    let (left, right) = (5, 9);
-    assert_ne!(paw_top(&resting, left), paw_top(&typing, left));
-    assert!((paw_top(&resting, right) - paw_top(&typing, right)).abs() < 0.002);
+}
+
+/// A pointer hurrying about beside the cat, within reach of a paw.
+fn near(step: u64) -> CatInput {
+    at(0.75 + 0.05 * (step as f32 * 0.5).sin(), 0.4)
+}
+
+/// A pointer at work far away from the cat.
+fn far(step: u64) -> CatInput {
+    at(-1.5 + 0.3 * (step as f32 * 0.1).sin(), 0.6)
+}
+
+/// A window that has come this far with the hand that holds it.
+fn dragged(distance: i32) -> CatInput {
+    let mut input = pressing(at(0.47, 0.33));
+    if let Some(pointer) = &mut input.signals.pointer {
+        pointer.window_origin[0] += distance;
+        pointer.screen[0] += f64::from(distance);
+    }
+    input
+}
+
+/// Run a motion from `from` for `frames` and return every pose it took.
+fn run(motion: &mut Motion, from: u64, frames: u64, input: impl Fn(u64) -> CatInput) -> Vec<Pose> {
+    (0..frames)
+        .map(|step| motion.update(&input(step), ms(from + step * 16)))
+        .collect()
+}
+
+/// A motion that fell asleep, and the time.
+fn asleep(offset: u64) -> (Motion, u64) {
+    let mut motion = Motion::default();
+    motion.update(&CatInput::default(), ms(offset));
+    let now = offset + motion::SLEEP_AFTER.as_millis() as u64;
+    assert_eq!(
+        motion.update(&CatInput::default(), ms(now - 1)),
+        Pose::Idle,
+        "not a moment too early"
+    );
+    let pose = motion.update(&CatInput::default(), ms(now));
+    assert!(matches!(pose, Pose::SleepingUpright | Pose::SleepingLoaf));
+    (motion, now)
+}
+
+#[test]
+fn a_quiet_cat_sleeps_in_both_ways_and_stays_in_one() {
+    let mut ways = std::collections::BTreeSet::new();
+    for offset in 0..32 {
+        let (mut motion, now) = asleep(offset);
+        let poses = run(&mut motion, now, 600, |_| CatInput::default());
+        assert!(poses.iter().all(|pose| *pose == poses[0]));
+        ways.insert(poses[0]);
+    }
+    assert_eq!(ways.len(), 2);
+}
+
+#[test]
+fn any_input_or_event_wakes_the_cat() {
+    let other = CatInput {
+        other_input: true,
+        ..CatInput::default()
+    };
+    for input in [typing(KeySide::Left), pressing(CatInput::default()), other] {
+        let (mut motion, now) = asleep(0);
+        assert_eq!(motion.update(&input, ms(now + 16)), Pose::Idle);
+        assert!(motion.wake_age(ms(now + 16)).is_some());
+    }
+    let mut motion = Motion::default();
+    let still = far(0);
+    motion.update(&still, ms(0));
+    assert_ne!(motion.update(&still, ms(60_000)), Pose::Idle);
+    assert_eq!(motion.update(&far(5), ms(60_016)), Pose::Idle);
+
+    let (mut motion, now) = asleep(0);
+    motion.notify(CODEX_WAITS, ms(now + 16));
+    assert_eq!(
+        motion.update(&CatInput::default(), ms(now + 16)),
+        Pose::AgentNeedsAttention
+    );
+}
+
+#[test]
+fn the_head_shakes_once_per_waking() {
+    let (mut motion, now) = asleep(0);
+    // More input during and after the shake does not start another one.
+    let shaking: Vec<bool> = (1..300)
+        .map(|step| {
+            let at = ms(now + step * 16);
+            motion.update(&typing(KeySide::Left), at);
+            motion.wake_age(at).is_some()
+        })
+        .collect();
+    let frames = shaking.iter().filter(|shaking| **shaking).count();
+    assert_eq!(
+        frames,
+        motion::WAKE_DURATION.as_millis().div_ceil(16) as usize
+    );
+    assert!(!shaking[frames..].contains(&true));
+
+    // Coming back to a cat that is awake is no waking.
+    let mut awake = Motion::default();
+    run(&mut awake, 0, 100, far);
+    assert!(awake.wake_age(ms(1_600)).is_none());
+}
+
+#[test]
+fn whatever_matters_interrupts_the_shake() {
+    type Interrupt = fn(&mut Motion, u64) -> Pose;
+    let cases: [(Pose, Interrupt); 5] = [
+        (Pose::CoveringEyes, |motion, now| {
+            motion.update(&secure(), ms(now))
+        }),
+        (Pose::AgentFinished, |motion, now| {
+            motion.notify(CLAUDE_FINISHED, ms(now));
+            motion.update(&CatInput::default(), ms(now))
+        }),
+        (Pose::Lifted, |motion, now| {
+            motion.update(&dragged(0), ms(now));
+            motion.update(&dragged(20), ms(now + 16))
+        }),
+        (Pose::Clicked, |motion, now| {
+            motion.update(&pressing(at(0.47, 0.33)), ms(now));
+            motion.update(&at(0.47, 0.33), ms(now + 60))
+        }),
+        (Pose::Petted, |motion, now| {
+            (0..60)
+                .map(|step| motion.update(&rubbing(step), ms(now + step * 16)))
+                .find(|pose| *pose != Pose::Idle)
+                .expect("a reaction")
+        }),
+    ];
+    for (pose, interrupt) in cases {
+        let (mut motion, now) = asleep(0);
+        motion.update(&typing(KeySide::Left), ms(now + 16));
+        assert!(motion.wake_age(ms(now + 16)).is_some());
+        assert_eq!(interrupt(&mut motion, now + 32), pose);
+        assert!(motion.wake_age(ms(now + 32)).is_none(), "{pose:?}");
+    }
+}
+
+#[test]
+fn a_cat_woken_by_typing_types_at_once() {
+    let mut cat = preset("grey");
+    cat.frame(&CatInput::default(), ms(0));
+    cat.frame(&CatInput::default(), ms(60_000));
+    assert_ne!(cat.pose(), Pose::Idle);
+    cat.frame(&typing(KeySide::Left), ms(60_016));
+    assert!(cat.motion.wake_age(ms(60_016)).is_some());
+    assert!(cat.rig.tap(KeySide::Left) > 0.9);
+}
+
+#[test]
+fn batting_comes_in_bouts_with_a_rest_between() {
+    let mut motion = Motion::default();
+    let mut bouts: Vec<(Pose, u64)> = Vec::new();
+    for pose in run(&mut motion, 0, 1_500, near) {
+        match bouts.last_mut() {
+            Some((last, frames)) if *last == pose => *frames += 1,
+            _ => bouts.push((pose, 1)),
+        }
+    }
+    let whole = &bouts[1..bouts.len() - 1];
+    assert!(whole.len() >= 4, "{bouts:?}");
+    for (pose, frames) in whole {
+        let range = match pose {
+            Pose::Batting => 1_450..=1_550,
+            _ => 2_150..=5_800,
+        };
+        assert!(
+            range.contains(&(frames * 16)),
+            "{pose:?} for {frames} frames"
+        );
+    }
+}
+
+#[test]
+fn nobody_bats_at_the_wrong_moment() {
+    let unreachable = |step| {
+        let mut input = near(step);
+        if let Some(pointer) = &mut input.signals.pointer {
+            pointer.reachable = false;
+        }
+        input
+    };
+    let ignored = |step| CatInput {
+        gaze: None,
+        ..near(step)
+    };
+    let typed = |step| CatInput {
+        key_presses: typing(KeySide::Left).key_presses,
+        ..near(step)
+    };
+    let slow = |step: u64| at(0.7 + step as f32 * 0.0001, 0.4);
+    let cases: [(&str, &dyn Fn(u64) -> CatInput); 6] = [
+        ("click-through", &unreachable),
+        ("ignoring the pointer", &ignored),
+        ("typing", &typed),
+        ("button down", &|step| pressing(near(step))),
+        ("an idle pointer", &slow),
+        ("over the head", &rubbing),
+    ];
+    for (name, input) in cases {
+        let mut motion = Motion::default();
+        let poses = run(&mut motion, 0, 400, input);
+        assert!(!poses.contains(&Pose::Batting), "{name}");
+    }
+    // A key cuts a bout short instead of waiting for its end.
+    let mut motion = Motion::default();
+    let poses = run(&mut motion, 0, 40, near);
+    assert_eq!(poses.last(), Some(&Pose::Batting));
+    assert_eq!(motion.update(&typed(41), ms(41 * 16)), Pose::Idle);
+}
+
+#[test]
+fn a_dragged_window_lifts_the_cat_and_is_no_click() {
+    let mut motion = Motion::default();
+    motion.update(&dragged(0), ms(0));
+    assert_eq!(motion.update(&dragged(1), ms(16)), Pose::Idle);
+    assert_eq!(motion.update(&dragged(8), ms(32)), Pose::Lifted);
+    motion.notify(CODEX_WAITS, ms(48));
+    assert_eq!(motion.update(&dragged(30), ms(48)), Pose::Lifted);
+    assert!(motion.event(ms(48)).is_some(), "the bubble still shows");
+    // Back where it started, quickly: a click by time and distance alone.
+    assert_eq!(motion.update(&dragged(0), ms(64)), Pose::Lifted);
+    assert_eq!(
+        motion.update(&at(0.47, 0.33), ms(80)),
+        Pose::AgentNeedsAttention
+    );
+    assert!(motion.event(ms(80)).is_some(), "and was not acknowledged");
+}
+
+#[test]
+fn the_paw_stays_on_the_mouse_without_flicker() {
+    let mut motion = Motion::default();
+    let poses = run(&mut motion, 0, 600, far);
+    let start = poses
+        .iter()
+        .position(|pose| *pose == Pose::HoldingMouse)
+        .expect("a busy pointer far away");
+    assert!(
+        poses[start..]
+            .iter()
+            .all(|pose| *pose == Pose::HoldingMouse)
+    );
+
+    // Around the border the paw keeps whatever it was doing.
+    let mut motion = Motion::default();
+    let poses = run(&mut motion, 0, 600, |step| {
+        at(-0.1 + 0.05 * (step as f32 * 0.7).sin(), 0.6)
+    });
+    let changes = poses.windows(2).filter(|pair| pair[0] != pair[1]).count();
+    assert!(changes <= 1, "{changes} changes");
+
+    let mut motion = Motion::default();
+    run(&mut motion, 0, 100, far);
+    let both = CatInput {
+        key_presses: typing(KeySide::Right).key_presses,
+        ..far(101)
+    };
+    assert_eq!(motion.update(&both, ms(1_616)), Pose::Idle);
+    let pause = run(&mut motion, 1_632, 60, |step| far(step + 102));
+    assert!(pause.iter().all(|pose| *pose == Pose::Idle));
 }
 
 #[test]
 fn a_mirrored_cat_keeps_its_writing_readable() {
-    let mut cat = preset();
+    let mut cat = preset("grey");
     cat.notify(CLAUDE_FINISHED, ms(0));
     let uv = |snapshot: &RenderSnapshot| {
         let label = snapshot
@@ -261,13 +561,18 @@ fn a_mirrored_cat_keeps_its_writing_readable() {
 
 #[test]
 fn damaged_layer_lists_are_refused() {
-    let size = [2048.0, 1024.0];
-    for bytes in [
-        &b"not json"[..],
-        br#"{"version":2,"canvas":[660,690],"parts":{}}"#,
-        br#"{"version":1,"canvas":[660,690],"parts":{}}"#,
-        br#"{"version":1,"canvas":[660,690],"parts":{"tail":{"rect":[0,0,1,1],"atlas":[0,0,9999,1]}}}"#,
-    ] {
-        assert!(parse_layers(bytes, size).is_err());
-    }
+    let list = |version: u32, parts: &str| {
+        let shape = r#"{"head":[1,1],"body":1,"eye":1,"pupil":[1,1],"dilate":[1,1],"travel":[1,1],"drop":0,"glint":[1,1,1],"lid":false}"#;
+        format!(r#"{{"version":{version},"canvas":[640,620],"shape":{shape},"parts":{parts}}}"#)
+    };
+    let error = |bytes: &str| {
+        parse_layers(bytes.as_bytes(), [2048.0, 1024.0])
+            .expect_err("refused")
+            .to_string()
+    };
+    assert!(error("not json").contains("invalid"));
+    assert!(error(&list(2, "{}")).contains("another version"));
+    assert!(error(&list(1, "{}")).contains("has no"));
+    let outside = r#"{"tail":{"rect":[0,0,1,1],"atlas":[0,0,9999,1]}}"#;
+    assert!(error(&list(1, outside)).contains("out of bounds"));
 }

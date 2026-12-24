@@ -100,7 +100,9 @@ const MACOS_MINIMUM_SYSTEM_VERSION: &str = "12.0";
 /// The product executable. `bongocat-update` pins this name for release archives.
 const APPLICATION_BINARY: &str = "bongocat-app";
 /// Preset models that must ship inside every packaged artifact.
-const PRESET_MODELS: [&str; 4] = ["peekapaw", "standard", "keyboard", "gamepad"];
+const PRESET_MODELS: [&str; 8] = [
+    "grey", "calico", "tuxedo", "siamese", "cheese", "standard", "keyboard", "gamepad",
+];
 /// Repository-relative directory holding icons and preset models.
 const RESOURCE_DIRECTORY: &str = "resources";
 /// Repository-relative macOS application icon, relative to [`RESOURCE_DIRECTORY`].

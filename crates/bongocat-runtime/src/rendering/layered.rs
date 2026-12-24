@@ -25,13 +25,24 @@ pub(crate) fn layered_input(
     CatInput {
         key_presses: input.key_presses,
         mouse_left_down: input.mouse_left_down,
-        gaze: if settings.ignore_pointer {
-            [0.0; 2]
-        } else {
-            [
-                input.pointer_x * sign(settings.mirror_pointer_tracking_horizontal),
-                input.pointer_y * sign(settings.mirror_pointer_tracking_vertical),
+        other_input: input.mouse_right_down
+            || input.stick_left_down
+            || input.stick_right_down
+            || [
+                input.stick_left_x,
+                input.stick_left_y,
+                input.stick_right_x,
+                input.stick_right_y,
             ]
+            .iter()
+            .any(|axis| axis.abs() > 0.3),
+        gaze: if settings.ignore_pointer {
+            None
+        } else {
+            Some([
+                sign(settings.mirror_pointer_tracking_horizontal),
+                sign(settings.mirror_pointer_tracking_vertical),
+            ])
         },
         mirror: settings.mirror,
         signals,

@@ -24,7 +24,7 @@ use bongocat_render::{
     KeyPressSet, KeySide, ModelBounds, RenderResources, RenderSnapshot, TextureId, Vertex,
 };
 use motion::Motion;
-use rig::{Placement, Rig};
+use rig::{Mesh, Placement, Rig};
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
 
@@ -38,8 +38,6 @@ pub struct LayeredCatError(String);
 /// What the overlay window sees that ordinary input events do not carry.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CompanionSignals {
-    /// The pointer, while the window would receive its events. A window that
-    /// passes clicks through does not react to them either.
     pub pointer: Option<WindowPointer>,
     /// The operating system is protecting keyboard entry, as it does for a
     /// password field. It says nothing about what is typed.
@@ -48,10 +46,16 @@ pub struct CompanionSignals {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WindowPointer {
-    /// Position in the window box, `0..1` from its top-left corner.
+    /// Position in the window box, `0..1` from its top-left corner. A pointer
+    /// outside the window is outside that range.
     pub window: [f32; 2],
     /// Position on the desktop, which unlike `window` moves during a window drag.
     pub screen: [f64; 2],
+    /// Where the window itself is on the desktop.
+    pub window_origin: [i32; 2],
+    /// Whether the window would receive the pointer's events. A window that
+    /// passes clicks through can be looked out of, but not touched.
+    pub reachable: bool,
 }
 
 /// One frame's input, already filtered by the user's model settings.
@@ -59,8 +63,11 @@ pub struct WindowPointer {
 pub struct CatInput {
     pub key_presses: KeyPressSet,
     pub mouse_left_down: bool,
-    /// Where the pointer is on the desktop, `-1..1` with up positive.
-    pub gaze: [f32; 2],
+    /// Any other sign of someone at the computer, such as a second button.
+    pub other_input: bool,
+    /// The direction the cat looks for a pointer to its right and below it, or
+    /// `None` when it is told to ignore the pointer.
+    pub gaze: Option<[f32; 2]>,
     pub mirror: bool,
     pub signals: CompanionSignals,
 }
@@ -70,6 +77,12 @@ impl CatInput {
         let [x, y] = self.signals.pointer?.window;
         let x = if self.mirror { 1.0 - x } else { x };
         Some([x * rig::CANVAS[0], y * rig::CANVAS[1]])
+    }
+
+    /// The pointer, if the cat may be touched with it.
+    fn hand(&self) -> Option<[f32; 2]> {
+        self.pointer_on_canvas()
+            .filter(|_| self.signals.pointer.is_some_and(|p| p.reachable))
     }
 
     /// The newest key each paw is holding.
@@ -86,7 +99,30 @@ impl CatInput {
 struct Layers {
     version: u32,
     canvas: [f32; 2],
+    shape: Shape,
     parts: BTreeMap<String, Part>,
+}
+
+/// The measurements in which the cats differ, in canvas pixels.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Shape {
+    /// Half the width and height of the head.
+    head: [f32; 2],
+    /// Half the width of the body.
+    body: f32,
+    /// Half the distance between the eyes.
+    eye: f32,
+    /// Half the width and height of a pupil, and how much dilating adds.
+    pupil: [f32; 2],
+    dilate: [f32; 2],
+    /// How far a pupil moves to look sideways and up.
+    travel: [f32; 2],
+    drop: f32,
+    /// Offset from the pupil and radius.
+    glint: [f32; 3],
+    /// Whether the upper lid hangs into the open eye.
+    lid: bool,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -100,10 +136,12 @@ struct Part {
 
 pub struct LayeredCat {
     resources: Arc<RenderResources>,
+    shape: Shape,
     parts: BTreeMap<String, Part>,
     texture_size: [f32; 2],
     motion: Motion,
     rig: Rig,
+    pose: Pose,
 }
 
 impl LayeredCat {
@@ -123,17 +161,25 @@ impl LayeredCat {
                 fs::read(&path)
             })
             .map_err(|error| LayeredCatError(format!("read layer list: {error}")))?;
+        let (shape, parts) = parse_layers(&bytes, texture_size)?;
         Ok(Self {
-            parts: parse_layers(&bytes, texture_size)?,
+            shape,
+            parts,
             resources: Arc::new(resources),
             texture_size,
             motion: Motion::default(),
             rig: Rig::default(),
+            pose: Pose::default(),
         })
     }
 
     pub fn render_resources(&self) -> Arc<RenderResources> {
         Arc::clone(&self.resources)
+    }
+
+    /// What the cat was doing in the last frame.
+    pub fn pose(&self) -> Pose {
+        self.pose
     }
 
     pub fn notify(&mut self, event: AgentEvent, now: Duration) {
@@ -142,14 +188,10 @@ impl LayeredCat {
 
     /// Advance the cat to `now` and draw it.
     pub fn frame(&mut self, input: &CatInput, now: Duration) -> RenderSnapshot {
-        let pose = self.motion.update(input, now);
-        let placements = self.rig.place(
-            pose,
-            input,
-            self.motion.event(now),
-            self.motion.click_age(now),
-            now,
-        );
+        self.pose = self.motion.update(input, now);
+        let placements = self
+            .rig
+            .place(self.pose, &self.motion, input, &self.shape, now);
         let canvas = CanvasInfo {
             width: rig::CANVAS[0],
             height: rig::CANVAS[1],
@@ -175,7 +217,10 @@ impl LayeredCat {
         let part = self.parts[placement.part];
         let [left, top, width, height] = part.rect;
         let [atlas_x, atlas_y, atlas_width, atlas_height] = part.atlas;
-        let corners = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+        let (points, indices) = match &placement.mesh {
+            Mesh::Quad => quad(left, top, width, height),
+            Mesh::Ribbon(center) => ribbon(center, width, height),
+        };
         // Writing must stay readable when the whole cat is mirrored.
         let flip = mirror && placement.is_text;
         DrawableSnapshot {
@@ -198,12 +243,10 @@ impl LayeredCat {
             multiply_color: [1.0; 4],
             screen_color: [0.0; 4],
             masks: Vec::new(),
-            vertices: corners
+            vertices: points
                 .into_iter()
-                .map(|[u, v]: [f32; 2]| {
-                    let [x, y] = placement
-                        .transform
-                        .apply([left + u * width, top + v * height]);
+                .map(|(point, [u, v])| {
+                    let [x, y] = placement.transform.apply(point);
                     let u = if flip { 1.0 - u } else { u };
                     Vertex {
                         position: [
@@ -217,15 +260,66 @@ impl LayeredCat {
                     }
                 })
                 .collect(),
-            indices: vec![0, 1, 2, 0, 2, 3],
+            indices,
         }
     }
+}
+
+/// Points on the canvas with their place in the part's picture, and triangles.
+type Points = (Vec<([f32; 2], [f32; 2])>, Vec<u16>);
+
+fn quad(left: f32, top: f32, width: f32, height: f32) -> Points {
+    let corners = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    (
+        corners
+            .map(|[u, v]| ([left + u * width, top + v * height], [u, v]))
+            .to_vec(),
+        vec![0, 1, 2, 0, 2, 3],
+    )
+}
+
+/// Bend a straight vertical strip along `center`. Its round caps, each half as
+/// long as the strip is wide, keep their shape; what is between them stretches.
+fn ribbon(center: &[[f32; 2]], width: f32, height: f32) -> Points {
+    let cap = width * 0.5;
+    let distance = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]).hypot(b[1] - a[1]);
+    let length: f32 = center.windows(2).map(|p| distance(p[0], p[1])).sum();
+    let last = center.len() - 1;
+    let mut points = Vec::with_capacity(2 * center.len() + 4);
+    let mut row = |[x, y]: [f32; 2], [dx, dy]: [f32; 2], along: f32| {
+        for (side, u) in [(-cap, 0.0), (cap, 1.0)] {
+            points.push(([x + dy * side, y - dx * side], [u, along / height]));
+        }
+    };
+    let mut walked = 0.0;
+    for (index, point) in center.iter().enumerate() {
+        let (before, after) = (center[index.max(1) - 1], center[(index + 1).min(last)]);
+        let step = distance(before, after).max(f32::EPSILON);
+        let direction = [(after[0] - before[0]) / step, (after[1] - before[1]) / step];
+        let beyond = |by: f32| [point[0] + direction[0] * by, point[1] + direction[1] * by];
+        if index > 0 {
+            walked += distance(before, *point);
+        }
+        let along = cap + walked / length.max(f32::EPSILON) * (height - width);
+        if index == 0 {
+            row(beyond(-cap), direction, 0.0);
+        }
+        row(*point, direction, along);
+        if index == last {
+            row(beyond(cap), direction, height);
+        }
+    }
+    let rows = points.len() as u16 / 2;
+    let indices = (0..rows - 1)
+        .flat_map(|row| [0, 1, 3, 0, 3, 2].map(|corner| row * 2 + corner))
+        .collect();
+    (points, indices)
 }
 
 fn parse_layers(
     bytes: &[u8],
     texture_size: [f32; 2],
-) -> Result<BTreeMap<String, Part>, LayeredCatError> {
+) -> Result<(Shape, BTreeMap<String, Part>), LayeredCatError> {
     let layers: Layers = serde_json::from_slice(bytes)
         .map_err(|error| LayeredCatError(format!("layer list is invalid: {error}")))?;
     if layers.version != LAYERS_VERSION || layers.canvas != rig::CANVAS {
@@ -249,5 +343,5 @@ fn parse_layers(
             return Err(LayeredCatError(format!("layer {name:?} is out of bounds")));
         }
     }
-    Ok(layers.parts)
+    Ok((layers.shape, layers.parts))
 }

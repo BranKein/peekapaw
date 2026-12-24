@@ -110,6 +110,13 @@
         "unavailable": "不可用"
       }
     },
+    "presets": {
+      "grey": "灰胖",
+      "calico": "三花",
+      "tuxedo": "奶牛猫",
+      "siamese": "暹罗",
+      "cheese": "橘猫"
+    },
     "card": {
       "cover_missing": "暂无封面"
     },

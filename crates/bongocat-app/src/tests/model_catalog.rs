@@ -30,7 +30,7 @@ fn missing_selected_model_falls_back_to_the_default_preset_at_startup() {
     assert_eq!(
         application.config().model.selected_model,
         Some(ModelIdentity {
-            id: "peekapaw".to_owned(),
+            id: "grey".to_owned(),
             source: ModelSource::BuiltIn,
         })
     );
@@ -42,7 +42,7 @@ fn missing_selected_model_falls_back_to_the_default_preset_at_startup() {
         1
     );
     let persisted = std::fs::read_to_string(&layout.config).expect("persisted config");
-    assert!(persisted.contains("\"peekapaw\""));
+    assert!(persisted.contains("\"grey\""));
     application.shutdown().expect("clean shutdown");
 }
 
@@ -153,14 +153,20 @@ fn model_catalog_lists_presets_in_mode_order_then_installed_models_in_import_ord
 
     assert_eq!(
         catalog_ids(&application),
-        vec!["peekapaw", "standard", "keyboard", "gamepad"],
-        "the default model first, then the three modes in mode order"
+        vec![
+            "grey", "calico", "tuxedo", "siamese", "cheese", "standard", "keyboard", "gamepad"
+        ],
+        "the cats first, then the three modes in mode order"
     );
 
     let first = import_one(&mut application, "第一只猫", source.clone());
     let second = import_one(&mut application, "第二只猫", source);
     let imported = vec![
-        "peekapaw".to_owned(),
+        "grey".to_owned(),
+        "calico".to_owned(),
+        "tuxedo".to_owned(),
+        "siamese".to_owned(),
+        "cheese".to_owned(),
         "standard".to_owned(),
         "keyboard".to_owned(),
         "gamepad".to_owned(),
@@ -187,7 +193,11 @@ fn model_catalog_lists_presets_in_mode_order_then_installed_models_in_import_ord
     assert_eq!(
         catalog_ids(&restarted),
         vec![
-            "peekapaw".to_owned(),
+            "grey".to_owned(),
+            "calico".to_owned(),
+            "tuxedo".to_owned(),
+            "siamese".to_owned(),
+            "cheese".to_owned(),
             "standard".to_owned(),
             "keyboard".to_owned(),
             "gamepad".to_owned(),
@@ -219,7 +229,11 @@ fn hand_copied_model_lands_after_the_imports_in_id_order() {
     assert_eq!(
         catalog_ids(&application),
         vec![
-            "peekapaw".to_owned(),
+            "grey".to_owned(),
+            "calico".to_owned(),
+            "tuxedo".to_owned(),
+            "siamese".to_owned(),
+            "cheese".to_owned(),
             "standard".to_owned(),
             "keyboard".to_owned(),
             "gamepad".to_owned(),
@@ -300,7 +314,7 @@ fn deleting_the_live_installed_model_falls_back_to_the_default_preset() {
     assert_eq!(
         application.config().model.selected_model,
         Some(ModelIdentity {
-            id: "peekapaw".to_owned(),
+            id: "grey".to_owned(),
             source: ModelSource::BuiltIn,
         })
     );
@@ -360,7 +374,7 @@ fn configured_installed_model_deletion_falls_back_before_restart_activation() {
     assert_eq!(
         restarted.config().model.selected_model,
         Some(ModelIdentity {
-            id: "peekapaw".to_owned(),
+            id: "grey".to_owned(),
             source: ModelSource::BuiltIn,
         })
     );
@@ -426,4 +440,21 @@ fn rejected_gpu_model_switch_restores_the_previous_config_selection() {
     let persisted = std::fs::read_to_string(config_path).expect("restored config");
     assert!(persisted.contains("\"selected_model\": null"));
     application.shutdown().expect("clean shutdown");
+}
+
+#[test]
+fn every_cat_has_a_name_in_every_language() {
+    for locale in bongocat_i18n::SHIPPED_LOCALES {
+        let names: std::collections::BTreeSet<_> =
+            ["grey", "calico", "tuxedo", "siamese", "cheese"]
+                .into_iter()
+                .map(|id| crate::model_listing::preset_model_name(id, locale).expect("a cat"))
+                .collect();
+        assert_eq!(names.len(), 5, "{locale}");
+        assert!(
+            !names.iter().any(|name| name.contains("models.")),
+            "{locale}"
+        );
+    }
+    assert!(crate::model_listing::preset_model_name("standard", "en-US").is_none());
 }

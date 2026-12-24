@@ -110,6 +110,13 @@
         "unavailable": "Indisponible"
       }
     },
+    "presets": {
+      "grey": "Gris dodu",
+      "calico": "Calico",
+      "tuxedo": "Smoking",
+      "siamese": "Siamois",
+      "cheese": "Fromage"
+    },
     "card": {
       "cover_missing": "Aucune couverture"
     },

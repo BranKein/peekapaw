@@ -2,6 +2,8 @@
   "Version": 3,
   "FileReferences": {
     "Moc": "cat.layers.json",
-    "Textures": ["texture.png"]
+    "Textures": [
+      "texture.png"
+    ]
   }
 }

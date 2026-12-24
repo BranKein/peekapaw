@@ -110,6 +110,13 @@
         "unavailable": "Không khả dụng"
       }
     },
+    "presets": {
+      "grey": "Mèo xám mũm mĩm",
+      "calico": "Mèo tam thể",
+      "tuxedo": "Mèo tuxedo",
+      "siamese": "Mèo Xiêm",
+      "cheese": "Mèo cam"
+    },
     "card": {
       "cover_missing": "Không có ảnh bìa"
     },

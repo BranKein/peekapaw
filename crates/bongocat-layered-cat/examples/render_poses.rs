@@ -1,127 +1,240 @@
-//! Draw every motion into one contact sheet, without a window or a GPU.
+//! Draw every motion of every cat into one contact sheet, without a window or a
+//! GPU.
 //!
-//!     cargo run -p bongocat-layered-cat --example render_poses -- sheet.png [pixels]
+//!     cargo run -p bongocat-layered-cat --example render_poses -- \
+//!         sheet.png [pixels per cat] [background as rrggbb] [first,row,numbers]
 //!
 //! This is how the art and the rig are looked at together while drawing.
 
 use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
-use bongocat_layered_cat::{CatInput, CompanionSignals, LayeredCat, WindowPointer};
+use bongocat_layered_cat::{CatInput, LayeredCat, LayeredCatError, Pose, WindowPointer};
 use bongocat_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
 use bongocat_render::{KeyPress, KeyPressSet, KeySide, RenderSnapshot};
 use image::{Rgba, RgbaImage};
-use std::{error::Error, path::Path, time::Duration};
+use std::{error::Error, io::Write as _, path::Path, time::Duration};
 
 const FRAME: u64 = 16;
+const CATS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
+const MINUTE: u64 = 60_000;
+
+/// What happens to the cat, by the time since the scene began.
+type Script = fn(u64, &mut CatInput);
+
+struct Scene {
+    name: &'static str,
+    event: Option<AgentEvent>,
+    script: Script,
+    /// Which way of sleeping the scene starts from, if any.
+    asleep: Option<Pose>,
+    /// The moment to draw.
+    at: u64,
+}
+
+fn point(input: &mut CatInput, x: f32, y: f32) {
+    input.signals.pointer = Some(WindowPointer {
+        window: [x / 640.0, y / 620.0],
+        screen: [f64::from(x), f64::from(y)],
+        window_origin: [0, 0],
+        reachable: true,
+    });
+}
+
+fn still(_: u64, _: &mut CatInput) {}
+
+fn typing(at: u64, input: &mut CatInput) {
+    let side = if (at / 110).is_multiple_of(2) {
+        KeySide::Left
+    } else {
+        KeySide::Right
+    };
+    let mut keys = KeyPressSet::default();
+    keys.push(KeyPress::keyboard((at / 110) as u16, side));
+    input.key_presses = keys;
+}
+
+fn batting(at: u64, input: &mut CatInput) {
+    let sway = (at as f32 / 90.0).sin() * 24.0;
+    point(input, 460.0 + sway, 200.0 - sway);
+}
+
+fn batting_left(at: u64, input: &mut CatInput) {
+    let sway = (at as f32 / 90.0).sin() * 24.0;
+    point(input, 110.0 + sway, 250.0 + sway);
+}
+
+fn petting(at: u64, input: &mut CatInput) {
+    point(input, 300.0 + 70.0 * (at as f32 / 120.0).sin(), 170.0);
+}
+
+fn clicking(at: u64, input: &mut CatInput) {
+    point(input, 300.0, 200.0);
+    input.mouse_left_down = (100..200).contains(&at);
+}
+
+fn lifting(at: u64, input: &mut CatInput) {
+    point(input, 300.0, 300.0);
+    input.mouse_left_down = true;
+    if let Some(pointer) = &mut input.signals.pointer {
+        pointer.window_origin[0] = (at / 8) as i32;
+        pointer.screen[0] += at as f64 / 8.0;
+    }
+}
+
+fn far_pointer(at: u64, input: &mut CatInput) {
+    point(input, -500.0 + (at as f32 / 200.0).sin() * 220.0, 420.0);
+}
+
+fn waking(at: u64, input: &mut CatInput) {
+    input.other_input = at < FRAME;
+}
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = std::env::args().skip(1);
     let output = arguments
         .next()
-        .ok_or("usage: render_poses <sheet.png> [width of one pose]")?;
-    let width: u32 = arguments.next().map_or(Ok(440), |value| value.parse())?;
-    let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
-    let model = PresetModelCatalog::open(models, ModelPackageLimits::default())?
-        .load(&ModelId::parse("peekapaw")?)?;
-    let texture = image::open(model.root().join(&model.index().textures[0].file))?.to_rgba8();
-    let height = width * 690 / 660;
-    let event = |source, kind| Some(AgentEvent { source, kind });
-    let pointer = |x: f32, y: f32| {
-        Some(WindowPointer {
-            window: [x, y],
-            screen: [0.0, 0.0],
+        .ok_or("usage: render_poses <sheet.png> [pixels per cat] [rrggbb] [rows]")?;
+    let width: u32 = arguments.next().map_or(Ok(320), |value| value.parse())?;
+    let background = arguments
+        .next()
+        .map_or(Ok(0x7694be), |value| u32::from_str_radix(&value, 16))?
+        .to_be_bytes();
+    let rows = arguments
+        .next()
+        .map(|rows| {
+            rows.split(',')
+                .map(str::parse::<usize>)
+                .collect::<Result<Vec<_>, _>>()
         })
+        .transpose()?;
+
+    let event = |source, kind| Some(AgentEvent { source, kind });
+    let finished = event(AgentSource::Claude, AgentEventKind::Finished);
+    let waiting = event(AgentSource::Codex, AgentEventKind::NeedsAttention);
+    let scene = |name, script, at| Scene {
+        name,
+        event: None,
+        script,
+        asleep: None,
+        at,
     };
-    type Script = Box<dyn Fn(u64, &mut CatInput)>;
-    let poses: Vec<(Option<AgentEvent>, u64, Script)> = vec![
-        (None, 700, Box::new(|_, _| {})),
-        (
-            None,
-            700,
-            Box::new(|at, input| {
-                let left = at / 110 % 2 == 0;
-                let side = if left { KeySide::Left } else { KeySide::Right };
-                let mut keys = KeyPressSet::default();
-                keys.push(KeyPress::keyboard((at / 110) as u16, side));
-                input.key_presses = keys;
-                input.gaze = [0.6, -0.4];
-            }),
-        ),
-        (
-            None,
+    let upright = Some(Pose::SleepingUpright);
+    let loaf = Some(Pose::SleepingLoaf);
+    let mut scenes = vec![
+        scene("idle", still as Script, 700),
+        scene("typing", typing, 700),
+        scene(
+            "password",
+            |_, input| input.signals.secure_input = true,
             900,
-            Box::new(|_, input| input.signals.secure_input = true),
         ),
-        (
-            event(AgentSource::Claude, AgentEventKind::Finished),
-            340,
-            Box::new(|_, _| {}),
-        ),
-        (
-            event(AgentSource::Codex, AgentEventKind::NeedsAttention),
-            1200,
-            Box::new(|_, _| {}),
-        ),
-        (
-            event(AgentSource::T3, AgentEventKind::Finished),
-            2200,
-            Box::new(|_, _| {}),
-        ),
-        (
-            None,
-            320,
-            Box::new(move |at, input| {
-                input.signals.pointer = pointer(0.45, 0.45);
-                input.mouse_left_down = (100..200).contains(&at);
-            }),
-        ),
-        (
-            None,
-            1900,
-            Box::new(move |at, input| {
-                let x = 0.45 + 0.2 * (at as f32 / 120.0).sin();
-                input.signals.pointer = pointer(x, 0.4);
-            }),
-        ),
+        Scene {
+            event: finished,
+            ..scene("agent finished", still, 340)
+        },
+        Scene {
+            event: waiting,
+            ..scene("agent needs attention", still, 1300)
+        },
+        scene("click", clicking, 340),
+        scene("petting", petting, 1900),
+        scene("batting right", batting, 850),
+        scene("batting left", batting_left, 850),
+        scene("lifted", lifting, 900),
+        Scene {
+            event: waiting,
+            ..scene("lifted with an event", lifting, 900)
+        },
+        scene("hand on mouse", far_pointer, 1200),
+        Scene {
+            asleep: upright,
+            ..scene("sleeping upright", still, 6000)
+        },
+        Scene {
+            asleep: loaf,
+            ..scene("sleeping loaf", still, 6000)
+        },
     ];
-    let columns = 4;
+    for at in [16, 96, 160, 224, 288, 352, 480, 640, 800, 912, 1100] {
+        for asleep in [upright, loaf] {
+            scenes.push(Scene {
+                asleep,
+                ..scene("waking", waking, at)
+            });
+        }
+    }
+    let rows = rows.unwrap_or_else(|| (0..scenes.len()).collect());
+
+    let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
+    let catalog = PresetModelCatalog::open(models, ModelPackageLimits::default())?;
+    let height = width * 620 / 640;
     let mut sheet = RgbaImage::from_pixel(
-        width * columns,
-        height * (poses.len() as u32).div_ceil(columns),
-        Rgba([118, 148, 190, 255]),
+        width * CATS.len() as u32,
+        height * rows.len() as u32,
+        Rgba([background[1], background[2], background[3], 255]),
     );
-    for (index, (event, duration, script)) in poses.into_iter().enumerate() {
-        let mut cat = LayeredCat::load(&model)?;
-        let mut at = 0;
-        let snapshot = loop {
-            // Away from the blink at zero.
-            let now = Duration::from_millis(at + 1000);
-            if at == 0
-                && let Some(event) = event
-            {
-                cat.notify(event, now);
-            }
-            let mut input = CatInput {
-                signals: CompanionSignals::default(),
-                ..CatInput::default()
-            };
-            script(at, &mut input);
-            let snapshot = cat.frame(&input, now);
-            if at >= duration {
-                break snapshot;
-            }
-            at += FRAME;
-        };
-        let index = index as u32;
-        draw(
-            &mut sheet,
-            &texture,
-            &snapshot,
-            [index % columns * width, index / columns * height],
-            width as f32,
-        );
+    for (row, index) in rows.iter().enumerate() {
+        let Scene { name, at, .. } = scenes[*index];
+        writeln!(std::io::stdout(), "row {row}: {index} {name} at {at} ms")?;
+    }
+    for (column, id) in CATS.into_iter().enumerate() {
+        let model = catalog.load(&ModelId::parse(id)?)?;
+        let texture = image::open(model.root().join(&model.index().textures[0].file))?.to_rgba8();
+        for (row, index) in rows.iter().enumerate() {
+            let snapshot = play(&scenes[*index], || LayeredCat::load(&model))?;
+            draw(
+                &mut sheet,
+                &texture,
+                &snapshot,
+                [column as u32 * width, row as u32 * height],
+                width as f32,
+            );
+        }
     }
     sheet.save(output)?;
     Ok(())
+}
+
+fn play(
+    scene: &Scene,
+    load: impl Fn() -> Result<LayeredCat, LayeredCatError>,
+) -> Result<RenderSnapshot, LayeredCatError> {
+    // The way of sleeping depends on the clock, so try moments until it fits.
+    for offset in 0..64 {
+        let mut cat = load()?;
+        // Away from the blink at zero.
+        let mut start = 1000 + offset * FRAME;
+        if let Some(wanted) = scene.asleep {
+            cat.frame(&CatInput::default(), Duration::from_millis(start));
+            start += MINUTE;
+            for step in 0..400 {
+                cat.frame(
+                    &CatInput::default(),
+                    Duration::from_millis(start + step * FRAME),
+                );
+            }
+            if cat.pose() != wanted {
+                continue;
+            }
+            start += 400 * FRAME;
+        }
+        if let Some(event) = scene.event {
+            cat.notify(event, Duration::from_millis(start));
+        }
+        let mut at = 0;
+        loop {
+            let mut input = CatInput {
+                gaze: Some([1.0, 1.0]),
+                ..CatInput::default()
+            };
+            (scene.script)(at, &mut input);
+            let snapshot = cat.frame(&input, Duration::from_millis(start + at));
+            if at >= scene.at {
+                return Ok(snapshot);
+            }
+            at += FRAME;
+        }
+    }
+    unreachable!("one of sixty-four moments picks either way of sleeping")
 }
 
 /// Rasterize the snapshot's triangles with bilinear sampling, as the GPU does.

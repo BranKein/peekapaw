@@ -14,10 +14,17 @@ use std::{collections::VecDeque, time::Duration};
 pub enum Pose {
     #[default]
     Idle,
+    SleepingUpright,
+    SleepingLoaf,
+    HoldingMouse,
+    Batting,
     Petted,
     Clicked,
     AgentFinished,
     AgentNeedsAttention,
+    /// Above the agent poses, because a cat cannot sit and wave in mid-air. The
+    /// speech bubble does not depend on the pose and shows meanwhile.
+    Lifted,
     /// First, because a password must not wait for a reaction to end.
     CoveringEyes,
 }
@@ -28,20 +35,58 @@ pub(crate) const COVER_LIMIT: Duration = Duration::from_secs(30);
 pub(crate) const CLICK_DURATION: Duration = Duration::from_millis(750);
 const FINISHED_DURATION: Duration = Duration::from_secs(5);
 const ATTENTION_DURATION: Duration = Duration::from_secs(12);
-/// A press held longer, or moved further, is a window drag.
+/// A press held longer, or moved further, is not a click.
 const CLICK_MAXIMUM_PRESS: Duration = Duration::from_millis(400);
 /// The pointer may be one frame old when the press arrives, so this also has to
 /// fit the last bit of a hand coming to rest.
 const CLICK_MAXIMUM_TRAVEL: f64 = 12.0;
+/// A window that moved this far under a held button is being dragged.
+const LIFT_TRAVEL: i32 = 3;
 const MAXIMUM_WAITING_EVENTS: usize = 4;
 /// Canvas pixels stroked over the head before it counts as petting.
-const PET_STROKE: f32 = 150.0;
+const PET_STROKE: f32 = 110.0;
 const PET_LINGER: Duration = Duration::from_millis(1200);
+
+pub(crate) const SLEEP_AFTER: Duration = Duration::from_secs(60);
+/// The head shake on waking.
+pub(crate) const WAKE_DURATION: Duration = Duration::from_millis(1000);
+
+pub(crate) const BAT_DURATION: Duration = Duration::from_millis(1500);
+/// Seconds between two bouts of batting.
+const BAT_REST: [f32; 2] = [2.2, 5.7];
+/// How far from the shoulder a pointer is worth reaching for.
+const BAT_DISTANCE: f32 = 265.0;
+/// Below this the pointer is among the keys.
+const BAT_LOWEST: f32 = 560.0;
+/// Recent pointer travel, in canvas pixels, that is brisk enough to notice.
+const BRISK: f32 = 90.0;
+
+/// A paw goes to the mouse beyond the first distance and stays until within the
+/// second, so that a pointer near the border does not make it flicker.
+const MOUSE_DISTANCE: [f32; 2] = [380.0, 320.0];
+const MOUSE_LINGER: Duration = Duration::from_millis(1500);
+/// Hands that have just typed are not free for the pointer yet.
+const TYPING_LINGER: Duration = Duration::from_millis(1200);
+const MAXIMUM_STEP: f32 = 0.1;
+
+/// Spread from the clock: a test chooses the moment, and so the outcome.
+pub(crate) fn chance(now: Duration) -> f32 {
+    let mut bits = (now.as_nanos() as u64).wrapping_add(0x9e37_79b9_7f4a_7c15);
+    bits = (bits ^ (bits >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    bits = (bits ^ (bits >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    ((bits ^ (bits >> 31)) >> 40) as f32 / (1 << 24) as f32
+}
+
+fn between([low, high]: [f32; 2], now: Duration) -> Duration {
+    Duration::from_secs_f32(low + (high - low) * chance(now))
+}
 
 #[derive(Clone, Copy, Debug)]
 struct Press {
     at: Duration,
     screen: [f64; 2],
+    window_origin: [i32; 2],
+    on_cat: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -54,15 +99,42 @@ struct Stroke {
     last_moved: Duration,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Bat {
+    pub(crate) since: Duration,
+    /// `-1` for the left paw, `1` for the right one.
+    pub(crate) side: f32,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Motion {
+    last_update: Option<Duration>,
     covering_since: Option<Duration>,
     showing: Option<(AgentEvent, Duration)>,
     waiting: VecDeque<AgentEvent>,
     mouse_was_down: bool,
     press: Option<Press>,
+    lifted: bool,
     clicked_at: Option<Duration>,
     stroke: Option<Stroke>,
+
+    screen: Option<[f64; 2]>,
+    pointer: Option<[f32; 2]>,
+    /// How far the pointer came since the last update, on the canvas.
+    moved: [f32; 2],
+    /// The same on the desktop, sideways only.
+    dragged: f32,
+    /// Travel that fades within a second or two.
+    brisk: f32,
+    pointer_moved_at: Duration,
+    typed_at: Option<Duration>,
+
+    quiet_since: Duration,
+    asleep: Option<Pose>,
+    woke_at: Option<Duration>,
+    bat: Option<Bat>,
+    bat_rests_until: Duration,
+    holding_mouse: bool,
 }
 
 impl Motion {
@@ -87,30 +159,84 @@ impl Motion {
             self.covering_since = None;
         }
         self.advance_events(now);
-        self.track_click(input, now);
+        self.track_button(input, now);
         self.track_stroke(input, now);
+        let pointer_moved = self.track_pointer(input, now);
+        let typing = input.key_presses.iter().next().is_some();
+        if typing {
+            self.typed_at = Some(now);
+        }
 
+        let reaction = self.reaction(now);
+        let first = self.last_update.replace(now).is_none();
+        if first
+            || pointer_moved
+            || typing
+            || input.mouse_left_down
+            || input.other_input
+            || reaction.is_some()
+        {
+            self.quiet_since = now;
+            if self.asleep.take().is_some() {
+                self.woke_at = Some(now);
+            }
+        }
+        if let Some(pose) = reaction {
+            self.woke_at = None;
+            self.stop_batting(now);
+            self.holding_mouse = false;
+            return pose;
+        }
+
+        let hands_free = !self.typed_within(TYPING_LINGER, now) && self.wake_age(now).is_none();
+        self.advance_bat(
+            input,
+            hands_free && !input.mouse_left_down && !input.other_input,
+            now,
+        );
+        self.advance_mouse(hands_free, now);
+        if self.bat.is_some() {
+            Pose::Batting
+        } else if self.holding_mouse {
+            Pose::HoldingMouse
+        } else if now.saturating_sub(self.quiet_since) >= SLEEP_AFTER {
+            *self.asleep.get_or_insert(if chance(now) < 0.5 {
+                Pose::SleepingUpright
+            } else {
+                Pose::SleepingLoaf
+            })
+        } else {
+            Pose::Idle
+        }
+    }
+
+    /// What somebody or something is doing to the cat right now.
+    fn reaction(&self, now: Duration) -> Option<Pose> {
         if self
             .covering_since
             .is_some_and(|since| now.saturating_sub(since) < COVER_LIMIT)
         {
-            Pose::CoveringEyes
-        } else if let Some((event, _)) = self.showing {
-            match event.kind {
+            return Some(Pose::CoveringEyes);
+        }
+        if self.lifted {
+            return Some(Pose::Lifted);
+        }
+        if let Some((event, _)) = self.showing {
+            return Some(match event.kind {
                 AgentEventKind::Finished => Pose::AgentFinished,
                 AgentEventKind::NeedsAttention => Pose::AgentNeedsAttention,
-            }
-        } else if self.click_age(now).is_some() {
-            Pose::Clicked
-        } else if self.stroke.is_some_and(|stroke| {
-            stroke.turned
-                && stroke.length >= PET_STROKE
-                && now.saturating_sub(stroke.last_moved) < PET_LINGER
-        }) {
-            Pose::Petted
-        } else {
-            Pose::Idle
+            });
         }
+        if self.click_age(now).is_some() {
+            return Some(Pose::Clicked);
+        }
+        self.stroke
+            .is_some_and(|stroke| {
+                stroke.turned
+                    && stroke.length >= PET_STROKE
+                    && now.saturating_sub(stroke.last_moved) < PET_LINGER
+            })
+            .then_some(Pose::Petted)
     }
 
     /// The event in the speech bubble and how long it has been there. The bubble
@@ -124,6 +250,39 @@ impl Motion {
         self.clicked_at
             .map(|at| now.saturating_sub(at))
             .filter(|age| *age < CLICK_DURATION)
+    }
+
+    pub(crate) fn wake_age(&self, now: Duration) -> Option<Duration> {
+        self.woke_at
+            .map(|at| now.saturating_sub(at))
+            .filter(|age| *age < WAKE_DURATION)
+    }
+
+    pub(crate) fn bat(&self) -> Option<Bat> {
+        self.bat
+    }
+
+    /// Where the pointer is on the canvas, unless the cat is told to ignore it.
+    pub(crate) fn pointer(&self) -> Option<[f32; 2]> {
+        self.pointer
+    }
+
+    pub(crate) fn pointer_step(&self) -> [f32; 2] {
+        self.moved
+    }
+
+    pub(crate) fn drag_step(&self) -> f32 {
+        self.dragged
+    }
+
+    /// Whether a pointer worth batting at is near.
+    pub(crate) fn watching(&self) -> bool {
+        self.bat.is_some() || (self.brisk > BRISK && self.pointer.is_some_and(within_reach))
+    }
+
+    fn typed_within(&self, period: Duration, now: Duration) -> bool {
+        self.typed_at
+            .is_some_and(|at| now.saturating_sub(at) < period)
     }
 
     fn advance_events(&mut self, now: Duration) {
@@ -142,37 +301,52 @@ impl Motion {
     // shortcut: the pointer is compared with the window's box, so a click on
     // another window lying over the cat also counts; use the native window's own
     // mouse messages if that is ever noticed.
-    fn track_click(&mut self, input: &CatInput, now: Duration) {
+    fn track_button(&mut self, input: &CatInput, now: Duration) {
         let down = input.mouse_left_down;
-        let over = input.pointer_on_canvas().is_some_and(over_cat);
+        let hand = input.hand();
+        let pointer = input.signals.pointer.filter(|_| hand.is_some());
         if down && !self.mouse_was_down {
-            self.press = input.signals.pointer.filter(|_| over).map(|pointer| Press {
+            self.press = pointer.map(|pointer| Press {
                 at: now,
                 screen: pointer.screen,
+                window_origin: pointer.window_origin,
+                on_cat: hand.is_some_and(over_cat),
             });
         } else if !down && self.mouse_was_down {
-            let clicked =
-                self.press
-                    .take()
-                    .zip(input.signals.pointer)
-                    .is_some_and(|(press, pointer)| {
-                        now.saturating_sub(press.at) <= CLICK_MAXIMUM_PRESS
-                            && (pointer.screen[0] - press.screen[0])
-                                .hypot(pointer.screen[1] - press.screen[1])
-                                <= CLICK_MAXIMUM_TRAVEL
-                    });
+            let clicked = self
+                .press
+                .take()
+                .zip(pointer)
+                .is_some_and(|(press, pointer)| {
+                    press.on_cat
+                        && !self.lifted
+                        && now.saturating_sub(press.at) <= CLICK_MAXIMUM_PRESS
+                        && (pointer.screen[0] - press.screen[0])
+                            .hypot(pointer.screen[1] - press.screen[1])
+                            <= CLICK_MAXIMUM_TRAVEL
+                });
             if clicked {
                 self.clicked_at = Some(now);
                 // A click also acknowledges the event the cat is showing.
                 self.showing = self.waiting.pop_front().map(|event| (event, now));
             }
         }
+        // Only the window following the hand is a drag, so this stays right
+        // whatever decides that a window may be moved.
+        self.lifted = down
+            && (self.lifted
+                || self.press.zip(pointer).is_some_and(|(press, pointer)| {
+                    (0..2).any(|axis| {
+                        (pointer.window_origin[axis] - press.window_origin[axis]).abs()
+                            >= LIFT_TRAVEL
+                    })
+                }));
         self.mouse_was_down = down;
     }
 
     fn track_stroke(&mut self, input: &CatInput, now: Duration) {
         let Some([x, _]) = input
-            .pointer_on_canvas()
+            .hand()
             .filter(|point| !input.mouse_left_down && over_head(*point))
         else {
             // Petting ends by itself, so a pointer that slips off keeps the glow.
@@ -206,6 +380,76 @@ impl Motion {
         stroke.last_x = x;
         stroke.last_moved = now;
     }
+
+    /// Returns whether the pointer moved on the desktop.
+    fn track_pointer(&mut self, input: &CatInput, now: Duration) -> bool {
+        let step = self.last_update.map_or(0.0, |last| {
+            now.saturating_sub(last).as_secs_f32().min(MAXIMUM_STEP)
+        });
+        self.brisk *= (-1.5 * step).exp();
+        let last = self.pointer;
+        self.pointer = input.gaze.and_then(|_| input.pointer_on_canvas());
+        self.moved = match (last, self.pointer) {
+            (Some(from), Some(to)) => [to[0] - from[0], to[1] - from[1]],
+            _ => [0.0; 2],
+        };
+        self.brisk += self.moved[0].hypot(self.moved[1]);
+
+        let screen = input.signals.pointer.map(|pointer| pointer.screen);
+        let [x, y] = match (self.screen, screen) {
+            (Some(from), Some(to)) => [to[0] - from[0], to[1] - from[1]],
+            _ => [0.0; 2],
+        };
+        self.screen = screen.or(self.screen);
+        self.dragged = x as f32;
+        let moved = x.hypot(y) >= 0.5;
+        if moved {
+            self.pointer_moved_at = now;
+        }
+        moved
+    }
+
+    fn advance_bat(&mut self, input: &CatInput, allowed: bool, now: Duration) {
+        let target = self
+            .pointer
+            .filter(|point| allowed && input.hand().is_some() && point[1] <= BAT_LOWEST);
+        if let Some(bat) = self.bat {
+            if target.is_none() || now.saturating_sub(bat.since) >= BAT_DURATION {
+                self.stop_batting(now);
+            }
+        } else if let Some(point) = target
+            && self.brisk > BRISK
+            && now >= self.bat_rests_until
+            && within_reach(point)
+        {
+            self.bat = Some(Bat {
+                since: now,
+                side: side_of(point),
+            });
+        }
+    }
+
+    fn stop_batting(&mut self, now: Duration) {
+        if self.bat.take().is_some() {
+            self.bat_rests_until = now + between(BAT_REST, now);
+        }
+    }
+
+    fn advance_mouse(&mut self, allowed: bool, now: Duration) {
+        let distance = self
+            .pointer
+            .filter(|_| allowed)
+            .map_or(0.0, |[x, y]| (x - 300.0).hypot(y - 350.0));
+        self.holding_mouse = if self.holding_mouse {
+            distance > MOUSE_DISTANCE[1] && now.saturating_sub(self.pointer_moved_at) < MOUSE_LINGER
+        } else {
+            distance > MOUSE_DISTANCE[0] && self.brisk > BRISK
+        };
+    }
+}
+
+fn side_of(point: [f32; 2]) -> f32 {
+    if point[0] < 300.0 { -1.0 } else { 1.0 }
 }
 
 fn inside(point: [f32; 2], center: [f32; 2], radius: [f32; 2]) -> bool {
@@ -215,9 +459,17 @@ fn inside(point: [f32; 2], center: [f32; 2], radius: [f32; 2]) -> bool {
 }
 
 fn over_head(point: [f32; 2]) -> bool {
-    inside(point, [300.0, 300.0], [215.0, 185.0])
+    inside(point, [300.0, 195.0], [125.0, 118.0])
 }
 
 fn over_cat(point: [f32; 2]) -> bool {
-    over_head(point) || ((86.0..=514.0).contains(&point[0]) && point[1] >= 440.0)
+    over_head(point)
+        || inside(point, [300.0, 400.0], [145.0, 170.0])
+        || ((118.0..=482.0).contains(&point[0]) && (500.0..=600.0).contains(&point[1]))
+}
+
+fn within_reach(point: [f32; 2]) -> bool {
+    let on_face = (point[0] - 300.0).abs() < 85.0 && (point[1] - 212.0).abs() < 75.0;
+    let shoulder = 300.0 + side_of(point) * 34.0;
+    !on_face && (point[0] - shoulder).hypot(point[1] - 385.0) < BAT_DISTANCE
 }

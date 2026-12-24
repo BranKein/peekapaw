@@ -110,6 +110,13 @@
         "unavailable": "Unavailable"
       }
     },
+    "presets": {
+      "grey": "Chubby Gray",
+      "calico": "Calico",
+      "tuxedo": "Tuxedo",
+      "siamese": "Siamese",
+      "cheese": "Cheese"
+    },
     "card": {
       "cover_missing": "No cover"
     },

@@ -110,6 +110,13 @@
         "unavailable": "Indisponível"
       }
     },
+    "presets": {
+      "grey": "Cinza gorducho",
+      "calico": "Tricolor",
+      "tuxedo": "Frajola",
+      "siamese": "Siamês",
+      "cheese": "Laranjinha"
+    },
     "card": {
       "cover_missing": "Sem capa"
     },

@@ -110,6 +110,13 @@
         "unavailable": "사용할 수 없음"
       }
     },
+    "presets": {
+      "grey": "회색 통통이",
+      "calico": "삼색이",
+      "tuxedo": "턱시도",
+      "siamese": "샴",
+      "cheese": "치즈냥"
+    },
     "card": {
       "cover_missing": "커버 없음"
     },

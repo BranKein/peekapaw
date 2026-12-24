@@ -427,7 +427,11 @@ class MacosBundleTests(unittest.TestCase):
 
     def test_bundle_is_rejected_when_the_resources_are_missing(self):
         source = read(PACKAGER)
-        self.assertIn('const PRESET_MODELS: [&str; 4] = ["peekapaw", "standard", "keyboard", "gamepad"];', source)
+        shipped = re.search(r"const PRESET_MODELS: \[&str; \d+\] = \[(.*?)\];", source, re.DOTALL)
+        self.assertEqual(
+            sorted(re.findall(r'"(\w+)"', shipped.group(1))),
+            sorted(path.name for path in (ROOT / "resources/models").iterdir() if path.is_dir()),
+        )
         self.assertIn("fn verify_app_bundle(", source)
 
     def test_disk_image_wraps_the_packaged_bundle(self):

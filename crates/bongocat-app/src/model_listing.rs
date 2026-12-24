@@ -10,7 +10,23 @@ use bongocat_config::{ImportedModelMetadata, ModelInputMode};
 use bongocat_model_store::{ModelStoreInputMode, MverInputMode};
 
 /// The model a new user sees, and the fallback for a selection that no longer loads.
-pub(crate) const DEFAULT_PRESET_MODEL_ID: &str = "peekapaw";
+pub(crate) const DEFAULT_PRESET_MODEL_ID: &str = CAT_MODEL_IDS[0];
+
+/// The layered cats, in the order the Model library page shows them.
+const CAT_MODEL_IDS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
+
+/// The translated name of a cat, which its id is not.
+pub(crate) fn preset_model_name(id: &str, locale: &str) -> Option<&'static str> {
+    let key = match id {
+        "grey" => "models.presets.grey",
+        "calico" => "models.presets.calico",
+        "tuxedo" => "models.presets.tuxedo",
+        "siamese" => "models.presets.siamese",
+        "cheese" => "models.presets.cheese",
+        _ => return None,
+    };
+    Some(bongocat_i18n::text(locale, key))
+}
 
 pub(crate) const fn model_input_mode_from_mver(mode: MverInputMode) -> ModelInputMode {
     match mode {
@@ -30,15 +46,16 @@ pub(crate) const fn model_input_mode_from_store(mode: ModelStoreInputMode) -> Mo
 
 pub(crate) fn preset_model_input_mode(id: &str) -> Option<ModelInputMode> {
     match id {
-        DEFAULT_PRESET_MODEL_ID | "standard" => Some(ModelInputMode::Standard),
+        _ if CAT_MODEL_IDS.contains(&id) => Some(ModelInputMode::Standard),
+        "standard" => Some(ModelInputMode::Standard),
         "keyboard" => Some(ModelInputMode::Keyboard),
         "gamepad" => Some(ModelInputMode::Gamepad),
         _ => None,
     }
 }
 
-/// Where a preset model sits on the Model library page: the default model first, then
-/// the position of the input mode each Live2D preset belongs to.
+/// Where a preset model sits on the Model library page: the cats first, then the
+/// position of the input mode each Live2D preset belongs to.
 ///
 /// The build ships one Live2D preset per mode, and the modes already declare their own
 /// order — [`MverInputMode::ALL`] is Standard, Keyboard, Gamepad, and that order
@@ -54,13 +71,11 @@ pub(crate) fn preset_model_input_mode(id: &str) -> Option<ModelInputMode> {
 /// into the catalog root, or one a later build adds before this list learns
 /// about it — is not part of that order, so it sorts after every mode.
 pub(crate) fn preset_model_order(id: &str) -> usize {
-    if id == DEFAULT_PRESET_MODEL_ID {
-        return 0;
-    }
-    1 + MverInputMode::ALL
-        .iter()
-        .position(|mode| mode.as_str() == id)
-        .unwrap_or(MverInputMode::ALL.len())
+    CAT_MODEL_IDS
+        .into_iter()
+        .chain(MverInputMode::ALL.iter().map(|mode| mode.as_str()))
+        .position(|known| known == id)
+        .unwrap_or(usize::MAX)
 }
 
 /// Where an installed model sits on the Model library page: the order the user

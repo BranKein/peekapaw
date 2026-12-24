@@ -546,8 +546,9 @@ impl ProductOverlaySession {
         // read fresh every frame, so releasing the key restores both settings on
         // the next one without either of them being touched.
         let held = options.hold_modifier_pressed(pressed_modifiers);
-        let point = cursor
-            .filter(|_| input_running && (!options.click_through || held))
+        let takes_pointer = !options.click_through || held;
+        let pointer = cursor
+            .filter(|_| input_running)
             .and_then(|sample| appkit_pointer_position(sample.pointer, mtm))
             .map(|position| {
                 let scale = self.overlay.panel.backingScaleFactor();
@@ -557,7 +558,10 @@ impl ProductOverlaySession {
                         as f32,
                 )
             });
-        if self.hud_layer.update_pointer(point) {
+        if self
+            .hud_layer
+            .update_pointer(pointer.filter(|_| takes_pointer))
+        {
             upload_plugin_layer(&mut self.overlay, self.hud_layer.layer());
         }
 
@@ -598,9 +602,11 @@ impl ProductOverlaySession {
         );
         let scale = self.overlay.panel.backingScaleFactor() as f32;
         self.runtime_client.set_companion_signals(companion_signals(
-            point.filter(|_| !self.hover.hidden() && !self.idle.hidden()),
+            pointer,
             cursor.map(|sample| (sample.pointer.x, sample.pointer.y)),
             (bounds.width as f32 * scale, bounds.height as f32 * scale),
+            [bounds.x, bounds.y],
+            takes_pointer && !self.hover.hidden() && !self.idle.hidden(),
             self.hud_layer.targets(),
         ));
         Ok(())

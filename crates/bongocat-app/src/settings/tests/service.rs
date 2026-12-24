@@ -447,7 +447,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
 
     let initial = client.read_snapshot_blocking().expect("initial snapshot");
     let initial_config_revision = initial.config_revision.expect("config revision");
-    assert_eq!(initial.model_catalog.entries.len(), 4);
+    assert_eq!(initial.model_catalog.entries.len(), 8);
     assert!(initial.model_catalog.error.is_none());
     assert!(initial.model_catalog.entries.iter().all(|entry| {
         entry.origin == SettingsModelOrigin::BuiltIn
@@ -461,11 +461,19 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             .map(|entry| (entry.id.as_str(), entry.input_mode))
             .collect::<Vec<_>>(),
         vec![
-            ("peekapaw", Some(SettingsModelMode::Standard)),
+            ("grey", Some(SettingsModelMode::Standard)),
+            ("calico", Some(SettingsModelMode::Standard)),
+            ("tuxedo", Some(SettingsModelMode::Standard)),
+            ("siamese", Some(SettingsModelMode::Standard)),
+            ("cheese", Some(SettingsModelMode::Standard)),
             ("standard", Some(SettingsModelMode::Standard)),
             ("keyboard", Some(SettingsModelMode::Keyboard)),
             ("gamepad", Some(SettingsModelMode::Gamepad)),
         ]
+    );
+    assert_ne!(
+        initial.model_catalog.entries[0].title, "grey",
+        "a cat is listed by its translated name"
     );
     let standard = initial
         .model_catalog

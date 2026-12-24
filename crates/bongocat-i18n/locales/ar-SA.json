@@ -110,6 +110,13 @@
         "unavailable": "غير متاح"
       }
     },
+    "presets": {
+      "grey": "رمادي ممتلئ",
+      "calico": "كاليكو",
+      "tuxedo": "توكسيدو",
+      "siamese": "سيامي",
+      "cheese": "جبني"
+    },
     "card": {
       "cover_missing": "لا يوجد غلاف"
     },
