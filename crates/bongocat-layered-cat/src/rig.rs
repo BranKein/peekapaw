@@ -668,7 +668,9 @@ impl Rig {
         let low = loaf.max(lie);
         let down = (low / 0.5).min(1.0);
         let up = ((loaf - 0.4) / 0.6).max(0.0);
-        let body = Transform::about(FEET, 0.0, [mix(1.0, 1.2, down), mix(1.0, 0.75, down)])
+        // On its side the head leaves the neck, which has to stay below it.
+        let height = if lie > 0.0 { 0.5 } else { 0.75 };
+        let body = Transform::about(FEET, 0.0, [mix(1.0, 1.2, down), mix(1.0, height, down)])
             .then(Transform::about(
                 [X, 250.0],
                 0.0,
@@ -708,7 +710,11 @@ impl Rig {
             );
         }
         scene.add("body", body, sitting * front);
-        scene.add("shade", body, sitting * front * (1.0 - sleep.max(low)));
+        scene.add(
+            "shade",
+            body,
+            sitting * front * (1.0 - sleep.max((low * 3.0).min(1.0))),
+        );
         scene.add("body_back", body, sitting * (1.0 - front));
         scene.add("shade_asleep", body, sitting * sleep * standing);
         scene.add("body_loaf", lying, smooth(up * 5.0));
