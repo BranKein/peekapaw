@@ -449,6 +449,8 @@ Platform input ---> Runtime thread ---> Model/Animation state
 - `live2d-playback`：motion3/exp3 字节解析、曲线/fade/loop/UserData 与 expression 混合的纯数值求值；不持有 Cubism Core 或 GPU 资源。
 - `live2d-render`：将 `CommittedModel` 的纹理、背景和键位图资源准备为 `RenderResources`，并提供同源的键位图清单与 overlay 解析；不持有 Cubism Core 或 GPU handle。
 - `live2d`：Cubism Core 生命周期、Core parameter/part 写入、motion/expression 到 Core 的适配和不可变 `RenderSnapshot` 生产。
+- `layered-cat`：默认小猫的分层图与代码动作，产出与 `live2d` 相同的 `RenderSnapshot`；不持有 Cubism Core 或 GPU 资源。
+- `agent-events`：编码 agent 事件的强类型格式、私有 spool 和 hook 安装命令；不依赖 runtime 或 UI。
 - `audio`：motion 音效的有序 command、FLAC 解码、唯一 voice、输出设备和 shutdown。
 - `render`：不可变 render snapshot 和 renderer contract。
 - `config`：环境隔离、当前 v1 schema、验证、备份和原子提交。
@@ -491,6 +493,8 @@ BongoCat/
     bongocat-storage/         用户私有存储原语：权限、私有目录、原子替换
     bongocat-model/           模型包解析、只读资源索引和预置模型目录
     bongocat-model-store/     用户模型持久化、导入事务、Mver 转换和封面覆盖
+    bongocat-layered-cat/     默认小猫：分层图、动作优先级与逐帧摆放
+    bongocat-agent-events/    编码 agent 事件 spool 与 hook 安装
     bongocat-live2d/          Cubism Core 边界与 Core-coupled model adapter
     bongocat-live2d-playback/ motion3/exp3 纯解析、曲线求值和 expression 混合
     bongocat-live2d-render/  模型资源准备、键位图清单和 overlay 解析
@@ -1227,6 +1231,21 @@ Linux 阶段再决定增加 Vulkan/OpenGL backend，或基于数据迁移到 wgp
   产生强类型 occurrence；循环跨越不重复，时间回退不重放，单 tick 最多发布 256 项并
   对跳过数量计数，避免睡眠恢复后的无界分配。
 
+### 11.4 分层小猫
+
+默认模型 `peekapaw` 不使用 Cubism：`bongocat-layered-cat` 把分开绘制的部件逐帧摆放成
+`RenderSnapshot`，两个平台 renderer 无需区分模型种类。模型包入口仍是 `model3.json`，以
+`*.layers.json` 代替 moc 作为唯一区分（ADR-0101）。
+
+动作由单一优先级决定：遮眼 > agent 需要处理 > agent 完成 > 点击 > 抚摸 > 空闲，打字叠加在其上
+（ADR-0102）。overlay session 每帧把窗口内指针位置和系统安全输入标志作为 latest value 交给
+runtime，不占用命令队列，也不消费任何窗口事件；click-through 时不上报指针。安全输入只读取
+系统的一个全局布尔值，不读取、记录或推断按键内容，遮眼最长 30 秒。
+
+编码 agent 的 hook 启动 `agent-event <claude|codex>`，它只向当前环境的 `agent-events/` 写入来源、
+种类和时间；该目录由运行中的应用创建并在退出时删除，不存在即不写入。无 socket、无端口
+（ADR-0103）。
+
 ## 12. 配置、模型与安全
 
 应用身份：
@@ -1250,7 +1269,7 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
 | Windows | `%APPDATA%\com.ayangweb.bongo-cat\development\`                     | `%APPDATA%\com.ayangweb.bongo-cat\production\`                     |
 | macOS   | `~/Library/Application Support/com.ayangweb.bongo-cat/development/` | `~/Library/Application Support/com.ayangweb.bongo-cat/production/` |
 
-每个根目录包含 `config.json`、`window-state.json`、`models/`、`model-overrides/`、`backups/`、`logs/`、`updates/` 和 `locks/`。`model-overrides/` 是预置模型用户侧内容的命名空间（每张替换封面一个 `<id>/resources/cover.png`），因为预置包位于 app 包内、不可写；它与 `models/` 一样只被设置页与 app 层写入。锁、单实例命名、更新 channel 和诊断同样按环境隔离；任何环境不得读取、写入或 fallback 到另一个环境。`updates/` 是保留给更新的环境私有命名空间：当前 `cargo-packager-updater` 使用进程临时文件/目录下载和暂存载荷，不落在该目录下，因此 `updates/` 当前无写入方，仅作为环境形状契约的一部分保留。`StorageLayout` 只描述这些用户数据路径；安装器使用平台 `InstallationLayout` 描述 product files root，不能从用户数据根推导或操作安装目录。
+每个根目录包含 `config.json`、`window-state.json`、`models/`、`model-overrides/`、`backups/`、`logs/`、`updates/` 和 `locks/`，运行期间另有 `agent-events/`（ADR-0103）。`model-overrides/` 是预置模型用户侧内容的命名空间（每张替换封面一个 `<id>/resources/cover.png`），因为预置包位于 app 包内、不可写；它与 `models/` 一样只被设置页与 app 层写入。锁、单实例命名、更新 channel 和诊断同样按环境隔离；任何环境不得读取、写入或 fallback 到另一个环境。`updates/` 是保留给更新的环境私有命名空间：当前 `cargo-packager-updater` 使用进程临时文件/目录下载和暂存载荷，不落在该目录下，因此 `updates/` 当前无写入方，仅作为环境形状契约的一部分保留。`StorageLayout` 只描述这些用户数据路径；安装器使用平台 `InstallationLayout` 描述 product files root，不能从用户数据根推导或操作安装目录。
 
 预置模型属于 product files：macOS 从 `BongoCat.app/Contents/Resources/models` 解析，Windows 从
 `bongocat-app.exe` 同级 `resources/models` 解析。仅未打包的开发二进制可在该相对路径缺失时回退到
@@ -1409,10 +1428,10 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   带合法 `model_id` 但包校验失败的目录仍签发 `Invalid` 条目，保持可见。过滤完全在 store
   内部完成：`skipped_entries` 不进入 settings snapshot，也不产生任何用户可见文案或无障
   碍输出，用户只看到可用的模型集合；符号链接始终不被跟随。
-- 标准预置模型 `standard` 是始终可用的默认回退：目录身份 `(origin, model_id)` 在数据结构
-  上区分预置模型与用户导入的自定义模型，所有自定义模型不可用时仍能回退到 `standard`。
+- 默认预置模型 `peekapaw` 是始终可用的默认回退：目录身份 `(origin, model_id)` 在数据结构
+  上区分预置模型与用户导入的自定义模型，所有自定义模型不可用时仍能回退到它。
 - 应用启动时执行模型恢复：优先激活配置中完整的 `model.selected_model: { id, source }`；该模型缺失或
-  不可用时记录匿名回退事件、把 `standard` 内置模型持久化为修正后的选择并激活它，恢复失败不阻塞启动。
+  不可用时记录匿名回退事件、把 `peekapaw` 内置模型持久化为修正后的选择并激活它，恢复失败不阻塞启动。
   未配置选择时同样默认激活 `standard`。启动还会在 operational 状态下清理指向已不存在模型目录的
   `model.imported_models` 元数据记录；
   目录存在但内容无效的记录保留，由合并目录的稳定诊断码呈现。启动期清理失败的记录留待

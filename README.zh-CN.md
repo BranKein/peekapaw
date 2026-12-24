@@ -58,6 +58,22 @@ BongoCat 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只 Live2D
 - 完全开源，代码公开透明，绝不收集任何用户数据。
 - 支持离线运行，无需联网，保护用户隐私。
 
+## 编码 agent 提醒
+
+默认小猫可以在 Claude Code 或 Codex 完成任务、需要你处理时提醒你。为你使用的每个 agent 运行一次应用自带的命令。macOS 上：
+
+```sh
+"/Applications/BongoCat.app/Contents/MacOS/bongocat-app" agent-hooks install claude
+"/Applications/BongoCat.app/Contents/MacOS/bongocat-app" agent-hooks install codex
+```
+
+- 该命令会在 `~/.claude/settings.json` 或 `~/.codex/hooks.json` 中添加几个 hook，并保留你已有的内容。使用 `uninstall` 移除，使用 `status` 查看状态。
+- Codex 会忽略未信任的新 hook：启动 `codex`，打开 `/hooks`，信任 `agent-event` 相关 hook。
+- T3 Code 运行的是同样的 agent，无需额外设置。
+- 重启已打开的会话。移动应用后请重新运行 `install`。
+
+小猫只会收到 agent 的名称以及它是已完成还是需要你处理，且仅限你的电脑本地。
+
 ## 更多模型
 
 你可以在 [Awesome-BongoCat](https://github.com/ayangweb/Awesome-BongoCat) 里浏览、下载更多猫咪模型，或分享自己的创作。

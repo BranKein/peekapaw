@@ -62,6 +62,25 @@ Inspired by [Bongo-Cat-Mver](https://github.com/MMmmmoko/Bongo-Cat-Mver) by
 - Fully open source, public code, and no collection of user data.
 - Works offline with no network access, so your privacy is protected.
 
+## Coding agent notifications
+
+The default cat can tell you when Claude Code or Codex finishes or needs you. Run the app's own
+program once for each agent you use. On macOS:
+
+```sh
+"/Applications/BongoCat.app/Contents/MacOS/bongocat-app" agent-hooks install claude
+"/Applications/BongoCat.app/Contents/MacOS/bongocat-app" agent-hooks install codex
+```
+
+- This adds a few hooks to `~/.claude/settings.json` or `~/.codex/hooks.json` and keeps the ones you
+  already have. Use `uninstall` to remove them and `status` to check them.
+- Codex ignores new hooks until you trust them: start `codex`, open `/hooks` and trust the
+  `agent-event` hooks.
+- T3 Code runs the same agents, so it needs nothing more.
+- Restart sessions that are already open. Run `install` again if you move the app.
+
+Only the agent's name and whether it finished or needs you reach the cat, and only on your computer.
+
 ## More models
 
 You can browse and download more cat models, or share your own, in
