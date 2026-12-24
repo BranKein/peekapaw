@@ -14,7 +14,7 @@ use std::{f32::consts::TAU, time::Duration};
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
 
 /// Every part the rig draws; a layer list without one of them is refused.
-pub(crate) const PARTS: [&str; 40] = [
+pub(crate) const PARTS: [&str; 41] = [
     "tail",
     "tail_wrapped",
     "hind",
@@ -37,6 +37,7 @@ pub(crate) const PARTS: [&str; 40] = [
     "glint",
     "lid_upper",
     "lid_lower",
+    "lids",
     "head",
     "lid_line",
     "eyes_closed",
@@ -891,21 +892,36 @@ impl Rig {
                 scene.add(part, placed.then(head), 1.0);
             }
         }
-        // Each lid grows from its own edge of the eye until the two meet.
-        for (part, edge, closed) in [
-            ("lid_upper", EYE_Y - 28.0, upper),
-            ("lid_lower", EYE_Y + 30.0, lower),
+        // The opening narrows towards the line the eye shuts at, and a lid from
+        // either side follows it, so that a closing eye stays round.
+        scene.add(
+            "lids",
+            Transform::about([X, EYE_Y + 5.0], 0.0, [1.0, 1.0 - lower]).then(head),
+            f32::from(lower > 0.01),
+        );
+        for (part, edge, height, closed) in [
+            // Slightly more than the opening gives way, so that no iris is left between.
+            ("lid_upper", EYE_Y - 28.0, 32.0, upper.max(lower * 1.08)),
+            ("lid_lower", EYE_Y + 30.0, -26.0, lower),
         ] {
+            // What is not needed yet waits behind the head rather than being
+            // squeezed, which would smear the markings of the fur.
+            let tucked = (1.0 - closed).clamp(0.0, 0.4);
             scene.add(
                 part,
-                Transform::about([X, edge], 0.0, [1.0, closed]).then(head),
+                Transform::about([X, edge], 0.0, [1.0, closed + tucked])
+                    .then(Transform::translate(0.0, -height * tucked))
+                    .then(head),
                 f32::from(closed > 0.01),
             );
         }
         scene.add("head", head, 1.0);
         scene.add(
             "lid_line",
-            Transform::translate(0.0, (upper - DROWSY_LID) * 32.0).then(head),
+            // It flattens on its way down to the curve of the shut eye.
+            Transform::about([X, EYE_Y - 7.0], 0.0, [1.0, 1.0 - 1.4 * self.lids])
+                .then(Transform::translate(0.0, (upper - DROWSY_LID) * 32.0))
+                .then(head),
             f32::from(shape.lid && !shut),
         );
         for part in ["eyes_closed", "eyes_happy", "eyes_squint"] {

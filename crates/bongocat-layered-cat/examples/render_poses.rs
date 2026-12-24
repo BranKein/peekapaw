@@ -199,6 +199,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("kneading", None, petting, 4400),
         ("kneading", None, petting, 4950),
     ];
+    for at in [3320, 3336, 3352, 3448, 3480] {
+        scenes.push(scene("blinking", still, at));
+    }
     for (name, after, script, at) in more {
         scenes.push(Scene {
             after,

@@ -217,6 +217,8 @@ def parts(cat):
         "glint": ((292, 292, 16, 16), ellipse(X, X, 6, 6, "#fff")),
         "lid_upper": ((lid_x, EY - 28, lid_w, 32), face),
         "lid_lower": ((lid_x, EY + 4, lid_w, 26), face),
+        # The eyes' own openings, drawn together towards the line they shut at.
+        "lids": ((lid_x, EY - 28, lid_w, 58), holed),
         "head": (head_box, holed),
         "lid_line": (eyes_box, lines(lambda x, q: f"M{x - 26} {EY - 7} Q{x} {EY - 15} {x + 26} {EY - 7}", INK, 5)),
         "eyes_closed": (eyes_box, lines(lambda x, q: f"M{x - 17} {EY + 2} q17 9 34 0", lash, 5)),
