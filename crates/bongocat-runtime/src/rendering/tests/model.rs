@@ -16,6 +16,7 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
         ignore_pointer: false,
+        cat: Default::default(),
     });
     let token = renderer
         .prepare(1, &preset_model("standard"), ModelInputSnapshot::default())
@@ -56,6 +57,7 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
         ignore_pointer: true,
+        cat: Default::default(),
     });
     renderer
         .evaluate(
@@ -117,6 +119,7 @@ fn pointer_tracking_flips_each_axis_on_its_own() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         });
         renderer
             .evaluate(tracked(), Duration::ZERO)

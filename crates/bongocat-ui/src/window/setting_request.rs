@@ -156,6 +156,10 @@ impl SettingsView {
                         .set_logging_settings(expected_config_revision, settings)
                         .await
                 }
+                Some(SettingValue::Cat {
+                    expected_config_revision,
+                    settings,
+                }) => client.set_cat(expected_config_revision, settings).await,
                 Some(SettingValue::OverlayVisible {
                     expected_config_revision,
                     visible,

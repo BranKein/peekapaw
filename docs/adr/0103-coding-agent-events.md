@@ -16,6 +16,10 @@ transport that needs no authentication and no port.
   is private to the user.
 - There are two kinds: *finished* and *needs attention*. Prompts, messages, paths and
   session ids are never stored or logged.
+- The page tells five states apart: connected, not connected, connected to another
+  copy of the app or only in part, agent never started here, and file unreadable. It
+  reads them again on every visit, on the settings worker. Its test button sends the
+  running cat a *finished* event and touches no file.
 - Input is bounded: 16 MiB streamed for a payload, 256 bytes for an event file, 64
   waiting files, 30 seconds of age. Symbolic links are not followed.
 - The command never fails or talks, and stops after two seconds, since an agent takes
@@ -24,7 +28,8 @@ transport that needs no authentication and no port.
   already run there. It is recognised by the variable each agent receives from it and
   needs no integration of its own.
 - `agent-hooks <install|uninstall|status> <claude|codex>` edits `settings.json` or
-  `hooks.json`. It is never run by the app. It appends to existing hooks, keeps a
+  `hooks.json`. The settings page "Coding agents" does the same through the same code,
+  names the file first, and changes it only when the user presses a button. It appends to existing hooks, keeps a
   private backup, refuses a file it cannot parse, and removes only its own entries.
 
 ## Consequences

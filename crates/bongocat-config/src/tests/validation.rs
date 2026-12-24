@@ -1196,3 +1196,12 @@ fn motion_overlap_defaults_off_for_existing_v1_documents_and_round_trips() {
     let bytes = serde_json::to_vec(&enabled).expect("serialize configuration");
     assert_eq!(parse_config(&bytes).expect("read configuration").0, enabled);
 }
+
+#[test]
+fn a_document_written_before_the_cats_gets_their_defaults() {
+    let old = include_bytes!("../../../../shared/config/fixtures/accept-before-cat.json");
+    let (config, _) = parse_config(old).expect("existing v1 configuration");
+    assert_eq!(config.cat, CatConfig::default());
+    assert!(config.cat.batting && config.cat.icon_forehead_spot);
+    assert_eq!(config.cat.sleep_after_minutes, Some(1));
+}

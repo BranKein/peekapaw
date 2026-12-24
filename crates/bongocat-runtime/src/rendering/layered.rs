@@ -46,6 +46,7 @@ pub(crate) fn layered_input(
             ])
         },
         mirror: settings.mirror,
+        settings: settings.cat,
         signals,
     }
 }

@@ -12,6 +12,8 @@ use super::*;
 
 use super::model_projection::*;
 use super::projection::*;
+use crate::model_listing::is_cat_model;
+use bongocat_config::ModelSource;
 
 /// What each of the active model's behaviors is called.
 ///
@@ -296,6 +298,10 @@ pub(super) fn snapshot(
         remember_last_expression: application.config().model.remember_last_expression,
         toggle_repeated_expression: application.config().model.toggle_repeated_expression,
         allow_motion_overlap: application.config().model.allow_motion_overlap,
+        cat: settings_cat_from_config(&application.config().cat),
+        active_model_is_cat: application
+            .live_model_identity()
+            .is_some_and(|model| model.source == ModelSource::BuiltIn && is_cat_model(&model.id)),
         logging: settings_logging_from_config(&application.config().logging),
         shortcuts: settings_shortcuts(application.config()),
         model_behavior_names: model_behavior_names(application, &model_catalog),

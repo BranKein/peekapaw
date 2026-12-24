@@ -544,6 +544,7 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         }))
         .expect("keyboard filter accepted");
     let keyboard_filtered = client
@@ -576,6 +577,7 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         }))
         .expect("gamepad filter accepted");
     let gamepad_filtered = client

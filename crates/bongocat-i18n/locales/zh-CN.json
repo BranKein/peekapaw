@@ -31,6 +31,9 @@
     "plugins": {
       "title": "插件中心",
       "empty": "暂无可用插件。"
+    },
+    "coding_agents": {
+      "title": "编程助手"
     }
   },
   "system_menu": {
@@ -335,7 +338,8 @@
       "dock_icon_update_failed": "无法更新程序坞图标。",
       "window_hide_failed": "无法隐藏设置窗口",
       "window_layout_save_failed": "无法保存窗口布局",
-      "application_shutdown_failed": "peekapaw 未能完全关闭"
+      "application_shutdown_failed": "peekapaw 未能完全关闭",
+      "coding_agent_update_failed": "无法修改编程助手的设置。请检查设置文件后重试。"
     }
   },
   "settings": {
@@ -453,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "随机播放动作或表情间隔（秒）"
+        },
+        "batting": {
+          "label": "拍打靠近的鼠标指针"
+        },
+        "sleep_after": {
+          "label": "无输入多久后睡着",
+          "options": {
+            "minutes": "%{minutes} 分钟",
+            "never": "从不"
+          }
         }
       }
     },
@@ -565,6 +579,10 @@
         "unsupported_platform": "当前系统不支持开机自启动",
         "unsupported_os": "当前操作系统不支持开机自启动",
         "unsupported_build": "开发版本不支持开机自启动"
+      },
+      "icon_forehead_spot": {
+        "label": "在图标上显示额头压痕",
+        "description": "仅影响运行中应用的程序坞图标。应用文件的图标始终是带压痕的灰猫。"
       }
     }
   },
@@ -604,6 +622,27 @@
       "runtime_failed": "插件运行异常：%{name}",
       "reported": "插件错误：%{name}（%{reason}）",
       "preview_failed": "插件预览失败：%{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "编程助手完成任务或需要你处理时，猫咪会作出反应。T3 Code 也通过这两个助手生效。",
+    "status": {
+      "connected": "已连接。设置文件：%{file}",
+      "not_connected": "未连接。连接时会修改 %{file}。",
+      "outdated": "需要处理：已连接到其他位置的应用。重新连接时会修改 %{file}。",
+      "not_found": "未找到。请先运行一次 %{name}，再回到这里。",
+      "unreadable": "需要处理：无法读取 %{file}。"
+    },
+    "codex_trust": "Codex 会跳过未受信任的新钩子：请在 Codex 中打开 /hooks，信任 peekapaw 的三个钩子。",
+    "actions": {
+      "connect": "连接",
+      "disconnect": "断开连接",
+      "reconnect": "重新连接",
+      "test": "测试"
+    },
+    "test": {
+      "label": "测试通知",
+      "description": "展示编程助手完成任务时猫咪的反应。"
     }
   }
 }

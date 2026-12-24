@@ -31,6 +31,9 @@
     "plugins": {
       "title": "外掛中心",
       "empty": "暫無可用外掛程式。"
+    },
+    "coding_agents": {
+      "title": "程式設計助理"
     }
   },
   "system_menu": {
@@ -335,7 +338,8 @@
       "dock_icon_update_failed": "無法更新 Dock 圖示。",
       "window_hide_failed": "無法隱藏設定視窗",
       "window_layout_save_failed": "無法儲存視窗版面配置",
-      "application_shutdown_failed": "peekapaw 未能完全關閉"
+      "application_shutdown_failed": "peekapaw 未能完全關閉",
+      "coding_agent_update_failed": "無法修改助理的設定。請檢查設定檔後再試一次。"
     }
   },
   "settings": {
@@ -453,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "隨機播放動作或表情間隔（秒）"
+        },
+        "batting": {
+          "label": "拍打靠近的滑鼠指標"
+        },
+        "sleep_after": {
+          "label": "無輸入多久後睡著",
+          "options": {
+            "minutes": "%{minutes} 分鐘",
+            "never": "永不"
+          }
         }
       }
     },
@@ -565,6 +579,10 @@
         "unsupported_platform": "目前系統不支援開機自動啟動",
         "unsupported_os": "目前作業系統不支援開機自動啟動",
         "unsupported_build": "開發版本不支援開機自動啟動"
+      },
+      "icon_forehead_spot": {
+        "label": "在圖示上顯示額頭壓痕",
+        "description": "僅影響執行中應用程式的 Dock 圖示。應用程式檔案的圖示一律是帶壓痕的灰貓。"
       }
     }
   },
@@ -604,6 +622,27 @@
       "runtime_failed": "外掛執行異常：%{name}",
       "reported": "外掛錯誤：%{name}（%{reason}）",
       "preview_failed": "外掛預覽失敗：%{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "助理完成工作或需要你處理時，貓咪會有所反應。T3 Code 也透過這兩個助理運作。",
+    "status": {
+      "connected": "已連線。設定檔：%{file}",
+      "not_connected": "未連線。連線時會修改 %{file}。",
+      "outdated": "需要處理：已連線到其他位置的應用程式。重新連線時會修改 %{file}。",
+      "not_found": "找不到。請先執行一次 %{name}，再回到這裡。",
+      "unreadable": "需要處理：無法讀取 %{file}。"
+    },
+    "codex_trust": "Codex 會略過未受信任的新掛鉤：請在 Codex 中開啟 /hooks，信任 peekapaw 的三個掛鉤。",
+    "actions": {
+      "connect": "連線",
+      "disconnect": "中斷連線",
+      "reconnect": "重新連線",
+      "test": "測試"
+    },
+    "test": {
+      "label": "測試通知",
+      "description": "展示助理完成工作時貓咪的反應。"
     }
   }
 }

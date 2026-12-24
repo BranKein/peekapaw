@@ -34,20 +34,17 @@ peekapaw is based on [BongoCat](https://github.com/ayangweb/BongoCat) by
 
 ## Coding agent notifications
 
-The cats can tell you when Claude Code or Codex finishes or needs you. Run the app's own
-program once for each agent you use. On macOS:
-
-```sh
-"/Applications/peekapaw.app/Contents/MacOS/bongocat-app" agent-hooks install claude
-"/Applications/peekapaw.app/Contents/MacOS/bongocat-app" agent-hooks install codex
-```
+The cats can tell you when Claude Code or Codex finishes or needs you. Open Settings → Coding agents
+and press Connect for each agent you use.
 
 - This adds a few hooks to `~/.claude/settings.json` or `~/.codex/hooks.json` and keeps the ones you
-  already have. Use `uninstall` to remove them and `status` to check them.
+  already have. Disconnect removes them.
 - Codex ignores new hooks until you trust them: start `codex`, open `/hooks` and trust the
   `agent-event` hooks.
 - T3 Code runs the same agents, so it needs nothing more.
-- Restart sessions that are already open. Run `install` again if you move the app.
+- Restart sessions that are already open. Connect again if you move the app.
+- On the command line, the app's own program does the same:
+  `bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`.
 
 Only the agent's name and whether it finished or needs you reach the cat, and only on your computer.
 

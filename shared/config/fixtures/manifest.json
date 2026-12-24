@@ -2,6 +2,21 @@
   "schemaVersion": 1,
   "cases": [
     {
+      "id": "cat-before-field",
+      "file": "accept-before-cat.json",
+      "expected": "accept"
+    },
+    {
+      "id": "cat-never-sleeps",
+      "file": "accept-cat-never-sleeps.json",
+      "expected": "accept"
+    },
+    {
+      "id": "cat-sleep-zero",
+      "file": "invalid-cat-sleep-zero.json",
+      "expected": "reject"
+    },
+    {
       "id": "motion-overlap",
       "file": "accept-motion-overlap.json",
       "expected": "accept"

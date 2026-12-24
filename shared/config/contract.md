@@ -78,6 +78,9 @@ updates
 | `model`       | `show_all_pressed_keys`               | 每个按住的键各自画一张键位图并按按下顺序叠放，默认 `false` |
 | `model`       | `random_behavior.mode`                | 无人操作时自动播放什么：`off`（默认）、`expressions`、`motions` 或 `motions_and_expressions` |
 | `model`       | `random_behavior.interval_seconds`    | 随机播放间隔秒数，`[1, 3600]`          |
+| `cat`         | `batting`                             | 小猫伸爪拨弄靠近的指针，默认 `true`    |
+| `cat`         | `sleep_after_minutes`                 | 无输入多少分钟后睡着，`[1, 1440]` 或 `null`（从不），默认 `1` |
+| `cat`         | `icon_forehead_spot`                  | 应用图标是否带额头压痕，默认 `true`    |
 | `model`       | `gamepad_auto_switch.enabled`         | 手柄连接状态变化时是否自动切换模型，默认 `false` |
 | `model`       | `gamepad_auto_switch.connected_model` | 连接手柄时自动切换的模型，`null` 表示上次使用的手柄模型 |
 | `model`       | `gamepad_auto_switch.disconnected_model` | 断开手柄时自动切换的模型，`null` 表示上次使用的非手柄模型 |

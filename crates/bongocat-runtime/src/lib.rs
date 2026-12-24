@@ -55,7 +55,7 @@ pub use bongocat_input::{
     is_stable_platform_input_error_code,
 };
 use bongocat_input::{CursorSmoother, DEFAULT_GAMEPAD_AXIS_CAPACITY};
-pub use bongocat_layered_cat::{CompanionSignals, WindowPointer};
+pub use bongocat_layered_cat::{CatSettings, CompanionSignals, WindowPointer};
 pub use client::RuntimeClient;
 use input_state::{InputDisposition, InputState};
 pub use input_state::{InputSnapshot, ModelInputSnapshot};
@@ -296,6 +296,8 @@ pub struct ModelSettings {
     /// Whether distinct motion identities retain independently timed layers.
     pub allow_motion_overlap: bool,
     pub ignore_pointer: bool,
+    /// What only the layered cats listen to.
+    pub cat: CatSettings,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

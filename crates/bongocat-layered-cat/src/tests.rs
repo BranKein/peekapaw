@@ -27,6 +27,9 @@ fn ms(value: u64) -> Duration {
     Duration::from_millis(value)
 }
 
+/// The default time until the cat sleeps.
+const SLEEP_AFTER: Duration = Duration::from_secs(60);
+
 fn at(x: f32, y: f32) -> CatInput {
     CatInput {
         signals: CompanionSignals {
@@ -315,7 +318,7 @@ fn run(motion: &mut Motion, from: u64, frames: u64, input: impl Fn(u64) -> CatIn
 fn asleep(offset: u64) -> (Motion, u64) {
     let mut motion = Motion::default();
     motion.update(&CatInput::default(), ms(offset));
-    let now = offset + motion::SLEEP_AFTER.as_millis() as u64;
+    let now = offset + SLEEP_AFTER.as_millis() as u64;
     assert_eq!(
         motion.update(&CatInput::default(), ms(now - 1)),
         Pose::Idle,
@@ -654,7 +657,7 @@ fn washing() -> (Motion, u64) {
 fn a_yawn_leads_to_sleep_unless_something_happens() {
     let mut motion = Motion::default();
     motion.update(&CatInput::default(), ms(0));
-    let now = motion::SLEEP_AFTER.as_millis() as u64;
+    let now = SLEEP_AFTER.as_millis() as u64;
     assert_eq!(motion.update(&CatInput::default(), ms(now)), Pose::Yawning);
     let pose = motion.update(&typing(), ms(now + 500));
     assert_eq!(pose, Pose::Idle);
@@ -842,4 +845,34 @@ fn a_resting_cat_needs_few_frames_but_reacts_at_once() {
     cat.notify(event, ms(16_217));
     assert!(cat.is_due(&idle, ms(16_217)));
     assert!(drawn(&mut cat, 16_217, &idle) > 100, "cheering is lively");
+}
+
+#[test]
+fn the_user_decides_about_batting_and_sleep() {
+    let run = |settings: CatSettings, seconds: u64| {
+        let mut motion = motion::Motion::default();
+        let mut poses = std::collections::BTreeSet::new();
+        for step in 0..seconds * 20 {
+            // The pointer plays near the cat for ten seconds, then rests.
+            let mut input = near(step.min(200));
+            input.settings = settings;
+            let pose = motion.update(&input, Duration::from_millis(step * 50));
+            poses.insert(format!("{pose:?}"));
+        }
+        poses
+    };
+    let default = run(CatSettings::default(), 80);
+    assert!(default.contains("Batting") && default.contains("Yawning"));
+    let still = CatSettings {
+        batting: false,
+        sleep_after: None,
+    };
+    let still = run(still, 600);
+    assert!(!still.contains("Batting") && !still.contains("Yawning"));
+    let later = CatSettings {
+        batting: true,
+        sleep_after: Some(Duration::from_secs(300)),
+    };
+    assert!(!run(later, 290).contains("Yawning"));
+    assert!(run(later, 320).contains("Yawning"));
 }

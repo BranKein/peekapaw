@@ -21,6 +21,7 @@ use std::{
 
 mod app_log;
 mod application;
+mod coding_agents;
 mod config_projection;
 mod diagnostics_export;
 mod import_progress;

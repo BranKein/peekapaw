@@ -5,7 +5,8 @@
 //! path are the modules under `window/`.
 
 use crate::{
-    ModifierKey, SettingsBuildInfo, SettingsClient, SettingsCursorSettings, SettingsError,
+    ModifierKey, SettingsBuildInfo, SettingsCat, SettingsClient, SettingsCodingAgent,
+    SettingsCodingAgentState, SettingsCodingAgentStatus, SettingsCursorSettings, SettingsError,
     SettingsErrorCode, SettingsGamepadAutoSwitch, SettingsGamepadAxisSettings, SettingsLanguage,
     SettingsLogLevel, SettingsLogging, SettingsModelAvailability, SettingsModelBehavior,
     SettingsModelBehaviorBinding, SettingsModelBehaviorName, SettingsModelDiagnostic,
@@ -71,6 +72,7 @@ use model_drag_overlay::ModelDragOverlayState;
 mod drag;
 mod dropdown;
 use dropdown::dropdown_menu_width;
+mod coding_agents_page;
 mod edit;
 mod hold_modifier;
 use hold_modifier::hold_modifier_row;
@@ -204,6 +206,7 @@ pub(crate) type LanguageSelectState = SelectState<SearchableVec<&'static str>>;
 pub(crate) type ThemeSelectState = SelectState<SearchableVec<&'static str>>;
 
 pub(crate) type LoggingLevelSelectState = SelectState<SearchableVec<&'static str>>;
+pub(crate) type CatSleepSelectState = SelectState<SearchableVec<SharedString>>;
 
 pub(crate) type RandomBehaviorModeSelectState = SelectState<SearchableVec<&'static str>>;
 
@@ -344,6 +347,12 @@ pub struct SettingsView {
     pub(crate) language_select: Entity<LanguageSelectState>,
     pub(crate) theme_select: Entity<ThemeSelectState>,
     pub(crate) logging_level_select: Entity<LoggingLevelSelectState>,
+    pub(crate) cat_sleep_select: Entity<CatSleepSelectState>,
+    /// What the agents' own configuration said last, or `None` before the first
+    /// answer.
+    pub(crate) coding_agents: Option<Vec<SettingsCodingAgentStatus>>,
+    /// A read or a change of that configuration is under way.
+    pub(crate) coding_agents_busy: bool,
     /// Which behaviors the idle scheduler is allowed to pick. The option list is
     /// the fixed mode catalogue, so it is rebuilt on every snapshot only to
     /// follow a language change, exactly like the theme and level dropdowns.

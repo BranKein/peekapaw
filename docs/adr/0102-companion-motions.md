@@ -18,8 +18,8 @@ One motion state in `bongocat-layered-cat` picks one pose. The highest wins:
 | Petted | the pointer strokes the head back and forth | 1.2 seconds after the last stroke |
 | Batting | the pointer moves briskly within reach | after 1.5 seconds; then a rest of 2 to 6 seconds |
 | Hand on the mouse | the pointer moves briskly far from the cat | 1.5 seconds after it stops, or when it comes near |
-| Asleep, sitting or as a loaf | 60 seconds without input or an event, then a yawn | on any input or event |
-| Yawning | those 60 seconds have passed | after 2.2 seconds, by falling asleep |
+| Asleep, sitting or as a loaf | 60 seconds (a setting) without input or an event, then a yawn | on any input or event |
+| Yawning | that time has passed | after 2.2 seconds, by falling asleep |
 | Grooming | a quiet spell, every 3 to 7 minutes at most | after 3.2 seconds |
 | Idle | | |
 
@@ -70,9 +70,13 @@ click, because the click belongs to what is beneath it.
 The runtime keeps these signals as a latest value beside the command queue, so they
 can never delay a key release.
 
+**Settings.** `cat.batting` turns off reaching for the pointer; the gaze stays.
+`cat.sleep_after_minutes` is 1 by default, and `null` means never. The settings show
+these two only while a cat is active, and hide the motion, expression, sound,
+key-image and behavior shortcut settings then, because a cat has none of those.
+
 ## Consequences
 
 - Clicks and petting need the same Input Monitoring permission as typing.
-- The overlay already presents every tick at the configured frame rate, so a habit
-  costs no extra frames.
+- A habit costs frames only while something visibly moves (ADR-0101).
 - While the flag is on, macOS hides keys from the cat, so it cannot type then.

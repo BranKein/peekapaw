@@ -15,6 +15,11 @@ pub(crate) const DEFAULT_PRESET_MODEL_ID: &str = CAT_MODEL_IDS[0];
 /// The layered cats, in the order the Model library page shows them.
 const CAT_MODEL_IDS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
 
+/// Whether a built-in model is one of the layered cats.
+pub(crate) fn is_cat_model(id: &str) -> bool {
+    CAT_MODEL_IDS.contains(&id)
+}
+
 /// The translated name of a cat, which its id is not.
 pub(crate) fn preset_model_name(id: &str, locale: &str) -> Option<&'static str> {
     let key = match id {
@@ -46,7 +51,7 @@ pub(crate) const fn model_input_mode_from_store(mode: ModelStoreInputMode) -> Mo
 
 pub(crate) fn preset_model_input_mode(id: &str) -> Option<ModelInputMode> {
     match id {
-        _ if CAT_MODEL_IDS.contains(&id) => Some(ModelInputMode::Standard),
+        _ if is_cat_model(id) => Some(ModelInputMode::Standard),
         "standard" => Some(ModelInputMode::Standard),
         "keyboard" => Some(ModelInputMode::Keyboard),
         "gamepad" => Some(ModelInputMode::Gamepad),

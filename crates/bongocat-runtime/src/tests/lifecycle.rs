@@ -345,6 +345,7 @@ fn model_settings_command_is_revisioned_and_published() {
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
         ignore_pointer: true,
+        cat: Default::default(),
     };
     let sequence = client
         .send(RuntimeCommand::SetModelSettings(settings))

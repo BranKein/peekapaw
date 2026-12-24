@@ -111,6 +111,16 @@ impl SettingsView {
                 cx,
             )
         });
+        self.cat_sleep_select.update(cx, |select, cx| {
+            let minutes = snapshot.cat.sleep_after_minutes;
+            let language = snapshot.resolved_language;
+            select.set_items(
+                SearchableVec::new(cat_sleep_options(minutes, language)),
+                window,
+                cx,
+            );
+            select.set_selected_value(&cat_sleep_display_name(minutes, language), window, cx)
+        });
         self.random_behavior_mode_select.update(cx, |select, cx| {
             select.set_items(
                 SearchableVec::new(random_behavior_mode_options(snapshot.resolved_language)),
@@ -217,6 +227,17 @@ impl SettingsView {
                 cx,
             )
         });
+        let cat_sleep_select = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(cat_sleep_options(
+                    SettingsCat::default().sleep_after_minutes,
+                    seed.language,
+                )),
+                Some(IndexPath::new(0)),
+                window,
+                cx,
+            )
+        });
         // The mode dropdown opens on the first catalogue entry, which is the
         // product default: a fresh configuration has never had its mode chosen,
         // so the first frame already shows the state the configuration is in.
@@ -299,6 +320,25 @@ impl SettingsView {
                     && let Some(level) = logging_level_from_display_name(name, display_language)
                 {
                     view.set_logging_level(level, cx);
+                }
+            },
+        )
+        .detach();
+        cx.subscribe(
+            &cat_sleep_select,
+            |view, _, event: &SelectEvent<SearchableVec<SharedString>>, cx| {
+                if view.syncing_component_inputs {
+                    return;
+                }
+                let language = view.display_language();
+                if let SelectEvent::Confirm(Some(name)) = event
+                    && let Some(mut settings) = view.snapshot.as_ref().map(|snapshot| snapshot.cat)
+                    && let Some(minutes) = cat_sleep_choices(settings.sleep_after_minutes)
+                        .into_iter()
+                        .find(|minutes| cat_sleep_display_name(*minutes, language) == *name)
+                {
+                    settings.sleep_after_minutes = minutes;
+                    view.set_cat(settings, cx);
                 }
             },
         )
@@ -405,6 +445,9 @@ impl SettingsView {
             language_select,
             theme_select,
             logging_level_select,
+            cat_sleep_select,
+            coding_agents: None,
+            coding_agents_busy: false,
             random_behavior_mode_select,
             gamepad_connected_model_select,
             gamepad_disconnected_model_select,

@@ -85,50 +85,118 @@ pub(crate) fn run(args: &[String], context: &CommandContext<'_>) -> Result<Strin
     let agent = Agent::parse(name).ok_or(USAGE)?;
     let directory = match directory {
         Some(directory) => PathBuf::from(directory),
-        None => config_directory(agent, context).ok_or("the home directory is unknown")?,
+        None => home_directory(agent, context)?,
     };
-    let config = Config::read(agent, &directory)?;
+    let file = config_file(agent, &directory).display().to_string();
     match action {
-        "install" => {
-            let mut root = config.root.clone();
-            let handler = handler(agent, context.executable)?;
-            install(&mut root, agent, &handler).map_err(|error| config.refuse(error))?;
-            let changed = config.write(&root)?;
-            Ok(match (changed, agent) {
-                (false, _) => format!("already installed in {}", config.path.display()),
-                (true, Agent::Claude) => format!("installed in {}", config.path.display()),
-                (true, Agent::Codex) => format!(
-                    "installed in {}\nCodex skips new hooks until you trust them: start codex, open /hooks and trust the three agent-event hooks",
-                    config.path.display()
-                ),
-            })
+        "install" => Ok(match (change(agent, &directory, true, context)?, agent) {
+            (false, _) => format!("already installed in {file}"),
+            (true, Agent::Claude) => format!("installed in {file}"),
+            (true, Agent::Codex) => format!(
+                "installed in {file}\nCodex skips new hooks until you trust them: start codex, open /hooks and trust the three agent-event hooks"
+            ),
+        }),
+        "uninstall" => Ok(if change(agent, &directory, false, context)? {
+            format!("removed from {file}")
+        } else {
+            format!("not installed in {file}")
+        }),
+        "status" => Ok(match status(agent, &directory, context)? {
+            HookStatus::Installed => "installed",
+            HookStatus::NotInstalled => "not installed",
+            HookStatus::Outdated => "outdated: run install again",
+            HookStatus::AgentMissing => return Err(missing(agent, &directory)),
         }
-        "uninstall" => {
-            let mut root = config.root.clone();
-            uninstall(&mut root, agent);
-            Ok(if config.write(&root)? {
-                format!("removed from {}", config.path.display())
-            } else {
-                format!("not installed in {}", config.path.display())
-            })
-        }
-        "status" => {
-            let mut wanted = config.root.clone();
-            let handler = handler(agent, context.executable)?;
-            install(&mut wanted, agent, &handler).map_err(|error| config.refuse(error))?;
-            let mut without = config.root.clone();
-            uninstall(&mut without, agent);
-            Ok(if wanted == config.root {
-                "installed"
-            } else if without == config.root {
-                "not installed"
-            } else {
-                "outdated: run install again"
-            }
-            .to_owned())
-        }
+        .to_owned()),
         _ => Err(USAGE.to_owned()),
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HookStatus {
+    Installed,
+    NotInstalled,
+    /// Some hooks are missing or start a copy of the app at another place.
+    Outdated,
+    /// The agent has no configuration directory, so it never ran here.
+    AgentMissing,
+}
+
+/// The one file [`set_hooks`] changes for `agent`.
+pub fn hooks_file(agent: Agent, context: &CommandContext<'_>) -> Option<PathBuf> {
+    Some(config_file(agent, &config_directory(agent, context)?))
+}
+
+pub fn hooks_status(agent: Agent, context: &CommandContext<'_>) -> Result<HookStatus, String> {
+    status(agent, &home_directory(agent, context)?, context)
+}
+
+/// Install or remove the hooks and return whether the file had to change.
+pub fn set_hooks(
+    agent: Agent,
+    installed: bool,
+    context: &CommandContext<'_>,
+) -> Result<bool, String> {
+    change(agent, &home_directory(agent, context)?, installed, context)
+}
+
+fn change(
+    agent: Agent,
+    directory: &Path,
+    installed: bool,
+    context: &CommandContext<'_>,
+) -> Result<bool, String> {
+    let config = Config::read(agent, directory)?;
+    let mut root = config.root.clone();
+    if installed {
+        let handler = handler(agent, context.executable)?;
+        install(&mut root, agent, &handler).map_err(|error| config.refuse(error))?;
+    } else {
+        uninstall(&mut root, agent);
+    }
+    config.write(&root)
+}
+
+fn status(
+    agent: Agent,
+    directory: &Path,
+    context: &CommandContext<'_>,
+) -> Result<HookStatus, String> {
+    if !directory.is_dir() {
+        return Ok(HookStatus::AgentMissing);
+    }
+    let config = Config::read(agent, directory)?;
+    let mut wanted = config.root.clone();
+    let handler = handler(agent, context.executable)?;
+    install(&mut wanted, agent, &handler).map_err(|error| config.refuse(error))?;
+    let mut without = config.root.clone();
+    uninstall(&mut without, agent);
+    Ok(if wanted == config.root {
+        HookStatus::Installed
+    } else if without == config.root {
+        HookStatus::NotInstalled
+    } else {
+        HookStatus::Outdated
+    })
+}
+
+fn home_directory(agent: Agent, context: &CommandContext<'_>) -> Result<PathBuf, String> {
+    config_directory(agent, context).ok_or_else(|| "the home directory is unknown".to_owned())
+}
+
+fn missing(agent: Agent, directory: &Path) -> String {
+    format!(
+        "{} does not exist; start {} once first",
+        directory.display(),
+        agent.name()
+    )
+}
+
+fn config_file(agent: Agent, directory: &Path) -> PathBuf {
+    directory.join(match agent {
+        Agent::Claude => "settings.json",
+        Agent::Codex => "hooks.json",
+    })
 }
 
 fn config_directory(agent: Agent, context: &CommandContext<'_>) -> Option<PathBuf> {
@@ -153,17 +221,10 @@ struct Config {
 impl Config {
     fn read(agent: Agent, directory: &Path) -> Result<Self, String> {
         if !directory.is_dir() {
-            return Err(format!(
-                "{} does not exist; start {} once first",
-                directory.display(),
-                agent.name()
-            ));
+            return Err(missing(agent, directory));
         }
         let mut config = Self {
-            path: directory.join(match agent {
-                Agent::Claude => "settings.json",
-                Agent::Codex => "hooks.json",
-            }),
+            path: config_file(agent, directory),
             target: None,
             root: Map::new(),
         };
@@ -432,6 +493,36 @@ mod tests {
             command("uninstall", agent, &directory).expect("uninstall");
             assert_eq!(fs::read_to_string(&path).expect("read"), FOREIGN);
         }
+    }
+
+    #[test]
+    fn the_settings_page_reads_and_changes_the_same_hooks() {
+        let directory = tempdir().expect("temporary directory");
+        let home = directory.path().join(".codex");
+        let context = CommandContext {
+            spool: Path::new("/none"),
+            executable: Path::new("/Apps/cat"),
+            env: &|name| (name == "CODEX_HOME").then(|| home.clone().into()),
+        };
+        let status = || hooks_status(Agent::Codex, &context);
+        assert_eq!(
+            hooks_file(Agent::Codex, &context),
+            Some(home.join("hooks.json"))
+        );
+        assert_eq!(status(), Ok(HookStatus::AgentMissing));
+        assert!(set_hooks(Agent::Codex, true, &context).is_err());
+        assert!(!home.exists());
+        fs::create_dir(&home).expect("agent directory");
+        assert_eq!(status(), Ok(HookStatus::NotInstalled));
+        assert_eq!(set_hooks(Agent::Codex, true, &context), Ok(true));
+        assert_eq!(status(), Ok(HookStatus::Installed));
+        let moved = CommandContext {
+            executable: Path::new("/Other/cat"),
+            ..context
+        };
+        assert_eq!(hooks_status(Agent::Codex, &moved), Ok(HookStatus::Outdated));
+        assert_eq!(set_hooks(Agent::Codex, false, &moved), Ok(true));
+        assert_eq!(status(), Ok(HookStatus::NotInstalled));
     }
 
     #[test]

@@ -196,6 +196,24 @@ pub enum SettingsCommand {
     /// could not queue is retried by the next frame, and a late notice still
     /// switches on the state that holds when it is handled.
     GamepadConnectionChanged,
+    SetCat {
+        expected_config_revision: u64,
+        settings: SettingsCat,
+        reply: SettingsReply<Result<SettingsSnapshot, SettingsError>>,
+    },
+    ReadCodingAgents {
+        reply: SettingsReply<Result<Vec<SettingsCodingAgentStatus>, SettingsError>>,
+    },
+    /// Add the app's hooks to one agent's own configuration, or remove them.
+    SetCodingAgentConnected {
+        agent: SettingsCodingAgent,
+        connected: bool,
+        reply: SettingsReply<Result<Vec<SettingsCodingAgentStatus>, SettingsError>>,
+    },
+    /// Show the reaction to an agent that finished.
+    TestCodingAgentReaction {
+        reply: SettingsReply<Result<(), SettingsError>>,
+    },
     SetLoggingSettings {
         expected_config_revision: u64,
         settings: SettingsLogging,

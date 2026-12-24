@@ -72,6 +72,23 @@ pub struct PawInput {
     pub held: bool,
 }
 
+/// What the user decides about the cat's habits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CatSettings {
+    pub batting: bool,
+    /// How long nothing happens before the cat sleeps, or `None` for never.
+    pub sleep_after: Option<Duration>,
+}
+
+impl Default for CatSettings {
+    fn default() -> Self {
+        Self {
+            batting: true,
+            sleep_after: Some(Duration::from_secs(60)),
+        }
+    }
+}
+
 /// One frame's input, already filtered by the user's model settings.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CatInput {
@@ -86,6 +103,7 @@ pub struct CatInput {
     /// `None` when it is told to ignore the pointer.
     pub gaze: Option<[f32; 2]>,
     pub mirror: bool,
+    pub settings: CatSettings,
     pub signals: CompanionSignals,
 }
 

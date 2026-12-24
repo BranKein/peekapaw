@@ -49,6 +49,8 @@ pub(crate) fn snapshot(
         remember_last_expression: false,
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
+        cat: SettingsCat::default(),
+        active_model_is_cat: false,
         logging: SettingsLogging::default(),
         shortcuts: SettingsShortcuts::default(),
         model_behavior_names: Vec::new(),

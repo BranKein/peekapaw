@@ -39,6 +39,7 @@ pub enum SettingsErrorCode {
     ModelDeleteFailed,
     DiagnosticsExportFailed,
     SoftwareInfoCopyFailed,
+    CodingAgentUpdateFailed,
     ExternalLinkOpenFailed,
     LogLocationOpenFailed,
     StartupItemUpdateFailed,
@@ -51,7 +52,7 @@ pub enum SettingsErrorCode {
 }
 
 impl SettingsErrorCode {
-    pub const ALL: [Self; 42] = [
+    pub const ALL: [Self; 43] = [
         Self::ServiceUnavailable,
         Self::SnapshotOutdated,
         Self::RuntimeUnavailable,
@@ -85,6 +86,7 @@ impl SettingsErrorCode {
         Self::ModelDeleteFailed,
         Self::DiagnosticsExportFailed,
         Self::SoftwareInfoCopyFailed,
+        Self::CodingAgentUpdateFailed,
         Self::ExternalLinkOpenFailed,
         Self::LogLocationOpenFailed,
         Self::StartupItemUpdateFailed,
@@ -131,6 +133,7 @@ impl SettingsErrorCode {
             Self::ModelDeleteFailed => "model_delete_failed",
             Self::DiagnosticsExportFailed => "diagnostics_export_failed",
             Self::SoftwareInfoCopyFailed => "software_info_copy_failed",
+            Self::CodingAgentUpdateFailed => "coding_agent_update_failed",
             Self::ExternalLinkOpenFailed => "external_link_open_failed",
             Self::LogLocationOpenFailed => "log_location_open_failed",
             Self::StartupItemUpdateFailed => "startup_item_update_failed",
@@ -220,6 +223,9 @@ impl SettingsError {
             SettingsErrorCode::ModelDeleteFailed => "The imported model could not be deleted",
             SettingsErrorCode::DiagnosticsExportFailed => "Diagnostics could not be exported",
             SettingsErrorCode::SoftwareInfoCopyFailed => "Software information could not be copied",
+            SettingsErrorCode::CodingAgentUpdateFailed => {
+                "The coding agent settings could not be changed. Check the settings file and try again."
+            }
             SettingsErrorCode::ExternalLinkOpenFailed => "The link could not be opened",
             SettingsErrorCode::LogLocationOpenFailed => {
                 "The application log folder could not be opened"

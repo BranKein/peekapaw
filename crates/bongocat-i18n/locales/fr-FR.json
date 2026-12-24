@@ -31,6 +31,9 @@
     "plugins": {
       "title": "Centre de plugins",
       "empty": "Aucun plugin disponible."
+    },
+    "coding_agents": {
+      "title": "Agents de code"
     }
   },
   "system_menu": {
@@ -335,7 +338,8 @@
       "dock_icon_update_failed": "Impossible de mettre à jour l’icône du Dock.",
       "window_hide_failed": "La fenêtre des paramètres n’a pas pu être masquée",
       "window_layout_save_failed": "La disposition des fenêtres n’a pas pu être enregistrée",
-      "application_shutdown_failed": "peekapaw n’a pas pu se fermer complètement"
+      "application_shutdown_failed": "peekapaw n’a pas pu se fermer complètement",
+      "coding_agent_update_failed": "Les réglages de l’agent de code n’ont pas pu être modifiés. Vérifiez le fichier de réglages, puis réessayez."
     }
   },
   "settings": {
@@ -453,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "Intervalle des mouvements ou expressions aléatoires (secondes)"
+        },
+        "batting": {
+          "label": "Donner des coups de patte au pointeur proche"
+        },
+        "sleep_after": {
+          "label": "S’endormir sans saisie après",
+          "options": {
+            "minutes": "%{minutes} min",
+            "never": "Jamais"
+          }
         }
       }
     },
@@ -565,6 +579,10 @@
         "unsupported_platform": "Le lancement au démarrage n’est pas disponible sur ce système",
         "unsupported_os": "Le lancement au démarrage n’est pas disponible sur ce système d’exploitation",
         "unsupported_build": "Le lancement au démarrage n’est pas disponible dans les versions de développement"
+      },
+      "icon_forehead_spot": {
+        "label": "Afficher la marque du front sur l’icône",
+        "description": "Ne change que l’icône du Dock de l’app en cours d’exécution. Le fichier de l’app garde le chat gris avec la marque."
       }
     }
   },
@@ -604,6 +622,27 @@
       "runtime_failed": "Le plugin s’est arrêté de manière inattendue : %{name}",
       "reported": "Erreur du plugin : %{name} — %{reason}",
       "preview_failed": "Échec de l’aperçu du plugin : %{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "Le chat réagit quand un agent a terminé ou a besoin de vous. T3 Code fonctionne aussi par ces deux agents.",
+    "status": {
+      "connected": "Connecté. Fichier de réglages : %{file}",
+      "not_connected": "Non connecté. La connexion modifie %{file}.",
+      "outdated": "À vérifier : connecté à une copie de l’app située ailleurs. La reconnexion modifie %{file}.",
+      "not_found": "Introuvable. Lancez %{name} une fois, puis revenez ici.",
+      "unreadable": "À vérifier : %{file} n’a pas pu être lu."
+    },
+    "codex_trust": "Codex ignore les nouveaux hooks tant que vous ne les approuvez pas : ouvrez /hooks dans Codex et approuvez les trois hooks de peekapaw.",
+    "actions": {
+      "connect": "Connecter",
+      "disconnect": "Déconnecter",
+      "reconnect": "Reconnecter",
+      "test": "Tester"
+    },
+    "test": {
+      "label": "Notification de test",
+      "description": "Montre la réaction du chat quand un agent a terminé."
     }
   }
 }

@@ -31,6 +31,9 @@
     "plugins": {
       "title": "Plugin Center",
       "empty": "No plugins available."
+    },
+    "coding_agents": {
+      "title": "Coding agents"
     }
   },
   "system_menu": {
@@ -335,7 +338,8 @@
       "dock_icon_update_failed": "Could not update the Dock icon.",
       "window_hide_failed": "Settings window could not be hidden",
       "window_layout_save_failed": "The window layout could not be saved",
-      "application_shutdown_failed": "peekapaw could not close completely"
+      "application_shutdown_failed": "peekapaw could not close completely",
+      "coding_agent_update_failed": "The coding agent settings could not be changed. Check the settings file and try again."
     }
   },
   "settings": {
@@ -453,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "Random motion or expression interval (seconds)"
+        },
+        "batting": {
+          "label": "Bat at a nearby pointer"
+        },
+        "sleep_after": {
+          "label": "Fall asleep after no input for",
+          "options": {
+            "minutes": "%{minutes} min",
+            "never": "Never"
+          }
         }
       }
     },
@@ -565,6 +579,10 @@
         "unsupported_platform": "Running at startup is unavailable on this system",
         "unsupported_os": "Running at startup is unavailable on this operating system",
         "unsupported_build": "Running at startup is unavailable in development builds"
+      },
+      "icon_forehead_spot": {
+        "label": "Show the pressed forehead mark on the icon",
+        "description": "Changes only the Dock icon of the running app. The app file keeps the gray cat with the mark."
       }
     }
   },
@@ -604,6 +622,27 @@
       "runtime_failed": "Plugin stopped unexpectedly: %{name}",
       "reported": "Plugin error: %{name} — %{reason}",
       "preview_failed": "Plugin preview failed: %{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "The cat reacts when an agent finishes or needs you. T3 Code works through these two as well.",
+    "status": {
+      "connected": "Connected. Settings file: %{file}",
+      "not_connected": "Not connected. Connecting changes %{file}.",
+      "outdated": "Needs attention: connected to a copy of the app at another location. Reconnecting changes %{file}.",
+      "not_found": "Not found. Start %{name} once, then come back here.",
+      "unreadable": "Needs attention: %{file} could not be read."
+    },
+    "codex_trust": "Codex skips new hooks until you trust them: open /hooks in Codex and trust the three peekapaw hooks.",
+    "actions": {
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "reconnect": "Reconnect",
+      "test": "Test"
+    },
+    "test": {
+      "label": "Test notification",
+      "description": "Shows how the cat reacts when an agent finishes."
     }
   }
 }

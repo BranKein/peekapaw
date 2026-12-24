@@ -7,6 +7,7 @@
 //! `client` and `endpoint`.
 
 mod build;
+mod cat;
 mod client;
 mod command;
 mod endpoint;
@@ -39,6 +40,9 @@ pub use bongocat_input::{ModifierKey, PressedModifiers};
 // is the contract both sides speak — so the re-exports are the whole of it and
 // no glob is needed to carry a second, narrower copy.
 pub use build::{DIAGNOSTICS_EXPORT_FORMAT_VERSION, SettingsBuildEnvironment, SettingsBuildInfo};
+pub use cat::{
+    SettingsCat, SettingsCodingAgent, SettingsCodingAgentState, SettingsCodingAgentStatus,
+};
 pub use client::SettingsClient;
 pub use command::{SettingsApplicationShortcut, SettingsCommand, SettingsReply};
 pub use endpoint::{SettingsServiceClosed, SettingsServiceEndpoint};

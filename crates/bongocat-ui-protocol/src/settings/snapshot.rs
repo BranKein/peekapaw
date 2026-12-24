@@ -70,6 +70,10 @@ pub struct SettingsSnapshot {
     /// remembered ones are not.
     pub toggle_repeated_expression: bool,
     pub allow_motion_overlap: bool,
+    pub cat: SettingsCat,
+    /// Whether the active model is one of peekapaw's own cats, which have no
+    /// motions, expressions or key images to configure.
+    pub active_model_is_cat: bool,
     pub logging: SettingsLogging,
     pub shortcuts: SettingsShortcuts,
     /// What each of the active model's motions and expressions is called.

@@ -12,6 +12,7 @@
 mod hooks;
 mod spool;
 
+pub use hooks::{HookStatus, hooks_file, hooks_status, set_hooks};
 pub use spool::AgentEventInbox;
 
 use serde::{Deserialize, Serialize};
@@ -65,8 +66,9 @@ pub struct CommandContext<'a> {
     pub env: &'a dyn Fn(&str) -> Option<OsString>,
 }
 
+/// An agent whose hooks can start this app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Agent {
+pub enum Agent {
     Claude,
     Codex,
 }

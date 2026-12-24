@@ -31,6 +31,9 @@
     "plugins": {
       "title": "Trung tâm tiện ích",
       "empty": "Không có plugin khả dụng."
+    },
+    "coding_agents": {
+      "title": "Tác nhân lập trình"
     }
   },
   "system_menu": {
@@ -335,7 +338,8 @@
       "dock_icon_update_failed": "Không thể cập nhật biểu tượng Dock.",
       "window_hide_failed": "Không thể ẩn cửa sổ cài đặt",
       "window_layout_save_failed": "Không thể lưu bố cục cửa sổ",
-      "application_shutdown_failed": "peekapaw không thể đóng hoàn toàn"
+      "application_shutdown_failed": "peekapaw không thể đóng hoàn toàn",
+      "coding_agent_update_failed": "Không thể thay đổi cài đặt của tác nhân lập trình. Hãy kiểm tra tệp cài đặt rồi thử lại."
     }
   },
   "settings": {
@@ -453,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "Khoảng thời gian ngẫu nhiên giữa các chuyển động hoặc biểu cảm (giây)"
+        },
+        "batting": {
+          "label": "Khều con trỏ ở gần"
+        },
+        "sleep_after": {
+          "label": "Ngủ khi không có thao tác sau",
+          "options": {
+            "minutes": "%{minutes} phút",
+            "never": "Không bao giờ"
+          }
         }
       }
     },
@@ -565,6 +579,10 @@
         "unsupported_platform": "Tính năng tự động khởi động không khả dụng trên hệ thống này",
         "unsupported_os": "Tính năng tự động khởi động không khả dụng trên hệ điều hành này",
         "unsupported_build": "Tính năng tự động khởi động không khả dụng trong bản dựng phát triển"
+      },
+      "icon_forehead_spot": {
+        "label": "Hiện vết ấn trên trán ở biểu tượng",
+        "description": "Chỉ đổi biểu tượng Dock của ứng dụng đang chạy. Tệp ứng dụng vẫn giữ mèo xám có vết ấn."
       }
     }
   },
@@ -604,6 +622,27 @@
       "runtime_failed": "Plugin đã dừng bất ngờ: %{name}",
       "reported": "Lỗi plugin: %{name} — %{reason}",
       "preview_failed": "Xem trước plugin thất bại: %{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "Mèo phản ứng khi tác nhân làm xong hoặc cần bạn. T3 Code cũng hoạt động qua hai tác nhân này.",
+    "status": {
+      "connected": "Đã kết nối. Tệp cài đặt: %{file}",
+      "not_connected": "Chưa kết nối. Kết nối sẽ thay đổi %{file}.",
+      "outdated": "Cần chú ý: đang kết nối với bản ứng dụng ở vị trí khác. Kết nối lại sẽ thay đổi %{file}.",
+      "not_found": "Không tìm thấy. Hãy chạy %{name} một lần rồi quay lại đây.",
+      "unreadable": "Cần chú ý: không thể đọc %{file}."
+    },
+    "codex_trust": "Codex bỏ qua hook mới cho đến khi bạn tin cậy chúng: mở /hooks trong Codex và tin cậy ba hook của peekapaw.",
+    "actions": {
+      "connect": "Kết nối",
+      "disconnect": "Ngắt kết nối",
+      "reconnect": "Kết nối lại",
+      "test": "Thử"
+    },
+    "test": {
+      "label": "Thông báo thử",
+      "description": "Cho thấy mèo phản ứng thế nào khi tác nhân làm xong."
     }
   }
 }

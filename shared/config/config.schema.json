@@ -38,6 +38,31 @@
       ],
       "type": "object"
     },
+    "CatConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "batting": {
+          "type": "boolean"
+        },
+        "icon_forehead_spot": {
+          "type": "boolean"
+        },
+        "sleep_after_minutes": {
+          "format": "uint16",
+          "maximum": 1440,
+          "minimum": 1,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "batting",
+        "icon_forehead_spot"
+      ],
+      "type": "object"
+    },
     "GamepadAutoSwitchConfig": {
       "additionalProperties": false,
       "properties": {
@@ -641,6 +666,14 @@
   "properties": {
     "appearance": {
       "$ref": "#/$defs/AppearanceConfig"
+    },
+    "cat": {
+      "$ref": "#/$defs/CatConfig",
+      "default": {
+        "batting": true,
+        "icon_forehead_spot": true,
+        "sleep_after_minutes": 1
+      }
     },
     "input": {
       "$ref": "#/$defs/InputConfig"

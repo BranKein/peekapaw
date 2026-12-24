@@ -730,7 +730,7 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
   health 进入 degraded 并以匿名状态进入 revisioned snapshot，不在后台循环请求权限或重启服务。
 - 设置窗口只展示用户可操作的设置，导航分两级（ADR-0066）。一级页面按用户任务固定为
   Appearance & language、Model library、Model behavior、Model window、Input & interaction、
-  Shortcuts、App & system 七个业务分类，About 作为设置菜单中的最后一个普通页面。Appearance & language
+  Shortcuts、Plugins、Coding agents、App & system 九个业务分类，About 作为设置菜单中的最后一个普通页面。Appearance & language
   直接展示主题与语言，不再重复同名分组；Model library 单独展示模型卡片，Model behavior 单独展示模型镜像、动作音效，以及随机播放内容的模式下拉（关闭 / 仅表情 / 仅动作 / 表情和动作，ADR-0072）和它控制的间隔，模型行为快捷键仍留在 Shortcuts；Input & interaction 按 Mouse、Keyboard、
   Gamepad 分组；Gamepad 分组末尾是「连接或断开手柄时自动切换模型」门禁开关及其
   连接/断开两个模型下拉（ADR-0071）；App & system 按 Startup & desktop、Updates、Logging 分组。Updates、Logging 与 Model window 的设置项只保留标题和控件，
@@ -1240,14 +1240,17 @@ Linux 阶段再决定增加 Vulkan/OpenGL backend，或基于数据迁移到 wgp
 `*.layers.json` 代替 moc 作为唯一区分（ADR-0101）。
 
 动作由单一优先级决定：遮眼 > 拎起 > agent 需要处理 > agent 完成 > 点击 > 抚摸 > 拨弄指针 > 扶鼠标 >
-睡觉 > 打哈欠 > 舔毛 > 空闲，打字叠加在其上，左右爪逐次轮流、与按键位置无关；60 秒无输入后入睡，任何输入唤醒并甩头一次
+睡觉 > 打哈欠 > 舔毛 > 空闲，打字叠加在其上，左右爪逐次轮流、与按键位置无关；默认 60 秒无输入后入睡，任何输入唤醒并甩头一次
 （ADR-0102）。overlay session 每帧把窗口内指针位置和系统安全输入标志作为 latest value 交给
 runtime，不占用命令队列，也不消费任何窗口事件；click-through 时只跟随视线，不响应点击和抚摸。安全输入只读取
 系统的一个全局布尔值，不读取、记录或推断按键内容，遮眼最长 30 秒。
 
 编码 agent 的 hook 启动 `agent-event <claude|codex>`，它只向当前环境的 `agent-events/` 写入来源、
 种类和时间；该目录由运行中的应用创建并在退出时删除，不存在即不写入。无 socket、无端口
-（ADR-0103）。
+（ADR-0103）。设置页“编程助手”读取和修改两个 agent 的 hook 配置，文件工作只在 settings worker 上进行，且只由用户点击触发。
+
+设置项 `cat.batting` 与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
+设置页只显示对它有效的项；Live2D 模型激活时不显示这两项。`cat.icon_forehead_spot` 只影响图标。
 
 ## 12. 配置、模型与安全
 

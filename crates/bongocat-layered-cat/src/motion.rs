@@ -49,7 +49,8 @@ const MAXIMUM_WAITING_EVENTS: usize = 4;
 const PET_STROKE: f32 = 110.0;
 const PET_LINGER: Duration = Duration::from_millis(1200);
 
-pub(crate) const SLEEP_AFTER: Duration = Duration::from_secs(60);
+/// Stands for "never" and leaves room to add to it.
+const NEVER: Duration = Duration::from_secs(u32::MAX as u64);
 /// Comes first, so that falling asleep is announced.
 pub(crate) const YAWN_DURATION: Duration = Duration::from_millis(2200);
 /// The head shake on waking.
@@ -150,6 +151,7 @@ pub(crate) struct Motion {
     typed_at: Option<Duration>,
 
     quiet_since: Duration,
+    sleep_after: Duration,
     asleep: Option<Pose>,
     woke_at: Option<Duration>,
     bat: Option<Bat>,
@@ -182,6 +184,7 @@ impl Motion {
         } else {
             self.covering_since = None;
         }
+        self.sleep_after = input.settings.sleep_after.unwrap_or(NEVER);
         self.advance_events(now);
         let tapped = self.track_button(input, now);
         self.track_stroke(input, now);
@@ -224,10 +227,10 @@ impl Motion {
 
         let hands_free = !self.typed_within(TYPING_LINGER, now) && self.wake_age(now).is_none();
         let at_rest = hands_free && !input.mouse_left_down && !input.other_input;
-        self.advance_bat(input, at_rest, now);
+        self.advance_bat(input, at_rest && input.settings.batting, now);
         self.advance_mouse(hands_free, now);
         let quiet = now.saturating_sub(self.quiet_since);
-        let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < SLEEP_AFTER;
+        let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < self.sleep_after;
         self.advance_grooming(free, quiet, now);
         if self.bat.is_some() {
             Pose::Batting
@@ -235,9 +238,9 @@ impl Motion {
             Pose::HoldingMouse
         } else if self.groomed_at.is_some() {
             Pose::Grooming
-        } else if (SLEEP_AFTER..SLEEP_AFTER + YAWN_DURATION).contains(&quiet) {
+        } else if (self.sleep_after..self.sleep_after + YAWN_DURATION).contains(&quiet) {
             Pose::Yawning
-        } else if quiet >= SLEEP_AFTER {
+        } else if quiet >= self.sleep_after {
             *self.asleep.get_or_insert(if chance(now) < 0.5 {
                 Pose::SleepingUpright
             } else {
@@ -302,7 +305,7 @@ impl Motion {
 
     /// How long the yawn has lasted. Only meaningful while the cat yawns.
     pub(crate) fn yawn_age(&self, now: Duration) -> Duration {
-        now.saturating_sub(self.quiet_since + SLEEP_AFTER)
+        now.saturating_sub(self.quiet_since + self.sleep_after)
     }
 
     pub(crate) fn kneading(&self, now: Duration) -> bool {
@@ -522,7 +525,7 @@ impl Motion {
             }
         } else if allowed
             && now >= after
-            && (GROOM_QUIET..SLEEP_AFTER - GROOM_DURATION).contains(&quiet)
+            && (GROOM_QUIET..self.sleep_after.saturating_sub(GROOM_DURATION)).contains(&quiet)
         {
             self.groomed_at = Some(now);
         }

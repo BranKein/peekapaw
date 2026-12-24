@@ -177,6 +177,9 @@ impl Render for SettingsView {
             .map(|snapshot| snapshot.model_catalog.entries.as_slice())
             .unwrap_or_default();
         let language = self.display_language();
+        let active_model_is_cat = snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.active_model_is_cat);
         // The two model dropdowns are view state, not render state, so the page
         // reads the very entities the view syncs and subscribes to.
         let gamepad_connected_model_select = self.gamepad_connected_model_select.clone();
@@ -769,12 +772,44 @@ impl Render for SettingsView {
         // that page owns discrete command mappings and their two gates.
         let model_behavior_keywords =
             SettingsNavigationPage::ModelBehavior.search_keywords(language, std::iter::empty());
-        let model_behavior_group = SettingGroup::new().items(with_search_keywords(
+        let mirror_item = SettingItem::new(
+            bongocat_i18n::text(
+                language.catalog_locale(),
+                "settings.models.behavior.mirror_model.label",
+            ),
+            SettingField::switch(
+                {
+                    let view = view_entity.clone();
+                    move |app| {
+                        view.read(app)
+                            .snapshot
+                            .as_ref()
+                            .is_some_and(|s| s.model_settings.mirror)
+                    }
+                },
+                {
+                    let view = view_entity.clone();
+                    move |value, app| {
+                        view.update(app, |view, cx| {
+                            if let Some(s) = view.snapshot.as_ref() {
+                                let mut settings = s.model_settings;
+                                settings.mirror = value;
+                                view.set_model_settings(settings, cx);
+                            }
+                        });
+                    }
+                },
+            ),
+        );
+        // The cats have no motions, expressions or sounds, and the Live2D models
+        // neither bat nor sleep, so each sees only what it reacts to.
+        let model_behavior_items = if active_model_is_cat {
             vec![
+                mirror_item,
                 SettingItem::new(
                     bongocat_i18n::text(
                         language.catalog_locale(),
-                        "settings.models.behavior.mirror_model.label",
+                        "settings.models.behavior.batting.label",
                     ),
                     SettingField::switch(
                         {
@@ -783,7 +818,7 @@ impl Render for SettingsView {
                                 view.read(app)
                                     .snapshot
                                     .as_ref()
-                                    .is_some_and(|s| s.model_settings.mirror)
+                                    .is_some_and(|s| s.cat.batting)
                             }
                         },
                         {
@@ -791,15 +826,44 @@ impl Render for SettingsView {
                             move |value, app| {
                                 view.update(app, |view, cx| {
                                     if let Some(s) = view.snapshot.as_ref() {
-                                        let mut settings = s.model_settings;
-                                        settings.mirror = value;
-                                        view.set_model_settings(settings, cx);
+                                        let mut settings = s.cat;
+                                        settings.batting = value;
+                                        view.set_cat(settings, cx);
                                     }
                                 });
                             }
                         },
                     ),
                 ),
+                SettingItem::new(
+                    bongocat_i18n::text(
+                        language.catalog_locale(),
+                        "settings.models.behavior.sleep_after.label",
+                    ),
+                    SettingField::element({
+                        let view = view_entity.clone();
+                        move |options: &RenderOptions, window: &mut Window, app: &mut App| {
+                            let view = view.read(app);
+                            let state = view.cat_sleep_select.clone();
+                            let current = view
+                                .snapshot
+                                .as_ref()
+                                .and_then(|s| s.cat.sleep_after_minutes);
+                            Select::new(&state)
+                                .menu_width(dropdown_menu_width(
+                                    window,
+                                    cat_sleep_options(current, language),
+                                ))
+                                .disabled(options.is_disabled())
+                                .into_any_element()
+                        }
+                    }),
+                )
+                .disabled(editing_blocked),
+            ]
+        } else {
+            vec![
+                mirror_item,
                 SettingItem::new(
                     bongocat_i18n::text(
                         language.catalog_locale(),
@@ -954,7 +1018,10 @@ impl Render for SettingsView {
                     ),
                 )
                 .disabled(random_behavior_gate.disables_controls()),
-            ],
+            ]
+        };
+        let model_behavior_group = SettingGroup::new().items(with_search_keywords(
+            model_behavior_items,
             &model_behavior_keywords,
         ));
 
@@ -1181,7 +1248,7 @@ impl Render for SettingsView {
                             },
                         ),
                     ),
-                ], &keyboard_keywords)),
+                ].into_iter().take(if active_model_is_cat { 1 } else { 2 }), &keyboard_keywords)),
             SettingGroup::new()
                 .title(bongocat_i18n::text(
                     language.catalog_locale(),
@@ -1457,6 +1524,43 @@ impl Render for SettingsView {
                             },
                         ),
                     ));
+                    // Windows shows the packaged icon, which no setting changes.
+                    #[cfg(target_os = "macos")]
+                    items.push(
+                        SettingItem::new(
+                            bongocat_i18n::text(
+                                language.catalog_locale(),
+                                "settings.app_system.icon_forehead_spot.label",
+                            ),
+                            SettingField::switch(
+                                {
+                                    let view = view_entity.clone();
+                                    move |app| {
+                                        view.read(app)
+                                            .snapshot
+                                            .as_ref()
+                                            .is_some_and(|s| s.cat.icon_forehead_spot)
+                                    }
+                                },
+                                {
+                                    let view = view_entity.clone();
+                                    move |value, app| {
+                                        view.update(app, |view, cx| {
+                                            if let Some(s) = view.snapshot.as_ref() {
+                                                let mut settings = s.cat;
+                                                settings.icon_forehead_spot = value;
+                                                view.set_cat(settings, cx);
+                                            }
+                                        });
+                                    }
+                                },
+                            ),
+                        )
+                        .description(bongocat_i18n::text(
+                            language.catalog_locale(),
+                            "settings.app_system.icon_forehead_spot.description",
+                        )),
+                    );
                     items
                 }, &app_desktop_keywords))),
             updates_available.then(|| SettingGroup::new()
@@ -1639,20 +1743,27 @@ impl Render for SettingsView {
                 SettingsNavigationPage::Shortcuts,
                 navigation_memory.clone(),
             ))
-            .groups(vec![
-                shortcuts_page::group(
-                    shortcuts_page::ShortcutScope::Window,
-                    language,
-                    view_entity.clone(),
-                    command_shortcuts_gate,
-                ),
-                shortcuts_page::group(
-                    shortcuts_page::ShortcutScope::Model,
-                    language,
-                    view_entity.clone(),
-                    behavior_shortcuts_gate,
-                ),
-            ]);
+            // A cat has no behavior to bind, so the second scope is left out.
+            .groups(
+                [
+                    Some(shortcuts_page::group(
+                        shortcuts_page::ShortcutScope::Window,
+                        language,
+                        view_entity.clone(),
+                        command_shortcuts_gate,
+                    )),
+                    (!active_model_is_cat).then(|| {
+                        shortcuts_page::group(
+                            shortcuts_page::ShortcutScope::Model,
+                            language,
+                            view_entity.clone(),
+                            behavior_shortcuts_gate,
+                        )
+                    }),
+                ]
+                .into_iter()
+                .flatten(),
+            );
 
         // About is the final normal settings destination. Its operational rows
         // use the same SettingGroup contract as the rest of the settings
@@ -1685,6 +1796,34 @@ impl Render for SettingsView {
             ))
             .group(plugins_group);
 
+        let coding_agents_page =
+            SettingPage::new(SettingsNavigationPage::CodingAgents.title(language))
+                .icon(SettingsNavigationPage::CodingAgents.icon())
+                .title_suffix({
+                    let report = page_reporter(
+                        SettingsNavigationPage::CodingAgents,
+                        navigation_memory.clone(),
+                    );
+                    let view = view_entity.clone();
+                    let memory = navigation_memory.clone();
+                    move |window: &mut Window, app: &mut App| {
+                        // Another program can change the files, so every visit
+                        // to the page reads them again.
+                        if memory.page_index() != SettingsNavigationPage::CodingAgents.index()
+                            || view.read(app).coding_agents.is_none()
+                        {
+                            view.update(app, |view, cx| view.read_coding_agents(cx));
+                        }
+                        report(window, app)
+                    }
+                })
+                .group(coding_agents_page::group(
+                    &view_entity,
+                    self.coding_agents.as_deref(),
+                    self.coding_agents_busy,
+                    language,
+                ));
+
         let about_page = SettingPage::new(SettingsNavigationPage::About.title(language))
             .icon(SettingsNavigationPage::About.icon())
             .title_suffix(page_reporter(
@@ -1714,6 +1853,7 @@ impl Render for SettingsView {
                 input_interaction_page,
                 shortcuts_page,
                 plugins_page,
+                coding_agents_page,
                 app_system_page,
                 about_page,
             ]);

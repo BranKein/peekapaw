@@ -587,11 +587,24 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
         stick_dead_zone_percent: 20,
         trigger_dead_zone_percent: 10,
     };
-    let configured_gamepad = client
-        .set_gamepad_axis_settings_blocking(
+    let cat = bongocat_ui_protocol::SettingsCat {
+        batting: false,
+        sleep_after_minutes: None,
+        icon_forehead_spot: false,
+    };
+    let configured_cat = client
+        .set_cat_blocking(
             configured_frame_rate
                 .config_revision
                 .expect("config revision"),
+            cat,
+        )
+        .expect("update cat settings");
+    assert_eq!(configured_cat.cat, cat);
+    assert!(!configured_cat.active_model_is_cat);
+    let configured_gamepad = client
+        .set_gamepad_axis_settings_blocking(
+            configured_cat.config_revision.expect("config revision"),
             gamepad_settings,
         )
         .expect("update gamepad settings");
@@ -641,6 +654,10 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: true,
+            cat: bongocat_runtime::CatSettings {
+                batting: false,
+                sleep_after: None,
+            },
         }
     );
     assert_eq!(

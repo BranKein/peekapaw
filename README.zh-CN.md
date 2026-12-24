@@ -29,17 +29,13 @@ peekapaw 基于 [ayangweb](https://github.com/ayangweb) 的 [BongoCat](https://g
 
 ## 编码 agent 提醒
 
-小猫可以在 Claude Code 或 Codex 完成任务、需要你处理时提醒你。为你使用的每个 agent 运行一次应用自带的命令。macOS 上：
+小猫可以在 Claude Code 或 Codex 完成任务、需要你处理时提醒你。打开“设置 → 编程助手”，为你使用的每个 agent 点击“连接”。
 
-```sh
-"/Applications/peekapaw.app/Contents/MacOS/bongocat-app" agent-hooks install claude
-"/Applications/peekapaw.app/Contents/MacOS/bongocat-app" agent-hooks install codex
-```
-
-- 该命令会在 `~/.claude/settings.json` 或 `~/.codex/hooks.json` 中添加几个 hook，并保留你已有的内容。使用 `uninstall` 移除，使用 `status` 查看状态。
+- 连接会在 `~/.claude/settings.json` 或 `~/.codex/hooks.json` 中添加几个 hook，并保留你已有的内容。点击“断开连接”即可移除。
 - Codex 会忽略未信任的新 hook：启动 `codex`，打开 `/hooks`，信任 `agent-event` 相关 hook。
 - T3 Code 运行的是同样的 agent，无需额外设置。
-- 重启已打开的会话。移动应用后请重新运行 `install`。
+- 重启已打开的会话。移动应用后请重新连接。
+- 也可以在命令行使用应用自带的程序：`bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`。
 
 小猫只会收到 agent 的名称以及它是已完成还是需要你处理，且仅限你的电脑本地。
 

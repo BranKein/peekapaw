@@ -14,6 +14,8 @@ use super::error_mapping::*;
 use super::model_projection::*;
 use super::projection::*;
 use super::snapshot::*;
+use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
+use bongocat_runtime::RuntimeCommand;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run_service(
@@ -467,6 +469,7 @@ pub(super) fn run_service(
                         .model
                         .toggle_repeated_expression,
                     ignore_pointer: settings.ignore_pointer,
+                    cat: model_settings_from_config(application.config()).cat,
                 };
                 let result = check_revision(&application, expected_config_revision)
                     .and_then(|()| {
@@ -540,6 +543,55 @@ pub(super) fn run_service(
                             .with_context(ApplicationLogContext::Reason(error.stable_code())),
                     );
                 }
+            }
+            SettingsCommand::SetCat {
+                expected_config_revision,
+                settings,
+                reply,
+            } => {
+                let result = check_revision(&application, expected_config_revision)
+                    .and_then(|()| application.set_cat(settings).map_err(map_application_error))
+                    .map(|_| snapshot(&application, &mut clock, false, startup_item.state()));
+                if let Err(error) = &result {
+                    application.record_log_once(
+                        ApplicationLogEvent::new(ApplicationLogCode::SettingsCommandFailed)
+                            .with_context(ApplicationLogContext::Operation("cat"))
+                            .with_context(ApplicationLogContext::Reason(error.code().as_str())),
+                    );
+                }
+                let _ = reply.respond(result);
+            }
+            SettingsCommand::ReadCodingAgents { reply } => {
+                let _ = reply.respond(Ok(crate::coding_agents::read()));
+            }
+            SettingsCommand::SetCodingAgentConnected {
+                agent,
+                connected,
+                reply,
+            } => {
+                let result = crate::coding_agents::set_connected(agent, connected)
+                    .map(|()| crate::coding_agents::read())
+                    .map_err(|_| SettingsError::new(SettingsErrorCode::CodingAgentUpdateFailed));
+                // The reason can name a path, so only the code is logged.
+                if let Err(error) = &result {
+                    application.record_log(
+                        ApplicationLogEvent::new(ApplicationLogCode::SettingsCommandFailed)
+                            .with_context(ApplicationLogContext::Operation("coding_agent"))
+                            .with_context(ApplicationLogContext::Reason(error.code().as_str())),
+                    );
+                }
+                let _ = reply.respond(result);
+            }
+            SettingsCommand::TestCodingAgentReaction { reply } => {
+                let result = application
+                    .runtime_client()
+                    .send(RuntimeCommand::NotifyAgent(AgentEvent {
+                        source: AgentSource::Claude,
+                        kind: AgentEventKind::Finished,
+                    }))
+                    .map(|_| ())
+                    .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable));
+                let _ = reply.respond(result);
             }
             SettingsCommand::SetLoggingSettings {
                 expected_config_revision,
