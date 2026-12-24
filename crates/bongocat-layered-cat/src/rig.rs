@@ -1627,6 +1627,10 @@ impl Rig {
         };
         let lower = if shut { 1.0 } else { self.lids };
 
+        // The opening narrows towards the line the eye shuts at, and a lid from
+        // either side follows it, so that a closing eye stays round. What is seen
+        // through it narrows too, or the lids would cut the pupil flat.
+        let narrowed = Transform::about([X, EYE_Y + 5.0], 0.0, [1.0, 1.0 - lower]).then(head);
         scene.add("iris", head, 1.0);
         for part in ["pupil", "glint"] {
             for side in [-1.0, 1.0] {
@@ -1643,16 +1647,10 @@ impl Rig {
                     let [dx, dy, radius] = shape.glint;
                     centred([x + dx, y + dy], [radius / 6.0; 2])
                 };
-                scene.add(part, placed.then(head), 1.0);
+                scene.add(part, placed.then(narrowed), 1.0);
             }
         }
-        // The opening narrows towards the line the eye shuts at, and a lid from
-        // either side follows it, so that a closing eye stays round.
-        scene.add(
-            "lids",
-            Transform::about([X, EYE_Y + 5.0], 0.0, [1.0, 1.0 - lower]).then(head),
-            f32::from(lower > 0.01),
-        );
+        scene.add("lids", narrowed, f32::from(lower > 0.01));
         for (part, edge, height, closed) in [
             // Slightly more than the opening gives way, so that no iris is left between.
             ("lid_upper", EYE_Y - 28.0, 32.0, upper.max(lower * 1.08)),
