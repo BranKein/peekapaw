@@ -6,10 +6,15 @@ those of the 640x620 canvas the cat is shown on, so a part's place on the cat is
 where it is drawn. The motion lives in `crates/bongocat-layered-cat`.
 
     uv run --with resvg-py==0.6.0 --with pillow==13.0.0 tools/peekapaw-art/build.py
+
+A cover is a frame of the real renderer. Capture each into the model's
+`resources/cover.png` with `bongocat-overlay capture-cover <id> <file>`, then run
+this script with `covers` to fit them to the model library's card.
 """
 
 import io
 import json
+import sys
 from pathlib import Path
 
 import resvg_py
@@ -287,6 +292,20 @@ def build(name, cat):
     print(f"{name}: {len(art)} parts, atlas {ATLAS}x{height}")
 
 
+def fit_cover(name):
+    """The card is wide and fills itself, which would cut off the ears."""
+    path = MODELS / name / "resources/cover.png"
+    cat = Image.open(path).convert("RGBA")
+    cat = cat.crop(cat.getbbox())
+    height = cat.height + 40
+    cover = Image.new("RGBA", (round(height * 1.8), height))
+    cover.alpha_composite(cat, ((cover.width - cat.width) // 2, 20))
+    cover.save(path, optimize=True)
+
+
 if __name__ == "__main__":
     for name, cat in CATS.items():
-        build(name, cat)
+        if sys.argv[1:] == ["covers"]:
+            fit_cover(name)
+        else:
+            build(name, cat)
