@@ -31,6 +31,10 @@ pub(crate) struct RuntimeRenderBootstrap {
 }
 
 /// The two ways a model becomes a `RenderSnapshot`.
+#[allow(
+    clippy::large_enum_variant,
+    reason = "at most two models exist at a time, so the size is never multiplied"
+)]
 pub(crate) enum RenderModel {
     Live2d(Live2dModel),
     Layered(LayeredCat),
