@@ -31,10 +31,10 @@ fn description(status: &SettingsCodingAgentStatus, language: SettingsLanguage) -
         ],
     );
     if status.agent == SettingsCodingAgent::Codex
-        && status.state != SettingsCodingAgentState::NotFound
+        && status.state == SettingsCodingAgentState::Connected
     {
         format!(
-            "{state} {}",
+            "{state}\n{}",
             bongocat_i18n::text(locale, "coding_agents.codex_trust")
         )
     } else {
@@ -121,13 +121,11 @@ pub(super) fn group(
         locale,
         "coding_agents.test.description",
     ));
-    SettingGroup::new()
-        .description(bongocat_i18n::text(locale, "coding_agents.note"))
-        .items(
-            rows.into_iter()
-                .chain([test])
-                .map(|row| row.keywords(keywords.clone())),
-        )
+    SettingGroup::new().items(
+        rows.into_iter()
+            .chain([test])
+            .map(|row| row.keywords(keywords.clone())),
+    )
 }
 
 impl SettingsView {

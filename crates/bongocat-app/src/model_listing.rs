@@ -13,7 +13,7 @@ use bongocat_model_store::{ModelStoreInputMode, MverInputMode};
 pub(crate) const DEFAULT_PRESET_MODEL_ID: &str = CAT_MODEL_IDS[0];
 
 /// The layered cats, in the order the Model library page shows them.
-const CAT_MODEL_IDS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
+pub(crate) const CAT_MODEL_IDS: [&str; 5] = ["grey", "calico", "tuxedo", "siamese", "cheese"];
 
 /// Whether a built-in model is one of the layered cats.
 pub(crate) fn is_cat_model(id: &str) -> bool {

@@ -2,6 +2,8 @@ use super::lifecycle::rounded_u32;
 use super::*;
 use bongocat_platform::ExternalUrlOpenError;
 use gpui_kit::component::Sizable as _;
+use gpui_kit::{Image, ImageFormat};
+use std::sync::Arc;
 
 /// The project links are product-owned constants rather than values received
 /// from a snapshot. They are passed through the platform adapter's HTTPS-only
@@ -27,6 +29,9 @@ pub(super) const ABOUT_LOCALIZED_KEYS: [&str; 11] = [
     "about.logs.action",
     "update.about.label",
 ];
+
+/// The packaged icon, which is the same on every platform.
+const APP_ICON: &[u8] = include_bytes!("../../../../resources/icons/app/grey.png");
 
 /// The product identity the report names, and the About page's own row title.
 const PRODUCT_NAME: &str = "peekapaw";
@@ -398,7 +403,16 @@ pub(super) fn operational_group(
     )
     .keywords(keywords);
 
-    SettingGroup::new().items([product, software, project, logs])
+    let icon = Arc::new(Image::from_bytes(ImageFormat::Png, APP_ICON.to_vec()));
+    let icon = SettingItem::render(move |_: &RenderOptions, _: &mut Window, _: &mut App| {
+        div()
+            .flex()
+            .justify_center()
+            .child(img(icon.clone()).size(px(96.)))
+            .into_any_element()
+    });
+
+    SettingGroup::new().items([icon, product, software, project, logs])
 }
 
 impl SettingsView {

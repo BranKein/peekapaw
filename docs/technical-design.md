@@ -1250,7 +1250,8 @@ runtime，不占用命令队列，也不消费任何窗口事件；click-through
 （ADR-0103）。设置页“编程助手”读取和修改两个 agent 的 hook 配置，文件工作只在 settings worker 上进行，且只由用户点击触发。
 
 设置项 `cat.batting` 与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
-设置页只显示对它有效的项；Live2D 模型激活时不显示这两项。`cat.icon_forehead_spot` 只影响图标。
+设置页只显示对它有效的项；Live2D 模型激活时不显示这两项。`cat.icon_forehead_spot` 只影响图标：macOS 运行时的
+Dock 图标跟随当前小猫，其他模型显示灰猫；安装包图标固定为带压痕的灰猫（ADR-0105）。
 
 ## 12. 配置、模型与安全
 

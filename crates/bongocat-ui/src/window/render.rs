@@ -1799,6 +1799,10 @@ impl Render for SettingsView {
         let coding_agents_page =
             SettingPage::new(SettingsNavigationPage::CodingAgents.title(language))
                 .icon(SettingsNavigationPage::CodingAgents.icon())
+                .description(bongocat_i18n::text(
+                    language.catalog_locale(),
+                    "coding_agents.note",
+                ))
                 .title_suffix({
                     let report = page_reporter(
                         SettingsNavigationPage::CodingAgents,

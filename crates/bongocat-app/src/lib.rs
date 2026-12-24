@@ -24,6 +24,8 @@ mod application;
 mod coding_agents;
 mod config_projection;
 mod diagnostics_export;
+#[cfg(target_os = "macos")]
+mod dock_icon;
 mod import_progress;
 mod model_identity;
 mod model_input;
@@ -47,6 +49,8 @@ pub(crate) use config_projection::{
     random_behavior_mode_from_runtime, random_behavior_mode_to_runtime_settings,
     settings_logging_from_config,
 };
+#[cfg(target_os = "macos")]
+pub use dock_icon::dock_icon;
 pub use settings::{
     ApplicationSettingsService, DockIconCapability, SettingsServiceJoinError, StatusIconCapability,
     TaskbarIconCapability,

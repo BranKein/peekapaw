@@ -11,11 +11,11 @@ use bongocat_input::{
     PhysicalKey, PlatformInputDiagnosticsProducer,
 };
 use objc2::{
-    MainThreadMarker,
+    AnyThread, MainThreadMarker,
     rc::{Retained, autoreleasepool},
 };
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSView, NSWindow, NSWindowStyleMask,
+    NSApplication, NSApplicationActivationPolicy, NSImage, NSView, NSWindow, NSWindowStyleMask,
 };
 use objc2_core_foundation::{
     CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource, CGPoint, CGRect, CGSize,
@@ -27,6 +27,7 @@ use objc2_core_graphics::{
     CGEventTapPlacement, CGEventTapProxy, CGEventType, CGGetActiveDisplayList,
     CGGetDisplaysWithPoint, CGMouseButton,
 };
+use objc2_foundation::NSData;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -283,6 +284,20 @@ pub fn set_dock_icon_visible(visible: bool) -> Result<(), NativeWindowError> {
     if dock_icon_is_visible()? != visible {
         return Err(NativeWindowError::DockVisibilityUpdateFailed);
     }
+    Ok(())
+}
+
+/// Show `png` as the running application's icon in the Dock and the app
+/// switcher. The bundle on disk keeps its own.
+///
+/// A Dock tile that appears later starts with the bundle's icon again, so call this
+/// once more after [`set_dock_icon_visible`] took effect.
+pub fn set_application_icon(png: &[u8]) -> Result<(), NativeWindowError> {
+    let application = shared_application()?;
+    let icon = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(png))
+        .ok_or(NativeWindowError::ApplicationIconUpdateFailed)?;
+    // SAFETY: a valid image, set on the main thread.
+    unsafe { application.setApplicationIconImage(Some(&icon)) };
     Ok(())
 }
 

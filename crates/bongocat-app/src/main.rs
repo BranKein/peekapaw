@@ -1019,11 +1019,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let system_menu_action_client = system_menu_client.clone();
         cx.spawn(async move |cx| {
             let mut last_menu_revision = None;
+            #[cfg(target_os = "macos")]
+            let (mut dock_icon, mut shown_dock_icon) = (None, None);
             loop {
                 Timer::after(Duration::from_millis(50)).await;
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
                     break;
                 }
+                // The Dock shows the selected cat. A tile that just appeared needs its
+                // icon again; a failure is tried again on the next tick.
+                #[cfg(target_os = "macos")]
+                cx.update(|_| {
+                    let wanted = dock_icon.zip(bongocat_platform::dock_icon_is_visible().ok());
+                    if let Some((icon, true)) = wanted
+                        && shown_dock_icon != wanted
+                        && bongocat_platform::set_application_icon(icon).is_err()
+                    {
+                        return;
+                    }
+                    shown_dock_icon = wanted;
+                });
                 // Ask for the revision first. This loop runs at 20 Hz for the whole
                 // product lifetime, and a full snapshot also scans the model catalog —
                 // work the menu cannot act on. The revision is a cheap comparison
@@ -1039,6 +1054,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let presentation = system_menu_presentation(&snapshot);
                     let language = snapshot.resolved_language;
                     let appearance_theme = snapshot.appearance_theme;
+                    #[cfg(target_os = "macos")]
+                    {
+                        dock_icon = Some(bongocat_app::dock_icon(&snapshot));
+                    }
                     let result = cx.update(|cx| {
                         if !cx.has_global::<ProductCoordinator>() {
                             return Ok(());
