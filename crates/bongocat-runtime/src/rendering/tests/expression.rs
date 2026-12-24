@@ -13,6 +13,8 @@ fn mouth_opening(renderer: &RuntimeRenderer) -> f32 {
         .as_ref()
         .expect("active model")
         .model
+        .live2d()
+        .expect("Live2D model")
         .parameter_value_by_id("ParamMouthOpenY")
         .expect("parameter value")
         .expect("supported parameter")

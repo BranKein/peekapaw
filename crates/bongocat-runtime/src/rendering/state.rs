@@ -19,6 +19,7 @@ pub(crate) struct RenderMotionUserDataOccurrence {
 pub(crate) struct RuntimeRenderer {
     pub(crate) producer: RenderProducer,
     pub(crate) model_settings: ModelSettings,
+    pub(crate) companion_signals: CompanionSignals,
     pub(crate) next_model_generation: u64,
     pub(crate) next_transport_sequence: u64,
     pub(crate) active: Option<ActiveRenderModel>,
@@ -29,8 +30,28 @@ pub(crate) struct RuntimeRenderBootstrap {
     pub(crate) producer: RenderProducer,
 }
 
+/// The two ways a model becomes a `RenderSnapshot`.
+#[expect(
+    clippy::large_enum_variant,
+    reason = "at most two models exist at a time, so the size is never multiplied"
+)]
+pub(crate) enum RenderModel {
+    Live2d(Live2dModel),
+    Layered(LayeredCat),
+}
+
+impl RenderModel {
+    /// The Live2D model, which is the only kind that has clips to play.
+    pub(crate) fn live2d(&self) -> Option<&Live2dModel> {
+        match self {
+            Self::Live2d(model) => Some(model),
+            Self::Layered(_) => None,
+        }
+    }
+}
+
 pub(crate) struct ActiveRenderModel {
-    pub(crate) model: Live2dModel,
+    pub(crate) model: RenderModel,
     pub(crate) resources: Arc<bongocat_render::RenderResources>,
     pub(crate) model_generation: u64,
     pub(crate) next_frame_number: u64,

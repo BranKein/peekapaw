@@ -29,6 +29,9 @@ pub use system_version::{OperatingSystemVersion, operating_system_version};
 mod single_instance;
 pub use single_instance::{SingleInstanceAction, SingleInstanceEnvironment, SingleInstanceError};
 
+mod secure_input;
+pub use secure_input::secure_input_is_enabled;
+
 mod shortcut;
 pub use shortcut::{
     GlobalShortcutCounters, GlobalShortcutService, GlobalShortcutServiceError, ShortcutHotkeyError,

@@ -903,6 +903,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bongocat-layered-cat"
+version = "2.4.1"
+dependencies = [
+ "bongocat-agent-events",
+ "bongocat-live2d-render",
+ "bongocat-model",
+ "bongocat-render",
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "bongocat-live2d"
 version = "2.4.1"
 dependencies = [
@@ -1135,8 +1149,10 @@ dependencies = [
 name = "bongocat-runtime"
 version = "2.4.1"
 dependencies = [
+ "bongocat-agent-events",
  "bongocat-audio",
  "bongocat-input",
+ "bongocat-layered-cat",
  "bongocat-live2d",
  "bongocat-live2d-playback",
  "bongocat-live2d-render",

@@ -932,3 +932,21 @@ fn a_chord_draws_one_overlay_per_key_with_the_newest_on_top() {
 
     application.shutdown().expect("clean shutdown");
 }
+
+#[test]
+fn the_layered_cat_types_with_both_paws_without_key_images() {
+    let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/models");
+    let model = bongocat_model::PresetModelCatalog::open(models, ModelPackageLimits::default())
+        .expect("preset catalog")
+        .load(&ModelId::parse(crate::model_listing::DEFAULT_PRESET_MODEL_ID).expect("model id"))
+        .expect("default model");
+    let bindings = crate::model_input::input_bindings_for_committed_model(&model);
+    assert_eq!(bindings.hand_for(PhysicalKey::KEY_A), Some(HandSide::Left));
+    // L, Space and Enter.
+    for usage in [0x0f, 0x2c, 0x28] {
+        assert_eq!(
+            bindings.hand_for(PhysicalKey::from_hid_usage(usage)),
+            Some(HandSide::Right)
+        );
+    }
+}

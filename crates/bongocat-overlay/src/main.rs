@@ -25,7 +25,7 @@ struct PreviewOptions {
     switch_cycles: Option<u32>,
 }
 
-const PREVIEW_USAGE: &str = "usage: bongocat-overlay [standard|keyboard|gamepad] [seconds] [--interactive|--switch-cycles cycles]";
+const PREVIEW_USAGE: &str = "usage: bongocat-overlay [peekapaw|standard|keyboard|gamepad] [seconds] [--interactive|--switch-cycles cycles]";
 
 /// Reads the preview arguments, with the model first and the duration second.
 ///
@@ -40,8 +40,11 @@ fn parse_preview_arguments(
 ) -> Result<PreviewOptions, String> {
     let mut arguments = rest;
     let model_id = first.unwrap_or_else(|| "standard".to_owned());
-    if !matches!(model_id.as_str(), "standard" | "keyboard" | "gamepad") {
-        return Err("model must be standard, keyboard, or gamepad".to_owned());
+    if !matches!(
+        model_id.as_str(),
+        "peekapaw" | "standard" | "keyboard" | "gamepad"
+    ) {
+        return Err("model must be peekapaw, standard, keyboard, or gamepad".to_owned());
     }
     let seconds = arguments
         .next()
@@ -134,7 +137,7 @@ fn run() -> Result<String, String> {
 /// can be exercised and inspected without going through an import.
 fn capture_cover(arguments: impl Iterator<Item = String>) -> Result<String, String> {
     const USAGE: &str =
-        "usage: bongocat-overlay capture-cover <standard|keyboard|gamepad> <output.png>";
+        "usage: bongocat-overlay capture-cover <peekapaw|standard|keyboard|gamepad> <output.png>";
     let mut arguments = arguments;
     let model_id = arguments.next().unwrap_or_else(|| "standard".to_owned());
     let output = arguments.next().ok_or_else(|| USAGE.to_owned())?;
@@ -183,7 +186,7 @@ mod tests {
     ///
     /// It did, and the symptom was that every documented invocation was rejected:
     /// `bongocat-overlay standard 30` read the duration as the model and reported
-    /// "model must be standard, keyboard, or gamepad", so both the justfile's
+    /// "model must be peekapaw, standard, keyboard, or gamepad", so both the justfile's
     /// preview recipe and the CI model-switching smoke were broken by it.
     #[test]
     fn the_first_argument_is_the_model_and_is_not_consumed_by_the_subcommand_check() {

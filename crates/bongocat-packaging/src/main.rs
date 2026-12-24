@@ -100,7 +100,7 @@ const MACOS_MINIMUM_SYSTEM_VERSION: &str = "12.0";
 /// The product executable. `bongocat-update` pins this name for release archives.
 const APPLICATION_BINARY: &str = "bongocat-app";
 /// Preset models that must ship inside every packaged artifact.
-const PRESET_MODELS: [&str; 3] = ["standard", "keyboard", "gamepad"];
+const PRESET_MODELS: [&str; 4] = ["peekapaw", "standard", "keyboard", "gamepad"];
 /// Repository-relative directory holding icons and preset models.
 const RESOURCE_DIRECTORY: &str = "resources";
 /// Repository-relative macOS application icon, relative to [`RESOURCE_DIRECTORY`].
@@ -108,7 +108,7 @@ const RESOURCE_DIRECTORY: &str = "resources";
 /// The same icon is the disk image's volume icon, so the mounted installer
 /// window carries it in its title bar and its path bar.
 const MACOS_ICON: &str = "icons/logo-macos.icns";
-/// Repository-relative directory holding the three preset models.
+/// Repository-relative directory holding the preset models.
 const MODEL_DIRECTORY: &str = "models";
 /// Resource bundle the macOS guided permission flow resolves its strings from.
 ///

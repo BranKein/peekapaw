@@ -25,6 +25,16 @@ pub struct ModelPackageIndex {
     pub unreferenced_files: Vec<String>,
 }
 
+impl ModelPackageIndex {
+    /// Whether the package names a layer list where a Live2D one names its moc.
+    ///
+    /// Everything else about the two is the same package: one entry, textures, a
+    /// cover (ADR-0101).
+    pub fn is_layered(&self) -> bool {
+        self.moc.ends_with(".layers.json")
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PhysicsVector {
     pub x: f64,

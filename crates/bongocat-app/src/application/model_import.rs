@@ -6,7 +6,7 @@ use crate::ApplicationError;
 use crate::app_log::{ApplicationLogCode, ApplicationLogContext, ApplicationLogEvent};
 use crate::import_progress::ImportProgressAccumulator;
 use crate::model_listing::{
-    STANDARD_PRESET_MODEL_ID, model_input_mode_from_mver, model_input_mode_from_store,
+    DEFAULT_PRESET_MODEL_ID, model_input_mode_from_mver, model_input_mode_from_store,
 };
 use crate::model_titles::{installed_model_title, legacy_mode_label, legacy_model_title};
 use crate::shortcut_config::without_removed_model_targets;
@@ -28,10 +28,10 @@ impl Application {
             if origin == ModelOrigin::Preset {
                 return Err(ApplicationError::PresetModelDeletion(id));
             }
-            // Deleting the active installed model first switches to the standard
+            // Deleting the active installed model first switches to the default
             // preset, so the runtime never keeps ownership of removed files.
             if self.is_selected_installed_model(&id) {
-                self.select_model(ModelOrigin::Preset, STANDARD_PRESET_MODEL_ID)?;
+                self.select_model(ModelOrigin::Preset, DEFAULT_PRESET_MODEL_ID)?;
             }
             self.model_store
                 .delete(&id)

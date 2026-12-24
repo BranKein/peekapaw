@@ -11,6 +11,7 @@ members = [
     "crates/bongocat-live2d-render",
     "crates/bongocat-model-store",
     "crates/bongocat-config",
+    "crates/bongocat-layered-cat",
     "crates/bongocat-live2d",
     "crates/bongocat-log",
     "crates/bongocat-model",
@@ -98,6 +99,7 @@ bongocat-live2d-render = { path = "crates/bongocat-live2d-render" }
 bongocat-model-store = { path = "crates/bongocat-model-store" }
 bongocat-audio = { path = "crates/bongocat-audio" }
 bongocat-i18n = { path = "crates/bongocat-i18n" }
+bongocat-layered-cat = { path = "crates/bongocat-layered-cat" }
 bongocat-live2d = { path = "crates/bongocat-live2d" }
 bongocat-log = { path = "crates/bongocat-log" }
 bongocat-model = { path = "crates/bongocat-model" }

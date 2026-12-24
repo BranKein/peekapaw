@@ -19,6 +19,10 @@ pub(crate) fn evaluate_renderer(
     let Some(renderer) = renderer else {
         return;
     };
+    renderer.companion_signals = *snapshot
+        .companion
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     match renderer.evaluate(input, now) {
         Ok(RenderEvaluation {
             rendered: false, ..

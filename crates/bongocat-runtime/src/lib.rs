@@ -22,6 +22,7 @@ mod tests;
 mod transport;
 mod worker;
 
+pub use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
 use bongocat_audio::{
     MotionAudioClient, MotionAudioCommand, MotionAudioDiagnostics, MotionAudioStopReason,
     MotionAudioVolume,
@@ -54,6 +55,7 @@ pub use bongocat_input::{
     is_stable_platform_input_error_code,
 };
 use bongocat_input::{CursorSmoother, DEFAULT_GAMEPAD_AXIS_CAPACITY};
+pub use bongocat_layered_cat::{CompanionSignals, WindowPointer};
 pub use client::RuntimeClient;
 use input_state::{InputDisposition, InputState};
 pub use input_state::{InputSnapshot, ModelInputSnapshot};
@@ -497,6 +499,8 @@ pub enum RuntimeCommand {
     /// current run, so a later stop for the same ID intentionally targets it.
     StopMotion(MotionId),
     SetExpression(ExpressionId),
+    /// A coding agent finished or needs the user. Only the layered cat shows it.
+    NotifyAgent(AgentEvent),
 }
 
 impl ShortcutAction {

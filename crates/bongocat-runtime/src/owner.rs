@@ -246,6 +246,7 @@ impl RuntimeOwner {
         );
         let (sender, receiver) = mpsc::sync_channel(command_capacity);
         let snapshot = Arc::new(SnapshotCell {
+            companion: Mutex::default(),
             value: Mutex::new(RuntimeSnapshot::starting(
                 initial_overlay_visible,
                 initial_motion_audio_enabled,

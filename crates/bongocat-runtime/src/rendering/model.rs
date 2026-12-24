@@ -28,15 +28,29 @@ impl RuntimeRenderer {
         input: ModelInputSnapshot,
     ) -> Result<ModelCommitToken, RuntimeRenderErrorCode> {
         debug_assert!(self.pending.is_none());
-        let mut model = Live2dModel::load(committed)
-            .map_err(|error| map_live2d_error(error, RuntimeRenderErrorCode::ModelLoadFailed))?;
-        let resources = model.render_resources();
-        apply_model_input(&mut model, input, self.model_settings)?;
-        let mut snapshot = model.update_and_snapshot().map_err(|error| {
-            map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)
-        })?;
-        snapshot.active_keys = resolve_key_overlays(&resources, input.key_presses);
-        snapshot.mirror_horizontal = self.model_settings.mirror;
+        let (model, resources, snapshot) = if committed.index().is_layered() {
+            let mut cat =
+                LayeredCat::load(committed).map_err(|_| RuntimeRenderErrorCode::ModelLoadFailed)?;
+            // Signals belong to the window this model is not in yet.
+            let snapshot = cat.frame(
+                &layered_input(input, CompanionSignals::default(), self.model_settings),
+                Duration::ZERO,
+            );
+            let resources = cat.render_resources();
+            (RenderModel::Layered(cat), resources, snapshot)
+        } else {
+            let mut model = Live2dModel::load(committed).map_err(|error| {
+                map_live2d_error(error, RuntimeRenderErrorCode::ModelLoadFailed)
+            })?;
+            let resources = model.render_resources();
+            apply_model_input(&mut model, input, self.model_settings)?;
+            let mut snapshot = model.update_and_snapshot().map_err(|error| {
+                map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)
+            })?;
+            snapshot.active_keys = resolve_key_overlays(&resources, input.key_presses);
+            snapshot.mirror_horizontal = self.model_settings.mirror;
+            (RenderModel::Live2d(model), resources, snapshot)
+        };
         let model_generation = self.next_model_generation;
         let token = ModelCommitToken {
             command_sequence,

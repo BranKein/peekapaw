@@ -23,7 +23,8 @@ impl RuntimeRenderer {
             .ok_or(RuntimeRenderErrorCode::ExpressionLoadFailed)?;
         let clip = active
             .model
-            .expression_clip(expression.name())
+            .live2d()
+            .and_then(|model| model.expression_clip(expression.name()))
             .cloned()
             .ok_or(RuntimeRenderErrorCode::ExpressionLoadFailed)?;
         if active.expressions.len() > 1 {

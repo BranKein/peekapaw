@@ -596,6 +596,13 @@ impl ProductOverlaySession {
             alpha,
             (options.click_through && !held) || self.hover.hidden() || self.idle.hidden(),
         );
+        let scale = self.overlay.panel.backingScaleFactor() as f32;
+        self.runtime_client.set_companion_signals(companion_signals(
+            point.filter(|_| !self.hover.hidden() && !self.idle.hidden()),
+            cursor.map(|sample| (sample.pointer.x, sample.pointer.y)),
+            (bounds.width as f32 * scale, bounds.height as f32 * scale),
+            self.hud_layer.targets(),
+        ));
         Ok(())
     }
 

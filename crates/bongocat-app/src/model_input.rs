@@ -16,11 +16,58 @@ use std::collections::BTreeMap;
 /// The input bindings of a committed model: the static hand table,
 /// intersected with the key images the model actually ships.
 pub(crate) fn input_bindings_for_committed_model(model: &CommittedModel) -> InputBindings {
+    if model.index().is_layered() {
+        return layered_input_bindings();
+    }
     input_bindings_for_model(
         model.origin(),
         model.id().as_str(),
         &KeyImageInventory::read(model.root()),
     )
+}
+
+/// The keys under each hand of a touch typist, by HID usage: `QWERT`, `ASDFG`,
+/// `ZXCVB`, `1` to `5`, Escape, Tab, Caps Lock, the grave accent, F1 to F6 and the
+/// left modifiers.
+const LEFT_HAND_KEYS: [u16; 34] = [
+    0x14, 0x1a, 0x08, 0x15, 0x17, 0x04, 0x16, 0x07, 0x09, 0x0a, 0x1d, 0x1b, 0x06, 0x19, 0x05, 0x1e,
+    0x1f, 0x20, 0x21, 0x22, 0x29, 0x2b, 0x39, 0x35, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0xe0, 0xe1,
+    0xe2, 0xe3,
+];
+
+/// The layered cat draws its own keyboard, so every key moves a paw without any
+/// key image.
+fn layered_input_bindings() -> InputBindings {
+    let keys = (0x04..=0x73)
+        .chain(0xe0..=0xe7)
+        .chain([bongocat_render::GLOBE_KEY_USAGE])
+        .map(|usage| {
+            let side = if LEFT_HAND_KEYS.contains(&usage) {
+                HandSide::Left
+            } else {
+                HandSide::Right
+            };
+            (PhysicalKey::from_hid_usage(usage), side)
+        })
+        .collect();
+    let buttons = GamepadButton::ALL
+        .into_iter()
+        .map(|button| {
+            let side = match button {
+                GamepadButton::DpadUp
+                | GamepadButton::DpadDown
+                | GamepadButton::DpadLeft
+                | GamepadButton::DpadRight
+                | GamepadButton::LeftShoulder
+                | GamepadButton::LeftTrigger
+                | GamepadButton::LeftStick
+                | GamepadButton::Select => HandSide::Left,
+                _ => HandSide::Right,
+            };
+            (button, side)
+        })
+        .collect();
+    InputBindings::with_gamepad_hands(keys, buttons)
 }
 
 /// The key images decide which keys the model may react to at all.

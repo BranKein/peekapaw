@@ -427,7 +427,7 @@ class MacosBundleTests(unittest.TestCase):
 
     def test_bundle_is_rejected_when_the_resources_are_missing(self):
         source = read(PACKAGER)
-        self.assertIn('const PRESET_MODELS: [&str; 3] = ["standard", "keyboard", "gamepad"];', source)
+        self.assertIn('const PRESET_MODELS: [&str; 4] = ["peekapaw", "standard", "keyboard", "gamepad"];', source)
         self.assertIn("fn verify_app_bundle(", source)
 
     def test_disk_image_wraps_the_packaged_bundle(self):

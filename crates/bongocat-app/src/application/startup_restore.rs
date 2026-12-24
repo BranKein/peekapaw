@@ -6,7 +6,7 @@ use super::Application;
 use crate::ApplicationError;
 use crate::app_log::{ApplicationLogContext, ApplicationLogEvent};
 use crate::model_identity::{config_source_from_model, model_origin_from_config};
-use crate::model_listing::STANDARD_PRESET_MODEL_ID;
+use crate::model_listing::DEFAULT_PRESET_MODEL_ID;
 use bongocat_config::ModelIdentity;
 use bongocat_model::{ModelId, ModelOrigin};
 
@@ -15,8 +15,8 @@ impl Application {
     /// activated when it still loads; a selection whose resources were
     /// deleted by hand or are otherwise unusable never blocks startup — the
     /// application records an anonymous fallback event, persists the
-    /// always-available standard preset as the corrected selection, and
-    /// activates it. Without a configured selection the standard preset is
+    /// always-available default preset as the corrected selection, and
+    /// activates it. Without a configured selection the default preset is
     /// the default model. Metadata records for model directories that no
     /// longer exist are pruned while configuration is operational.
     ///
@@ -34,42 +34,42 @@ impl Application {
             )
         });
         let Some((id, origin)) = configured else {
-            // No configured selection: the standard preset is the default model.
+            // No configured selection: the default preset is the default model.
             return self
-                .prepare_model(ModelOrigin::Preset, self.standard_preset_id().as_str())
+                .prepare_model(ModelOrigin::Preset, self.default_preset_id().as_str())
                 .map(|_| ());
         };
         let configured_selection = match ModelId::parse(id) {
             Ok(id) => (origin, id),
             Err(_) => {
-                self.fallback_to_standard_preset("model_id_invalid");
+                self.fallback_to_default_preset("model_id_invalid");
                 return self
-                    .prepare_model(ModelOrigin::Preset, self.standard_preset_id().as_str())
+                    .prepare_model(ModelOrigin::Preset, self.default_preset_id().as_str())
                     .map(|_| ());
             }
         };
         let (origin, id) = configured_selection;
         match self.prepare_model(origin, id.as_str()) {
             Ok(_) => return Ok(()),
-            Err(error) => self.fallback_to_standard_preset(error.stable_code()),
+            Err(error) => self.fallback_to_default_preset(error.stable_code()),
         }
-        self.prepare_model(ModelOrigin::Preset, self.standard_preset_id().as_str())
+        self.prepare_model(ModelOrigin::Preset, self.default_preset_id().as_str())
             .map(|_| ())
     }
 
-    /// Record the anonymous fallback event and persist the standard preset
+    /// Record the anonymous fallback event and persist the default preset
     /// as the corrected selection. A failed commit keeps the stale selection
     /// on disk; the next startup simply retries the fallback.
-    fn fallback_to_standard_preset(&mut self, reason: &'static str) {
+    fn fallback_to_default_preset(&mut self, reason: &'static str) {
         self.application_log.record(
             ApplicationLogEvent::model_selection_fallback()
                 .with_context(ApplicationLogContext::Reason(reason)),
         );
-        self.persist_model_selection(ModelOrigin::Preset, &self.standard_preset_id());
+        self.persist_model_selection(ModelOrigin::Preset, &self.default_preset_id());
     }
 
-    fn standard_preset_id(&self) -> ModelId {
-        ModelId::parse(STANDARD_PRESET_MODEL_ID).expect("standard preset model id is valid")
+    fn default_preset_id(&self) -> ModelId {
+        ModelId::parse(DEFAULT_PRESET_MODEL_ID).expect("default preset model id is valid")
     }
 
     /// Persist a corrected model selection without touching the runtime.

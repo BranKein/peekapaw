@@ -216,7 +216,7 @@ jobs:
           test "$(plutil -extract LSMinimumSystemVersion raw -o - "$app/Contents/Info.plist")" = '12.0'
           test "$(plutil -extract LSMultipleInstancesProhibited raw -o - "$app/Contents/Info.plist")" = 'true'
           cmp resources/icons/logo-macos.icns "$app/Contents/Resources/logo-macos.icns"
-          for model in standard keyboard gamepad; do
+          for model in peekapaw standard keyboard gamepad; do
             test -d "$app/Contents/Resources/models/$model"
           done
           test -f "$app/Contents/Resources/build-provenance.json"

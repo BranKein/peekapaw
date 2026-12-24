@@ -15,6 +15,8 @@ fn completed_motion_holds_the_post_natural_fade_terminal_evaluation() {
         .as_ref()
         .expect("active model")
         .model
+        .live2d()
+        .expect("Live2D model")
         .parameter_value_by_id("ParamMouthOpenY")
         .expect("mouth parameter")
         .expect("supported parameter");
@@ -58,6 +60,8 @@ fn completed_motion_holds_the_post_natural_fade_terminal_evaluation() {
         assert_eq!(
             active
                 .model
+                .live2d()
+                .expect("Live2D model")
                 .parameter_value_by_id("ParamMouthOpenY")
                 .expect("mouth parameter")
                 .expect("supported parameter"),
@@ -67,6 +71,8 @@ fn completed_motion_holds_the_post_natural_fade_terminal_evaluation() {
         assert_eq!(
             active
                 .model
+                .live2d()
+                .expect("Live2D model")
                 .part_opacity_by_id("Part")
                 .expect("part opacity")
                 .expect("supported part"),
@@ -136,6 +142,8 @@ fn completed_motion_holds_its_terminal_parameters_until_stopped() {
         let active = renderer.active.as_ref().expect("active model");
         let value = active
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id("Param")
             .expect("parameter value")
             .expect("supported parameter");
@@ -145,6 +153,8 @@ fn completed_motion_holds_its_terminal_parameters_until_stopped() {
         );
         let part_opacity = active
             .model
+            .live2d()
+            .expect("Live2D model")
             .part_opacity_by_id("Part")
             .expect("part opacity")
             .expect("supported part");
@@ -158,6 +168,8 @@ fn completed_motion_holds_its_terminal_parameters_until_stopped() {
         let active = renderer.active.as_ref().expect("active model");
         active
             .model
+            .live2d()
+            .expect("Live2D model")
             .part_opacity_by_id("Part")
             .expect("current part opacity")
             .expect("supported part")
@@ -187,6 +199,8 @@ fn completed_motion_holds_its_terminal_parameters_until_stopped() {
             .as_ref()
             .expect("active model")
             .model
+            .live2d()
+            .expect("Live2D model")
             .part_opacity_by_id("Part")
             .expect("part opacity after stop")
             .expect("supported part")
@@ -312,6 +326,8 @@ fn overlap_evaluates_independent_clocks_and_removes_only_the_faded_layer() {
     let parameter = |id| {
         active
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id(id)
             .expect("parameter")
             .expect("supported parameter")
@@ -358,6 +374,8 @@ fn overlap_evaluates_independent_clocks_and_removes_only_the_faded_layer() {
     assert!(
         (active
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id("Param")
             .expect("parameter")
             .expect("supported parameter")
@@ -394,6 +412,8 @@ fn overlapping_parameter_precedence_uses_start_order() {
             .as_ref()
             .expect("active model")
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id("Param")
             .expect("parameter")
             .expect("supported parameter");
@@ -461,6 +481,8 @@ fn overlapping_standard_model_groups_can_replay_after_terminal_poses_are_held() 
         for id in ["Param", "Param2", "Param3"] {
             let actual = active
                 .model
+                .live2d()
+                .expect("Live2D model")
                 .parameter_value_by_id(id)
                 .expect("parameter")
                 .expect("supported parameter");

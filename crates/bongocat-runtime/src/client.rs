@@ -25,6 +25,16 @@ impl RuntimeClient {
         self.snapshot.activity.subscribe()
     }
 
+    /// Replace what the overlay window last saw. Only the newest value matters, so
+    /// this never waits in the command queue.
+    pub fn set_companion_signals(&self, signals: CompanionSignals) {
+        *self
+            .snapshot
+            .companion
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = signals;
+    }
+
     pub fn send(&self, command: RuntimeCommand) -> Result<u64, SendError> {
         self.producer.send(command)
     }
