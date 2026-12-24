@@ -21,14 +21,14 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-const DEVELOPMENT_MUTEX: PCWSTR = w!("Local\\com.ayangweb.bongo-cat.development.single-instance");
-const PRODUCTION_MUTEX: PCWSTR = w!("Local\\com.ayangweb.bongo-cat.production.single-instance");
-const DEVELOPMENT_WINDOW_CLASS: PCWSTR = w!("BongoCatDevelopmentSingleInstanceOwnerWindow");
-const PRODUCTION_WINDOW_CLASS: PCWSTR = w!("BongoCatProductionSingleInstanceOwnerWindow");
-const DEVELOPMENT_WINDOW_TITLE: PCWSTR = w!("BongoCat Development Instance Owner");
-const PRODUCTION_WINDOW_TITLE: PCWSTR = w!("BongoCat Production Instance Owner");
-const DEVELOPMENT_WAKE_MESSAGE: PCWSTR = w!("com.ayangweb.bongo-cat.development.open-settings");
-const PRODUCTION_WAKE_MESSAGE: PCWSTR = w!("com.ayangweb.bongo-cat.production.open-settings");
+const DEVELOPMENT_MUTEX: PCWSTR = w!("Local\\me.yeonhyuk.peekapaw.development.single-instance");
+const PRODUCTION_MUTEX: PCWSTR = w!("Local\\me.yeonhyuk.peekapaw.production.single-instance");
+const DEVELOPMENT_WINDOW_CLASS: PCWSTR = w!("peekapawDevelopmentSingleInstanceOwnerWindow");
+const PRODUCTION_WINDOW_CLASS: PCWSTR = w!("peekapawProductionSingleInstanceOwnerWindow");
+const DEVELOPMENT_WINDOW_TITLE: PCWSTR = w!("peekapaw Development Instance Owner");
+const PRODUCTION_WINDOW_TITLE: PCWSTR = w!("peekapaw Production Instance Owner");
+const DEVELOPMENT_WAKE_MESSAGE: PCWSTR = w!("me.yeonhyuk.peekapaw.development.open-settings");
+const PRODUCTION_WAKE_MESSAGE: PCWSTR = w!("me.yeonhyuk.peekapaw.production.open-settings");
 const PRIMARY_WAIT_TIMEOUT: Duration = Duration::from_secs(2);
 const PRIMARY_RETRY_INTERVAL: Duration = Duration::from_millis(10);
 

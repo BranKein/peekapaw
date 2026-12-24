@@ -23,10 +23,10 @@ use cargo_packager_updater::url::Url;
 fn configuration(channel: ReleaseChannel) -> ReleaseConfiguration {
     ReleaseConfiguration {
         channel,
-        repository_owner: "ayangweb",
-        repository_name: "BongoCat",
+        repository_owner: "BranKein",
+        repository_name: "peekapaw",
         binary_name: "bongocat-app",
-        bundle_name: Some("BongoCat.app"),
+        bundle_name: Some("peekapaw.app"),
         target: UpdateTargetTriple::Aarch64AppleDarwin,
     }
 }
@@ -75,10 +75,16 @@ fn development_builds_never_reach_the_network() {
 }
 
 #[test]
-fn the_release_signing_key_is_provisioned() {
-    let key = RELEASE_SIGNING_KEY.expect("the release public key file is embedded");
-    assert_eq!(key, key.trim());
-    assert!(configured_signing_key(Some(key)).is_some());
+fn a_production_build_without_a_release_key_cannot_update() {
+    assert_eq!(RELEASE_SIGNING_KEY, None);
+    let runtime = UpdateRuntime::for_current_build(
+        bongocat_config::BuildEnvironment::Production,
+        "0.0.0",
+        UpdateDiagnosticsTracker::default(),
+    );
+    assert!(!runtime.is_available());
+    let error = runtime.check().expect_err("no key, no request");
+    assert_eq!(error.code(), UpdateErrorCode::SignatureKeyMissing);
 }
 
 #[test]
@@ -106,7 +112,7 @@ fn the_manifest_endpoint_is_the_shared_release_manifest() {
     );
     assert_eq!(
         endpoint.as_str(),
-        "https://github.com/ayangweb/BongoCat/releases/latest/download/latest.json"
+        "https://github.com/BranKein/peekapaw/releases/latest/download/latest.json"
     );
     assert_eq!(endpoint.scheme(), "https");
 
@@ -222,7 +228,7 @@ fn the_proxied_manifest_endpoint_prefixes_the_official_url() {
 
     assert_eq!(
         proxied.as_str(),
-        "https://cdn.gh-proxy.org/https://github.com/ayangweb/BongoCat/releases/latest/download/latest.json"
+        "https://cdn.gh-proxy.org/https://github.com/BranKein/peekapaw/releases/latest/download/latest.json"
     );
 }
 
@@ -249,7 +255,7 @@ fn manifest_sources_try_proxies_in_order_then_the_official_endpoint() {
     );
     assert_eq!(
         official.endpoint.as_str(),
-        "https://github.com/ayangweb/BongoCat/releases/latest/download/latest.json"
+        "https://github.com/BranKein/peekapaw/releases/latest/download/latest.json"
     );
 }
 
@@ -362,12 +368,12 @@ fn a_manifest_without_this_platform_stops_the_source_fallback() {
 fn download_urls_are_proxied_only_when_official_github() {
     let proxy = Some("https://cdn.gh-proxy.org");
     let github = Url::parse(
-        "https://github.com/ayangweb/BongoCat/releases/download/v0.0.0-test/BongoCat_x64.exe",
+        "https://github.com/BranKein/peekapaw/releases/download/v0.0.0-test/peekapaw_x64.exe",
     )
     .expect("the announced GitHub URL parses");
     assert_eq!(
         UpdateRuntime::proxied_download_url(proxy, &github).as_str(),
-        "https://cdn.gh-proxy.org/https://github.com/ayangweb/BongoCat/releases/download/v0.0.0-test/BongoCat_x64.exe"
+        "https://cdn.gh-proxy.org/https://github.com/BranKein/peekapaw/releases/download/v0.0.0-test/peekapaw_x64.exe"
     );
 
     // The official run keeps the announced URL untouched.
@@ -383,7 +389,7 @@ fn download_urls_are_proxied_only_when_official_github() {
 
     // Any other host is left alone.
     let elsewhere =
-        Url::parse("https://example.invalid/BongoCat_x64.exe").expect("the foreign URL parses");
+        Url::parse("https://example.invalid/peekapaw_x64.exe").expect("the foreign URL parses");
     assert_eq!(
         UpdateRuntime::proxied_download_url(proxy, &elsewhere),
         elsewhere
@@ -391,7 +397,7 @@ fn download_urls_are_proxied_only_when_official_github() {
 
     // And so is a GitHub URL that is not HTTPS.
     let insecure =
-        Url::parse("http://github.com/ayangweb/BongoCat/releases/download/v0.0.0-test/a")
+        Url::parse("http://github.com/BranKein/peekapaw/releases/download/v0.0.0-test/a")
             .expect("the insecure URL parses");
     assert_eq!(
         UpdateRuntime::proxied_download_url(proxy, &insecure),
@@ -507,11 +513,11 @@ fn the_release_page_url_follows_the_release_identity() {
     let runtime = runtime_for(ReleaseChannel::Production);
     assert_eq!(
         runtime.release_page_url("1.2.3").as_deref(),
-        Some("https://github.com/ayangweb/BongoCat/releases/tag/v1.2.3")
+        Some("https://github.com/BranKein/peekapaw/releases/tag/v1.2.3")
     );
     assert_eq!(
         runtime.release_page_url("v1.2.3").as_deref(),
-        Some("https://github.com/ayangweb/BongoCat/releases/tag/v1.2.3")
+        Some("https://github.com/BranKein/peekapaw/releases/tag/v1.2.3")
     );
 }
 
@@ -522,8 +528,8 @@ fn availability_requires_a_production_channel_and_a_signing_key() {
         "the development channel is disabled"
     );
     assert!(
-        runtime_for(ReleaseChannel::Production).is_available(),
-        "the provisioned signing key makes production updates available"
+        !runtime_for(ReleaseChannel::Production).is_available(),
+        "a production build has no signing key"
     );
 }
 
@@ -536,7 +542,7 @@ fn unavailability_names_the_gate_that_closed() {
     );
     assert_eq!(
         runtime_for(ReleaseChannel::Production).unavailability(),
-        None
+        Some(UpdateUnavailability::SigningKeyMissing)
     );
 }
 
@@ -544,7 +550,7 @@ fn unavailability_names_the_gate_that_closed() {
 #[test]
 fn the_release_identity_matches_the_packaging_conventions() {
     assert_eq!(RELEASE_BINARY_NAME, "bongocat-app");
-    assert_eq!(RELEASE_BUNDLE_NAME, "BongoCat.app");
+    assert_eq!(RELEASE_BUNDLE_NAME, "peekapaw.app");
 }
 
 /// The restart must start the updated build as a **new process**, not replace the

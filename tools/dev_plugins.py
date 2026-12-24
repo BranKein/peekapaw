@@ -44,7 +44,7 @@ def host_triple_for(platform, machine):
     if triple is None:
         raise DevPluginError(
             f"unsupported host {platform}-{normalized or 'unknown'}; "
-            "BongoCat plugin development supports Windows x64 and macOS arm64/x64"
+            "peekapaw plugin development supports Windows x64 and macOS arm64/x64"
         )
     return triple
 

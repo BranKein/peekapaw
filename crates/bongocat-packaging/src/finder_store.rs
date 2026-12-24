@@ -471,7 +471,7 @@ mod tests {
         icon_size: 96,
         text_size: 13,
     };
-    const APP: &str = "BongoCat.app";
+    const APP: &str = "peekapaw.app";
     const APPLICATIONS: &str = "Applications";
     const REPAIR: &str = "Fix Damaged App";
     /// The inverted triangle the installer window arranges its three items in.
@@ -604,8 +604,8 @@ mod tests {
                 (".".to_owned(), "icvp".to_owned()),
                 (".".to_owned(), "vSrn".to_owned()),
                 (APPLICATIONS.to_owned(), "Iloc".to_owned()),
-                (APP.to_owned(), "Iloc".to_owned()),
                 (REPAIR.to_owned(), "Iloc".to_owned()),
+                (APP.to_owned(), "Iloc".to_owned()),
             ]
         );
     }

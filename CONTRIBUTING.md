@@ -1,8 +1,8 @@
-# Contributing to BongoCat
+# Contributing to peekapaw
 
 English | [简体中文](CONTRIBUTING.zh-CN.md)
 
-Thank you for helping improve BongoCat. Please keep contributions focused, understandable, and
+Thank you for helping improve peekapaw. Please keep contributions focused, understandable, and
 supported by repeatable verification.
 
 ## Before you start
@@ -18,7 +18,7 @@ supported by repeatable verification.
 
 ## Development setup
 
-BongoCat is developed on Windows and macOS. Linux is not a release target and is not required for
+peekapaw is developed on Windows and macOS. Linux is not a release target and is not required for
 routine validation.
 
 Install `rustup` (the repository pins the required toolchain), `just`, and Python 3. Run all commands

@@ -74,36 +74,36 @@ fn locale_source_uses_nested_snake_case_keys() {
 
 #[test]
 fn missing_locale_text_falls_back_to_english() {
-    assert_eq!(text("zh-CN", "navigation.settings.title"), "BongoCat 设置");
-    assert_eq!(text("zh-TW", "navigation.settings.title"), "BongoCat 設定");
+    assert_eq!(text("zh-CN", "navigation.settings.title"), "peekapaw 设置");
+    assert_eq!(text("zh-TW", "navigation.settings.title"), "peekapaw 設定");
     assert_eq!(
         text("ar-SA", "navigation.settings.title"),
-        "إعدادات BongoCat"
+        "إعدادات peekapaw"
     );
     assert_eq!(
         text("vi-VN", "navigation.settings.title"),
-        "Cài đặt BongoCat"
+        "Cài đặt peekapaw"
     );
     assert_eq!(
         text("pt-BR", "navigation.settings.title"),
-        "Configurações do BongoCat"
+        "Configurações do peekapaw"
     );
-    assert_eq!(text("ko-KR", "navigation.settings.title"), "BongoCat 설정");
+    assert_eq!(text("ko-KR", "navigation.settings.title"), "peekapaw 설정");
     assert_eq!(
         text("fr-FR", "navigation.settings.title"),
-        "Paramètres de BongoCat"
+        "Paramètres de peekapaw"
     );
     assert_eq!(
         text("ru-RU", "navigation.settings.title"),
-        "Настройки BongoCat"
+        "Настройки peekapaw"
     );
     assert_eq!(
         text("system", "navigation.settings.title"),
-        "BongoCat Settings"
+        "peekapaw Settings"
     );
     assert_eq!(
         text("de-DE", "navigation.settings.title"),
-        "BongoCat Settings"
+        "peekapaw Settings"
     );
 }
 

@@ -28,7 +28,7 @@
 //!
 //! `--extract-release-notes` is the fourth, and it composes the document the other two
 //! entry points publish: each changelog's entry for this version, followed by the download
-//! links, the model gallery and the sponsor list. Those last three are generated here
+//! links and the model gallery. Those last two are generated here
 //! rather than authored in the changelogs, because the asset names, the download URLs and
 //! the version are all facts this crate already owns — a hand-written copy in
 //! `CHANGELOG.md` would be a second place to correct on every release, with no gate that
@@ -91,10 +91,10 @@ use cargo_packager::{
 };
 use serde::{Deserialize, Serialize};
 
-/// Product name. Determines `BongoCat.app` and the installer product name.
-const PRODUCT_NAME: &str = "BongoCat";
+/// Product name. Determines `peekapaw.app` and the installer product name.
+const PRODUCT_NAME: &str = "peekapaw";
 /// The fixed product bundle identifier.
-const BUNDLE_IDENTIFIER: &str = "com.ayangweb.bongo-cat";
+const BUNDLE_IDENTIFIER: &str = "me.yeonhyuk.peekapaw";
 /// The oldest macOS release the product supports.
 const MACOS_MINIMUM_SYSTEM_VERSION: &str = "12.0";
 /// The product executable. `bongocat-update` pins this name for release archives.
@@ -221,7 +221,7 @@ const UPDATE_MANIFEST_NAME: &str = "latest.json";
 /// under. A release job can therefore only announce the payload it produced itself.
 const UPDATE_FRAGMENT_SUFFIX: &str = ".json";
 /// The repository that publishes releases; the manifest links its assets from here.
-const RELEASE_REPOSITORY_URL: &str = "https://github.com/ayangweb/BongoCat";
+const RELEASE_REPOSITORY_URL: &str = "https://github.com/BranKein/peekapaw";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -234,7 +234,7 @@ fn failure<T>(message: impl Into<String>) -> Result<T> {
     Err(Box::new(Failure(message.into())))
 }
 
-/// Every target BongoCat publishes artifacts for.
+/// Every target peekapaw publishes artifacts for.
 ///
 /// `bongocat-update::UpdateTargetTriple` declares the same three combinations
 /// for release-asset matching; `tools/tests/test_update_release_contract.py`
@@ -261,7 +261,7 @@ impl ReleaseTarget {
     ///
     /// One token per target, not one per kind of artifact, so the disk image, the
     /// bundle archive and the installer of a target are named after the same chip and
-    /// a reader cannot end up matching `BongoCat-<version>-aarch64.dmg` against an
+    /// a reader cannot end up matching `peekapaw-<version>-aarch64.dmg` against an
     /// artifact called something else. It is the Rust target architecture, which is
     /// also what a Homebrew cask writes in its own `arch` line, so a cask pinned to
     /// this token keeps resolving after the release renames anything.
@@ -335,7 +335,7 @@ impl ReleaseTarget {
             .find(|target| target.triple() == triple)
             .ok_or_else(|| {
                 Box::new(Failure(format!(
-                    "unsupported target {triple}; BongoCat ships {}",
+                    "unsupported target {triple}; peekapaw ships {}",
                     Self::ALL.map(Self::triple).join(", ")
                 ))) as Box<dyn std::error::Error>
             })
@@ -406,7 +406,7 @@ impl ReleaseTarget {
             ("macos", "x86_64") => Ok(Self::MacosX86_64),
             ("windows", "x86_64") => Ok(Self::WindowsX86_64),
             (os, arch) => failure(format!(
-                "{os}/{arch} is not a BongoCat release host; packaging must run on one of {}",
+                "{os}/{arch} is not a peekapaw release host; packaging must run on one of {}",
                 Self::ALL.map(Self::triple).join(", ")
             )),
         }
@@ -460,7 +460,7 @@ options:
   --extract-release-notes <file>
                            compose this version's release notes from CHANGELOG.md
                            and CHANGELOG.zh-CN.md, followed by the download
-                           links, model gallery and sponsors this tool knows, and
+                           links and model gallery this tool knows, and
                            write them to <file>, instead of packaging; takes no
                            other option
   --generate-signing-key <file>
@@ -891,8 +891,8 @@ fn packaging_config(
     config.identifier = Some(BUNDLE_IDENTIFIER.to_owned());
     config.description =
         Some("A desktop pet that reacts to your keyboard, mouse and gamepad input.".to_owned());
-    config.homepage = Some("https://github.com/ayangweb/BongoCat".to_owned());
-    config.authors = Some(vec!["ayangweb".to_owned()]);
+    config.homepage = Some("https://github.com/BranKein/peekapaw".to_owned());
+    config.authors = Some(vec!["peekapaw".to_owned()]);
     // No `license_file`: cargo-packager uses it only to add an end-user EULA page
     // to the NSIS installer, which the product does not ask for. The Apache-2.0
     // licence stays in the repository.
@@ -1341,36 +1341,10 @@ const RELEASE_NOTES_LANGUAGE_SEPARATOR: &str = "---";
 const MODELS_GALLERY_NAME: &str = "Awesome-BongoCat";
 const MODELS_GALLERY_URL: &str = "https://github.com/ayangweb/Awesome-BongoCat";
 
-/// The Homebrew tap macOS readers are pointed at as a third option.
-///
-/// The link goes to the tap's repository rather than to an install command, because
-/// this document is also rendered by the update window, which shows prose and links
-/// but has nowhere to put a shell command a reader could copy. The tap's own README
-/// carries `brew tap` and `brew install`.
-///
-/// `Homebrew` is the tool's own name, so the label is the same in both languages and
-/// is deliberately not a translation slot. The tap is a distribution channel this
-/// project does not build or sign, so it is named as one option among the two
-/// official disk images rather than as the recommended way to install.
-const HOMEBREW_TAP_NAME: &str = "Homebrew";
-const HOMEBREW_TAP_URL: &str = "https://github.com/ayangweb/Homebrew-BongoCat";
-
-/// The sponsors every release lists, in the order they are shown.
-///
-/// Names and URLs only, so both languages link the same two entries under their own
-/// heading. A sponsor that pays in a currency or in kind rather than in a link does
-/// not belong here: this list is the release's disclosure of who is funding the
-/// project, and it is shown in the same document as the install instructions.
-const RELEASE_SPONSORS: [(&str, &str); 2] = [
-    ("NexaRelay", "https://api.nexarelay.com"),
-    ("ChooseC API", "https://api.choosec.cn"),
-];
-
 /// One language's copy for the block the release appends after the changelog entry.
 ///
 /// The changelog says what changed; this says the things a reader of a release page
-/// cannot get out of it — where to get this version, where to get more models, and
-/// who sponsors the project. It is generated rather than authored in
+/// cannot get out of it — where to get this version and where to get more models. It is generated rather than authored in
 /// `CHANGELOG.md` because every fact in it is one this crate already owns: the asset
 /// names come from [`ReleaseTarget::download_asset`], the URLs from
 /// [`release_asset_url`], and the version from the same `CARGO_PKG_VERSION` the
@@ -1410,8 +1384,6 @@ struct ReleaseNoteAppendix {
     /// Heading of the models section. Its single row is a bare link: the gallery's own
     /// name says what it is, so a sentence describing it only repeats the heading.
     models_heading: &'static str,
-    /// Heading of the sponsors section.
-    sponsors_heading: &'static str,
 }
 
 const APPENDIX_ENGLISH: ReleaseNoteAppendix = ReleaseNoteAppendix {
@@ -1424,7 +1396,6 @@ const APPENDIX_ENGLISH: ReleaseNoteAppendix = ReleaseNoteAppendix {
     apple_silicon_label: "Apple Silicon",
     intel_label: "Intel",
     models_heading: "More models",
-    sponsors_heading: "Sponsors",
 };
 
 /// The two locales differ only in their headings and the ARM64 sentence.
@@ -1446,7 +1417,6 @@ const APPENDIX_CHINESE: ReleaseNoteAppendix = ReleaseNoteAppendix {
     apple_silicon_label: "Apple Silicon",
     intel_label: "Intel",
     models_heading: "更多模型",
-    sponsors_heading: "赞助商",
 };
 
 /// Upper bound on the announced changelog.
@@ -1496,7 +1466,7 @@ fn truncate_release_notes(notes: &str) -> String {
 /// thematic break into the one document the release page and the update window both show.
 ///
 /// What changed is only half of what a reader of a release page needs: the download
-/// links, the model gallery and the sponsor disclosure are the same for every version
+/// links and the model gallery are the same for every version
 /// and are facts this crate already holds, so they are generated here and appended to
 /// each language's block. They are deliberately *not* in the changelog files — a
 /// versioned record of a release is the wrong home for text that has to be restated by
@@ -1523,7 +1493,7 @@ fn extract_release_notes(output: &Path) -> Result<Vec<PathBuf>> {
 /// both the release page and the update window — is testable without a workspace.
 ///
 /// Each language gets the changelog entry and then the generated block, so a reader
-/// meets this release's install instructions and its sponsor disclosure under their
+/// meets this release's install instructions under their
 /// own language rather than after scrolling past the other one. The block comes last
 /// because the changelog opens with the upgrade notice: a reader who has to uninstall
 /// an old version first should read that before reaching for a download link.
@@ -1578,7 +1548,7 @@ fn render_release_note_appendix(copy: &ReleaseNoteAppendix) -> String {
         copy.windows_note,
     ));
     appendix.push_str(&format!(
-        "- **{}**: [{}]({}) | [{}]({}) | [{HOMEBREW_TAP_NAME}]({HOMEBREW_TAP_URL})\n\n",
+        "- **{}**: [{}]({}) | [{}]({})\n\n",
         copy.macos_label,
         copy.apple_silicon_label,
         release_asset_url(&ReleaseTarget::MacosAarch64.download_asset()),
@@ -1590,11 +1560,6 @@ fn render_release_note_appendix(copy: &ReleaseNoteAppendix) -> String {
     appendix.push_str(&format!(
         "- [{MODELS_GALLERY_NAME}]({MODELS_GALLERY_URL})\n\n"
     ));
-
-    appendix.push_str(&format!("## {}\n\n", copy.sponsors_heading));
-    for (name, url) in RELEASE_SPONSORS {
-        appendix.push_str(&format!("- [{name}]({url})\n"));
-    }
 
     // The callers set the blank lines around the block themselves — one against the
     // changelog entry, one against the language separator — so the block ends at its
@@ -2507,7 +2472,7 @@ mod tests {
     #[test]
     #[cfg(target_os = "macos")]
     fn the_shipped_repair_command_is_valid_shell() {
-        let script = super::repair_command("BongoCat.app");
+        let script = super::repair_command("peekapaw.app");
         let path = std::env::temp_dir().join("bongocat-repair-command-check.sh");
         std::fs::write(&path, &script).expect("write the repair command");
 
@@ -2625,7 +2590,7 @@ mod tests {
 
         assert_eq!(
             name,
-            format!("BongoCat_{}_x64.exe", env!("CARGO_PKG_VERSION"))
+            format!("peekapaw_{}_x64.exe", env!("CARGO_PKG_VERSION"))
         );
         assert!(
             !name.contains("-setup"),
@@ -2706,8 +2671,8 @@ mod tests {
     ///
     /// The Apple disk image used to be named `arm64` while the archive beside it was
     /// named `aarch64` and the manifest key was `macos-aarch64`, so one release
-    /// uploaded `BongoCat-<version>-arm64.dmg`, shipped
-    /// `BongoCat-<version>-aarch64.app.tar.gz` and announced `macos-aarch64` for the
+    /// uploaded `peekapaw-<version>-arm64.dmg`, shipped
+    /// `peekapaw-<version>-aarch64.app.tar.gz` and announced `macos-aarch64` for the
     /// same machine. Three spellings of one chip, none of which any other layer had to
     /// agree with. Naming is not cosmetic here: the release notes link these names and
     /// the release workflow asserts them, so a second spelling produces a download link
@@ -2866,7 +2831,7 @@ mod tests {
                     version: version.to_owned(),
                     entry: super::ManifestEntry {
                         url: format!(
-                            "https://github.com/ayangweb/BongoCat/releases/download/v{version}/BongoCat-{key}.{extension}"
+                            "https://github.com/BranKein/peekapaw/releases/download/v{version}/peekapaw-{key}.{extension}"
                         ),
                         signature: format!("signature-for-{key}"),
                         format: format.to_owned(),
@@ -2940,7 +2905,7 @@ mod tests {
             serde_json::to_vec_pretty(&super::ManifestFragment {
                 version: version.to_owned(),
                 entry: super::ManifestEntry {
-                    url: format!("https://github.com/ayangweb/BongoCat/releases/download/v{version}/x.app.tar.gz"),
+                    url: format!("https://github.com/BranKein/peekapaw/releases/download/v{version}/x.app.tar.gz"),
                     signature: "signature".to_owned(),
                     format: "app".to_owned(),
                 },
@@ -3024,7 +2989,7 @@ mod tests {
                 serde_json::to_vec_pretty(&super::ManifestFragment {
                     version: version.to_owned(),
                     entry: super::ManifestEntry {
-                        url: "https://github.com/ayangweb/BongoCat/releases/download/v0.0.1/x"
+                        url: "https://github.com/BranKein/peekapaw/releases/download/v0.0.1/x"
                             .to_owned(),
                         signature: "signature".to_owned(),
                         format: "app".to_owned(),
@@ -3160,11 +3125,11 @@ mod tests {
     fn the_bundle_archive_roots_at_the_bundle_directory() {
         let root = std::env::temp_dir().join("bongocat-packaging-bundle-archive");
         let _ = std::fs::remove_dir_all(&root);
-        let bundle = root.join("BongoCat.app");
+        let bundle = root.join("peekapaw.app");
         std::fs::create_dir_all(bundle.join("Contents/MacOS")).expect("bundle directory");
         std::fs::write(bundle.join("Contents/MacOS/bongocat-app"), "binary").expect("write file");
 
-        let archive = root.join("BongoCat.app.tar.gz");
+        let archive = root.join("peekapaw.app.tar.gz");
         super::write_bundle_archive(&bundle, &archive).expect("archive the bundle");
 
         let file = std::fs::File::open(&archive).expect("open the archive");
@@ -3186,13 +3151,13 @@ mod tests {
         assert!(
             entries
                 .iter()
-                .any(|entry| entry.trim_end_matches('/') == "BongoCat.app"),
+                .any(|entry| entry.trim_end_matches('/') == "peekapaw.app"),
             "the archive must root at the bundle directory, got {entries:?}"
         );
         assert!(
             entries
                 .iter()
-                .any(|entry| entry == "BongoCat.app/Contents/MacOS/bongocat-app"),
+                .any(|entry| entry == "peekapaw.app/Contents/MacOS/bongocat-app"),
             "the bundle contents must sit under that root, got {entries:?}"
         );
     }
@@ -3240,13 +3205,9 @@ mod tests {
             format!(
                 "## {downloads}\n\n\
                  - **{windows_label}**: [{windows_arch}]({windows_url}) | {windows_note}\n\
-                 - **{macos_label}**: [{apple_silicon}]({apple_url}) | [{intel}]({intel_url}) | \
-                 [Homebrew](https://github.com/ayangweb/Homebrew-BongoCat)\n\n\
+                 - **{macos_label}**: [{apple_silicon}]({apple_url}) | [{intel}]({intel_url})\n\n\
                  ## {models}\n\n\
-                 - [{gallery}]({gallery_url})\n\n\
-                 ## {sponsors}\n\n\
-                 - [NexaRelay](https://api.nexarelay.com)\n\
-                 - [ChooseC API](https://api.choosec.cn)",
+                 - [{gallery}]({gallery_url})",
                 downloads = copy.downloads_heading,
                 windows_label = copy.windows_label,
                 windows_arch = copy.windows_architecture_label,
@@ -3260,7 +3221,6 @@ mod tests {
                 models = copy.models_heading,
                 gallery = super::MODELS_GALLERY_NAME,
                 gallery_url = super::MODELS_GALLERY_URL,
-                sponsors = copy.sponsors_heading,
             )
         };
 
@@ -3330,9 +3290,8 @@ mod tests {
                  plain text",
             );
         }
-        // Per language: one installer, two disk images, the tap, the gallery and both
-        // sponsors.
-        assert_eq!(links, 14, "unexpected link count in {notes}");
+        // Per language: one installer, two disk images and the gallery.
+        assert_eq!(links, 8, "unexpected link count in {notes}");
     }
 
     /// The two sources sit at the same level and in a fixed order: the changelog's own

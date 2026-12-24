@@ -1338,14 +1338,17 @@ impl Render for SettingsView {
             .search_keywords(language, ["settings.app_system.updates.title"]);
         let app_logging_keywords = SettingsNavigationPage::AppSystem
             .search_keywords(language, ["settings.app_system.logging.title"]);
+        let updates_available = snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.build_info.updates_available);
         let app_system_page = SettingPage::new(SettingsNavigationPage::AppSystem.title(language))
             .icon(SettingsNavigationPage::AppSystem.icon())
             .title_suffix(page_reporter(
                 SettingsNavigationPage::AppSystem,
                 navigation_memory.clone(),
             ))
-            .groups(vec![
-            SettingGroup::new()
+            .groups([
+            Some(SettingGroup::new()
                 .title(bongocat_i18n::text(
                     language.catalog_locale(),
                     "settings.app_system.desktop.title",
@@ -1455,8 +1458,8 @@ impl Render for SettingsView {
                         ),
                     ));
                     items
-                }, &app_desktop_keywords)),
-            SettingGroup::new()
+                }, &app_desktop_keywords))),
+            updates_available.then(|| SettingGroup::new()
                 .title(bongocat_i18n::text(
                     language.catalog_locale(),
                     "settings.app_system.updates.title",
@@ -1525,8 +1528,8 @@ impl Render for SettingsView {
                         .disabled(check_for_updates_interval_gate.disables_controls()),
                     );
                     items
-                }, &app_updates_keywords)),
-            SettingGroup::new()
+                }, &app_updates_keywords))),
+            Some(SettingGroup::new()
                 .title(bongocat_i18n::text(
                     language.catalog_locale(),
                     "settings.app_system.logging.title",
@@ -1579,8 +1582,8 @@ impl Render for SettingsView {
                         ),
                     )
                     .disabled(editing_blocked),
-                ], &app_logging_keywords)),
-        ]);
+                ], &app_logging_keywords))),
+        ].into_iter().flatten());
 
         // The model library is a flat grid of self-drawn cards, so its page drops
         // the window-wide Outline surface. Model behavior is a separate page and

@@ -259,10 +259,10 @@ struct Fixture {
 /// Sign a bundle archive, then serve it and a manifest that announces it.
 fn fixture(name: &str) -> Fixture {
     let root = scratch(name);
-    let payload = root.join("BongoCat.app.tar.gz");
+    let payload = root.join("peekapaw.app.tar.gz");
     write_archive(
         &payload,
-        &[("BongoCat.app/Contents/MacOS/bongocat-app", "new-binary")],
+        &[("peekapaw.app/Contents/MacOS/bongocat-app", "new-binary")],
     );
 
     let (public_key, signature) = sign_payload(&payload);
@@ -563,8 +563,8 @@ fn installing_replaces_the_configured_bundle() {
     write_archive(
         &payload,
         &[
-            ("BongoCat.app/Contents/MacOS/bongocat-app", "new-binary"),
-            ("BongoCat.app/Contents/Resources/models/a.moc3", "new-model"),
+            ("peekapaw.app/Contents/MacOS/bongocat-app", "new-binary"),
+            ("peekapaw.app/Contents/Resources/models/a.moc3", "new-model"),
         ],
     );
     let (public_key, signature) = sign_payload(&payload);

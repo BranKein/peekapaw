@@ -5,7 +5,7 @@
 首发平台：Windows 10 1903+、macOS 12+
 后续平台：Linux（首发后评估）
 
-> BongoCat 采用单一 Rust 应用。GPUI 负责设置界面，Rust 平台模块直接负责输入、窗口、系统集成和 GPU 渲染。
+> peekapaw 采用单一 Rust 应用。GPUI 负责设置界面，Rust 平台模块直接负责输入、窗口、系统集成和 GPU 渲染。
 
 ## 1. 设计结论
 
@@ -21,7 +21,7 @@ Rust 2024 edition application
 
 主要决策：
 
-- BongoCat 自有应用代码统一使用 Rust。
+- peekapaw 自有应用代码统一使用 Rust。
 - Windows 只发布 `x86_64-pc-windows-msvc`，不构建或发布 x86 与原生 ARM64；Windows on ARM 通过系统 x64 仿真运行该构建。
 - GPUI 只负责常规设置 UI，不承担模型渲染。
 - 模型窗口由 Rust 平台模块直接创建和管理，与 GPUI 设置窗口共享同一应用生命周期。
@@ -49,7 +49,7 @@ Rust 2024 edition application
 - 双平台手柄 backend 固定使用 `ayangweb/gilrs` 精确 commit：Windows 为 WGI，macOS 为 IOHID；
   `bongocat-platform` 只保留强类型事件/axis、连接 generation、Reset 重播和产品阈值适配，所有
   驱动、mapping 与 backend 生命周期修复进入 fork（ADR-0066）。
-- 官方 Cubism Core 是预编译厂商二进制，是“应用代码纯 Rust”的唯一 FFI 例外；BongoCat 业务逻辑不得进入 SDK bridge。
+- 官方 Cubism Core 是预编译厂商二进制，是“应用代码纯 Rust”的唯一 FFI 例外；peekapaw 业务逻辑不得进入 SDK bridge。
 - Linux 不进入首发范围，但共享业务 crate 不得依赖 Win32/AppKit 类型，不得故意封死后续 backend。
 
 ## 1.1 插件系统
@@ -131,7 +131,8 @@ Rust 2024 edition application
   `just dev` / `just dev-smoke` 由 `tools/dev_plugins.py` 直接构建当前主机平台插件到
   `target/plugin-dev`，再以 `BONGOCAT_PLUGIN_DEV_DIRECTORY` 注入应用。
   Development 启动后由产品自身的安装目录发现可用插件，不自动安装或重新安装已卸载的插件。
-  生产环境从 `plugin-catalog` 分支的签名 `plugins.json` 发现列表；两个环境复用插件中心的
+  生产环境在 peekapaw 发布自己的 catalog 之前不发现新插件（ADR-0104），之后从 `plugin-catalog`
+  分支的签名 `plugins.json` 发现列表；两个环境复用插件中心的
   安装、更新、启用、禁用和卸载路径。
   清单按插件 ID 选择最新兼容版本，展示已安装/可用版本；网络与目录 IO 不阻塞 tick/action owner。
   番茄时钟、按键音效、输入法状态均声明 `app_versions: ">=2.3.1"`，不限制应用的最高版本。
@@ -183,7 +184,7 @@ Rust 2024 edition application
 - 允许通过窄 FFI 调用官方 Cubism Core 平台二进制，因为 `.moc3` 运行依赖厂商 SDK。
 - 操作系统 API、GPU driver 和系统 framework 不属于应用语言范围。
 
-因此对外准确表述应为“BongoCat 应用代码使用 Rust 重写”，而不是“最终二进制完全不含任何非 Rust 代码”。
+因此对外准确表述应为“peekapaw 应用代码使用 Rust 重写”，而不是“最终二进制完全不含任何非 Rust 代码”。
 
 ## 3. 目标与非目标
 
@@ -204,7 +205,7 @@ Rust 2024 edition application
 - 不提供进程内插件 ABI。
 - 不要求 Windows/macOS 像素完全一致。
 - 不把 GPUI fork、Zed 私有 UI crate 或第三方输入库变成业务 API。
-- 历史版本只作为行为与模型资源参考；BongoCat 不读取或导入旧 Tauri/Pinia 配置。
+- 历史版本只作为行为与模型资源参考；peekapaw 不读取或导入旧 Tauri/Pinia 配置。
 - 不在技术 spike 通过前完整迁移所有产品功能。
 
 ## 4. 设计原则
@@ -292,7 +293,7 @@ GPUI 仍是 pre-1.0，公共渲染 API 也没有稳定的 Windows/macOS 外部 L
   transport 指标；不得包含具体按键、原始事件或时间戳。即使 queue full 等 transport-only 变化
   未推进 runtime revision，settings service 也必须观察投影变化并推进 settings revision。
 - 设置 UI 采用 visual-first 契约（ADR-0054）：项目只定义并绘制用户可见、可操作的内容。
-  BongoCat 不维护项目自有 AccessKit tree、native bridge、辅助技术 action、隐藏 label/action
+  peekapaw 不维护项目自有 AccessKit tree、native bridge、辅助技术 action、隐藏 label/action
   或只为辅助技术存在的文案；`gpui-kit` 传递提供的默认语义不作为项目 UI contract。
 - 可见控件、键盘导航、focus、loading/error 和 value 共用同一份 UI snapshot；实现和 smoke
   只为可见行为建立断言，不复制辅助语义状态。
@@ -334,7 +335,7 @@ GPUI 仍是 pre-1.0，公共渲染 API 也没有稳定的 Windows/macOS 外部 L
   收窄为“可见行与 mutator 同源”）的落地。
 - `shortcuts.model_behaviors_enabled` 默认关闭是对旧版行为的刻意收窄：旧版在模型加载完成后无条件为
   每个 motion 和 expression 自动分配一整层 `primary + [Shift/Alt] + 数字/字母` 组合键，用户没有
-  拒绝的机会。BongoCat 按维护者决定移植这套自动分配，但把"是否让这些组合键真正生效"交给用户。
+  拒绝的机会。peekapaw 按维护者决定移植这套自动分配，但把"是否让这些组合键真正生效"交给用户。
   该开关只作用于 motion/expression 绑定，不得清空或改写配置中的绑定，也不得连带禁用
   `open_settings`、overlay 显隐以及三个模型输入忽略开关等应用级快捷键——应用级快捷键有它自己的开关。
 - `model.behavior_names` 是每个模型每个行为一行的自定义显示名，`behavior_id` 与快捷键绑定、随机播放
@@ -479,7 +480,7 @@ ui protocol <------- app -------> runtime <------- platform adapters
 ## 7. 仓库布局
 
 ```text
-BongoCat/
+peekapaw/
   Cargo.toml                  正式 workspace 根
   Cargo.lock
   rust-toolchain.toml
@@ -787,7 +788,7 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
   需要该实例是自带 `platform` ivar 的 `GPUIApplication` 子类（ADR-0032「macOS 弹框实现修正」）。
 - macOS 的「授权/去设置」动作在 ADR-0078 之后是 `permission-flow` 的 `INPUT_MONITORING` 引导
   面板：它把用户送到「系统设置 → 隐私与安全性 → 输入监控」并显示拖拽授权引导。该动作前先执行
-  `tccutil reset ListenEvent com.ayangweb.bongo-cat`，因此每次进入流程都从「未授权」开始。面板的
+  `tccutil reset ListenEvent me.yeonhyuk.peekapaw`，因此每次进入流程都从「未授权」开始。面板的
   语言跟随产品语言（`CFBundleLocalizations` + 本应用域的 `AppleLanguages`），拖拽目标取自当前
   可执行文件所在的 bundle。`permission-flow` 的 Swift 静态库带来两项构建前提：链接它的每个包都要
   在自己的 build script 里加 Swift 运行时 rpath，打包要把 `PermissionFlow_PermissionFlow.bundle`
@@ -797,7 +798,7 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
 - `FlagsChanged` 的 down/up 方向必须在 callback 中冻结，按优先级依次使用：事件 flags 相对上一个 `FlagsChanged` 事件的**设备位**跳变（flags 低 8 位中每个物理修饰键有独立 bit，左右天然区分，同侧兄弟键按住时家族 flag 不清零也不影响）、家族 flag 位跳变（rdev `LAST_FLAGS` 同思路）、按 callback 记录的前一边沿交替。HID head tap 下设备位跳变覆盖全部常规修饰键事件；session tail 上观察到的右 Shift 事件缺失/不变序列由交替回退兜底。decoder 状态不属于 runtime pressed state，并随任何 `Reset` 清空，周期校正强制释放候选时必须同步清除 decoder 记录。不得等到 consumer drain 时用较新的全局状态反推旧事件，无法识别的修饰键必须触发可观测 `Reset`。
 - CapsLock 是唯一例外，必须单独处理而不是纳入上述交替规则。实测 macOS 27.0 arm64、同机 listen-only `kCGHIDEventTap` head tap：**N 次物理点按恰好投递 N 个 `FlagsChanged`，物理松开不投递任何事件**。`AlphaShift` 位是驱动在按下时翻转的**锁存**位，不是物理边沿；Apple 的无状态 Caps Lock 掩码 `NX_ALPHASHIFT_STATELESS_MASK (0x01000000)` 与 `NX_DEVICE_ALPHASHIFT_STATELESS_MASK (0x00000080)` 在事件 flags 中始终为 0。锁存键没有 `kCGEventKeyUp`，因此该键的物理释放**在平台层不可表达**，任何解码都无法恢复。平台按产品既定的「短暂触发」语义处理：`FlagsChanged` 到达即成为按下候选，候选存活 `100 ms` 后由 adapter 合成唯一的释放边沿，并通过 `set_pressed(57, false)` 重新锚定 decoder，使下一次点按重新解码为按下。该 `100 ms` 是 Caps Lock 行为的一部分，**不是可配置项**，也**不是**已移除的 `input.keyboard.release_fallback_timeout_ms`：后者要回答「用户是否仍按着」这个真实释放问题，本键没有可保留的按压状态。其余修饰键一律不得纳入该定时释放。
 - 对键盘和鼠标 pressed set 分别使用 `CGEventSourceKeyState`、`CGEventSourceButtonState` 校正；右侧修饰键键码（54/60/61/62）在按住时也返回 false，必须同时查询其家族主键码（55/56/58/59）作为状态来源；保留 0–31 号 mouse button 身份，按统一的 `250 ms`/连续 `2` 次缺失策略确认释放，睡眠、锁屏、权限变化和 tap 重启时直接复位。CapsLock 的 `CGEventSourceKeyState(CombinedSessionState, 57)` 返回的是**锁存**状态而非物理键状态，因此周期校正无法代替该键自己的释放边沿；这正是 CapsLock 必须在 adapter 内单独定时的原因。
-- 手柄由 `ayangweb/gilrs` 固定 commit 的 IOHID backend 提供；不再由 BongoCat 枚举
+- 手柄由 `ayangweb/gilrs` 固定 commit 的 IOHID backend 提供；不再由 peekapaw 枚举
   `GCExtendedGamepad` 或管理 GameController background policy。连接分配新的项目 generation，按钮/
   连接边沿进入可靠队列，axis 进入固定容量 keyed latest-values；全局 Reset 后以相同 connection
   重播 gilrs 已缓存的 current held state，断开后的旧 generation 不得作用于重连设备。backend
@@ -840,10 +841,10 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
   不透明 HWND blt swap chain，同时支持 OBS BitBlt 与 Windows Graphics Capture。
 - DPI：Per-Monitor-V2，处理 `WM_DPICHANGED`、显示器热插拔和负坐标。
 - 输入：Raw Input、状态校正、可选低级 hook、gilrs/WGI 手柄。
-- 产品图标：`bongocat-app` 在构建期把 BongoCat 自有 `.ico` 编译进 Windows executable，用于窗口、
+- 产品图标：`bongocat-app` 在构建期把 peekapaw 自有 `.ico` 编译进 Windows executable，用于窗口、
   任务栏和文件身份；它不再是托盘图标来源，托盘也不会回退到系统通用应用图标。
 - 托盘：`tray-icon 0.26.1` 拥有 `TrayIcon` 和固定 GUID，直接依赖的 `muda 0.21.2` 拥有一个由托盘和
-  overlay 右键共用的 popup 根。Windows 状态图标从 BongoCat 自有
+  overlay 右键共用的 popup 根。Windows 状态图标从 peekapaw 自有
   `resources/icons/tray-windows.png` 解码；托盘隐藏点击恢复和 overlay 右键入口均由该唯一菜单 owner
   管理，overlay 弹出使用自身 HWND，不借用托盘隐藏窗口。共用菜单根包含设置入口、模型窗口操作分组（显隐、
   穿透、置顶、鼠标移入隐藏）、可用的更新入口和退出。
@@ -864,7 +865,7 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
 ### 10.2 macOS
 
 - 应用：GPUI/AppKit 主事件循环，平台 UI 操作固定在 main thread。
-- 产品图标：`.app` 的 `Info.plist` 以 `CFBundleIconFile` 指向随 bundle 签名封装的 BongoCat 自有
+- 产品图标：`.app` 的 `Info.plist` 以 `CFBundleIconFile` 指向随 bundle 签名封装的 peekapaw 自有
   `.icns`；该键与 bundle 的其余生成键由打包工具写入，仓库只保留 `macos/Info.plist` overlay
   （`LSMultipleInstancesProhibited`、`NSPrincipalClass`），打包入口在签名前验证元数据与资源存在。
 - Overlay：通过 `objc2` 创建透明 nonactivating `NSPanel`；无已保存 bounds 时以
@@ -892,7 +893,7 @@ Windows 验收覆盖 PixPin `Ctrl+Alt+A`、Win+L、PrintScreen、UAC、管理员
 - Spaces：按配置设置 collection behavior 和 full-screen auxiliary。
 - 输入：CGEventTap、状态校正、gilrs/IOHID 手柄。
 - 菜单栏：`tray-icon 0.26.1` 在 macOS 主线程拥有 `NSStatusItem`，同一份直接依赖的
-  `muda 0.21.2` owner 持有一个由托盘和 overlay 右键共用的 popup 根；状态图标使用 BongoCat 自有
+  `muda 0.21.2` owner 持有一个由托盘和 overlay 右键共用的 popup 根；状态图标使用 peekapaw 自有
   `resources/icons/tray-macos.png` 并作为 template image。overlay 右键通过 content `NSView` 在同一主线程
   调用同一棵菜单树，不借用托盘状态项。登录启动在 macOS 13+ Production `.app` 使用
   `SMAppService.mainAppService`。macOS 12 和 Development 构建明确报告 capability unsupported，不回退到
@@ -1253,7 +1254,7 @@ runtime，不占用命令队列，也不消费任何窗口事件；click-through
 应用身份：
 
 ```text
-com.ayangweb.bongo-cat
+me.yeonhyuk.peekapaw
 ```
 
 构建产物携带不可变的 `Development` 或 `Production` 环境。环境由构建入口显式选择，运行时参数、环境变量和设置项均不能切换。两个环境使用相同 schema 和相对目录结构，只改变数据根目录：
@@ -1268,18 +1269,18 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
 
 | 平台    | Development                                                         | Production                                                         |
 | ------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Windows | `%APPDATA%\com.ayangweb.bongo-cat\development\`                     | `%APPDATA%\com.ayangweb.bongo-cat\production\`                     |
-| macOS   | `~/Library/Application Support/com.ayangweb.bongo-cat/development/` | `~/Library/Application Support/com.ayangweb.bongo-cat/production/` |
+| Windows | `%APPDATA%\me.yeonhyuk.peekapaw\development\`                     | `%APPDATA%\me.yeonhyuk.peekapaw\production\`                     |
+| macOS   | `~/Library/Application Support/me.yeonhyuk.peekapaw/development/` | `~/Library/Application Support/me.yeonhyuk.peekapaw/production/` |
 
 每个根目录包含 `config.json`、`window-state.json`、`models/`、`model-overrides/`、`backups/`、`logs/`、`updates/` 和 `locks/`，运行期间另有 `agent-events/`（ADR-0103）。`model-overrides/` 是预置模型用户侧内容的命名空间（每张替换封面一个 `<id>/resources/cover.png`），因为预置包位于 app 包内、不可写；它与 `models/` 一样只被设置页与 app 层写入。锁、单实例命名、更新 channel 和诊断同样按环境隔离；任何环境不得读取、写入或 fallback 到另一个环境。`updates/` 是保留给更新的环境私有命名空间：当前 `cargo-packager-updater` 使用进程临时文件/目录下载和暂存载荷，不落在该目录下，因此 `updates/` 当前无写入方，仅作为环境形状契约的一部分保留。`StorageLayout` 只描述这些用户数据路径；安装器使用平台 `InstallationLayout` 描述 product files root，不能从用户数据根推导或操作安装目录。
 
-预置模型属于 product files：macOS 从 `BongoCat.app/Contents/Resources/models` 解析，Windows 从
+预置模型属于 product files：macOS 从 `peekapaw.app/Contents/Resources/models` 解析，Windows 从
 `bongocat-app.exe` 同级 `resources/models` 解析。仅未打包的开发二进制可在该相对路径缺失时回退到
 仓库 `resources/models`；安装产物不得依赖源码树、当前工作目录或用户数据目录。
 
 要求：
 
-- BongoCat 配置从全新 schema 开始，不读取、不探测、不导入旧 Tauri/Pinia store。
+- peekapaw 配置从全新 schema 开始，不读取、不探测、不导入旧 Tauri/Pinia store。
 - JSON key 使用 `snake_case`，字段按当前领域语义命名，不提供旧字段 alias。
 - 初始版本是全新的，当前完整配置统一使用 `schema_version: 1`。v1 直接包含完整的
   `model.selected_model: { id, source }`、用户导入模型的元数据列表 `model.imported_models` 与内置
@@ -1381,7 +1382,7 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   `standard`；两类都没有则以 `InvalidPackage` 拒绝。该结果由 store API 返回并写入 config，
   不在 UI 每次渲染时重新扫描。手工复制进 store 的异常目录若没有 metadata，只有在仍能通过
   同一资源判定时才临时投影模式；无效目录不显示模式 Badge。
-- 一个 Mver 源产出**多个** BongoCat 模型：每种输入模式各自转换成一个包，各自分配随机 UUID
+- 一个 Mver 源产出**多个** peekapaw 模型：每种输入模式各自转换成一个包，各自分配随机 UUID
   v4 存储键与元数据记录，因此三种模式是模型列表里三个可独立启用/改名/删除的条目。每个转换
   模型把所选 legacy source section 的模式写入 `model.imported_models[].input_mode`；模式事实来自
   source section，不从转换后目录形状或标题反推。每个模式独立提交——某个模式的键位图损坏不
@@ -1521,7 +1522,7 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   切换失败即中止删除，绝不在 runtime 仍持有该包时移除文件。删除本身仍以 rename 后删除事务退休；
   同 ID preset 不得阻止删除 installed 副本。成功刷新 catalog，并把回退后的选择一并反映到快照。
 - 更新的 manifest 获取、版本比较、下载、验签、安装与重启由 `cargo-packager-updater 0.2.3` 承担；
-  `bongocat-update` 只保留 BongoCat 侧策略与诊断契约，不自行实现传输或替换层。信任模型为
+  `bongocat-update` 只保留 peekapaw 侧策略与诊断契约，不自行实现传输或替换层。信任模型为
   **detached minisign 签名**：发行载荷必须由发布私钥签名，客户端以编译进构建的公钥校验，
   私钥不得进入源码、产物或配置。签名端与打包端是同一个 crate（`cargo_packager::sign`），
   因此签名器与验签器不会各自演进。ADR-0021、ADR-0022、ADR-0025 与 ADR-0026 定义的 detached
@@ -1531,8 +1532,10 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   macOS bundle 名全部是编译期常量，任何用户配置、CLI 或运行时输入都不能改变它们。Development
   构建的 channel 不允许联网或安装，`check` 与 `install` 在发出任何请求前即失败关闭；Production
   构建从公开发行渠道更新。更新 channel 按环境隔离是 `AGENTS.md` §10 的约束，独立于各 ADR。
-- 签名公钥缺失时失败关闭：应用公钥以 `release-trust/app.pub` 为版本化事实来源，并由
-  `RELEASE_SIGNING_KEY` 在编译期嵌入（key ID `DF5E2C9D255DD85E`）；插件公钥独立位于
+- peekapaw 尚无发布密钥和 Release：`RELEASE_SIGNING_KEY` 为 `None`，更新入口不显示，也不发出任何请求；
+  Production 插件来源为 `InstalledOnly`，不读取远程 catalog（ADR-0104）。
+- 签名公钥缺失时失败关闭：启用更新后，应用公钥以 `release-trust/app.pub` 为版本化事实来源，并由
+  `RELEASE_SIGNING_KEY` 在编译期嵌入；插件公钥独立位于
   `release-trust/plugin.pub`，由 `PLUGIN_RELEASE_SIGNING_KEY` 编译期嵌入。运行时绝不从
   可写配置路径读取公钥。应用公钥缺失、空串或纯空白时 runtime 在发出任何请求前即返回
   `update_signature_key_missing`，绝不静默接受未签名载荷。`UpdateRuntime::is_available()` 仅在
@@ -1553,16 +1556,16 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
   标题匹配而不是按版本号搜索文本，因此正文里提到的版本、`###` 子标题和围栏代码块里的示例都不会
   被误当条目；版本在 changelog 里没有条目时提取直接失败，而不是发出一份描述别的版本的说明。
 
-- 更新载荷：macOS 为已完成的 `.app` 打包成的 `BongoCat-<version>-<arch>.app.tar.gz`，
-  架构段是 `aarch64` / `x64`（归档根必须是 `BongoCat.app/`，库会丢弃根条目再装到 bundle 路径）；
-  Windows 复用已发布的 NSIS 安装器 `BongoCat_<version>_x64.exe`。载荷名不带 target triple：
+- 更新载荷：macOS 为已完成的 `.app` 打包成的 `peekapaw-<version>-<arch>.app.tar.gz`，
+  架构段是 `aarch64` / `x64`（归档根必须是 `peekapaw.app/`，库会丢弃根条目再装到 bundle 路径）；
+  Windows 复用已发布的 NSIS 安装器 `peekapaw_<version>_x64.exe`。载荷名不带 target triple：
   该文件只可能出现在它所属的那个平台上，重复平台后缀对读者和 updater 都没有信息量，而扩展名
   已经足以区分它和 Windows 安装器。`.dmg` 不是更新载荷——它是人工安装路径。
   签名是打包流程的最后一步：minisign 签名覆盖发布时的确切字节，签名后不得改名、重压缩或 strip。
 - 传输与安装由库承担，启用 Rustls 与 HTTPS；库的 `reqwest` 后端不启用。安装位置：macOS 由库从
   运行中的可执行文件推导其所属 `.app` 并整包替换；Windows 由库运行下载到的安装器
   （`install_mode = Quiet` → NSIS `/S` 静默、`/R` 重启）后自行退出进程，因此
-  `UpdateOutcome::Installed` 只在 macOS 可观测。安装根为 `$LOCALAPPDATA\Programs\BongoCat`，
+  `UpdateOutcome::Installed` 只在 macOS 可观测。安装根为 `$LOCALAPPDATA\Programs\peekapaw`，
   用户可写，不需要提权。
 - 库的错误、配置与平台类型不得扩散为项目公共 API。`cargo_packager_updater::Error` 在
   `bongocat-update` 边界内映射为 14 个稳定错误码，未识别的变体降级为 `update_internal_failed`；
@@ -1759,7 +1762,7 @@ Windows 使用 D3D11，macOS 使用 Metal。模型窗口不嵌入 GPUI renderer�
 
 ### ADR-005：Cubism 是唯一厂商 FFI 边界
 
-允许调用官方 Cubism Core；BongoCat 业务不得进入 SDK bridge。
+允许调用官方 Cubism Core；peekapaw 业务不得进入 SDK bridge。
 
 ### ADR-006：首发不支持 Linux，但不封死 Linux
 
@@ -1771,7 +1774,7 @@ Windows 使用 D3D11，macOS 使用 Metal。模型窗口不嵌入 GPUI renderer�
 
 ### ADR-008：应用身份与存储环境隔离
 
-Bundle ID 固定为 `com.ayangweb.bongo-cat`。Development 与 Production 使用相同数据结构和不同存储根，BongoCat 不读取旧配置。
+Bundle ID 固定为 `me.yeonhyuk.peekapaw`。Development 与 Production 使用相同数据结构和不同存储根，peekapaw 不读取旧配置。
 
 ### ADR-011：渐进实现与发布门禁分离
 
@@ -1838,7 +1841,7 @@ Windows 由安装器 `/R` 负责。明确不做下载取消。**记录一处与 
 更新库改为 `cargo-packager-updater 0.2.3`，信任模型改为 detached minisign 签名。签名端与打包端
 是同一个 crate（`cargo_packager::sign`），签名器与验签器不会各自演进。发行清单是一份共享
 `latest.json`（库的 *static* 形状，含 `<os>-<arch>` 平台映射），由每个 target 的 fragment 合并
-而成；macOS 载荷是根为 `BongoCat.app/` 的 `.app.tar.gz`，Windows 载荷复用已发布的 NSIS 安装器；
+而成；macOS 载荷是根为 `peekapaw.app/` 的 `.app.tar.gz`，Windows 载荷复用已发布的 NSIS 安装器；
 两者各附一个 `.sig`，签名是打包流程的最后一步。本 ADR 取代 ADR-0029 的更新库与签名部分，并记录
 换实现新引入的能力损失（归档完整性校验、per-platform 资产匹配、公钥轮换窗）与待验证项。
 
@@ -1864,7 +1867,7 @@ HWND/`NSView` 弹出与托盘共用的菜单树。第三方类型、句柄和错
 ### ADR-0066：gilrs 手柄后端边界
 
 Windows/macOS 手柄统一使用 `ayangweb/gilrs` 固定 commit，平台只保留强类型输入与 generation/axis
-适配。BongoCat 不再维护 XInput/GameController backend；fork 已提供 bounded queue/epoch、authoritative
+适配。peekapaw 不再维护 XInput/GameController backend；fork 已提供 bounded queue/epoch、authoritative
 reset、macOS/WGI bounded stop/join 和 target-scoped compile guard，Windows WGI 焦点矩阵与双平台物理/
 长期证据仍是完成门禁，相关修复不在产品层增加 workaround。
 

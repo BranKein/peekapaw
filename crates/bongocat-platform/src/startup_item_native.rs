@@ -2,7 +2,7 @@ use crate::{StartupItemEnvironment, StartupItemError, StartupItemState};
 use auto_launch::{AutoLaunch, AutoLaunchBuilder, MacOSLaunchMode, WindowsEnableMode};
 
 const PRODUCT_ARGUMENTS: [&str; 2] = ["--run-seconds", "0"];
-const PRODUCT_BUNDLE_IDENTIFIER: &str = "com.ayangweb.bongo-cat";
+const PRODUCT_BUNDLE_IDENTIFIER: &str = "me.yeonhyuk.peekapaw";
 
 pub(super) fn state(
     environment: StartupItemEnvironment,
@@ -92,8 +92,8 @@ fn backend(environment: StartupItemEnvironment) -> Result<AutoLaunch, StartupIte
 
 const fn app_name(environment: StartupItemEnvironment) -> &'static str {
     match environment {
-        StartupItemEnvironment::Development => "BongoCat Development",
-        StartupItemEnvironment::Production => "BongoCat Production",
+        StartupItemEnvironment::Development => "peekapaw Development",
+        StartupItemEnvironment::Production => "peekapaw Production",
     }
 }
 
@@ -105,11 +105,11 @@ mod tests {
     fn environments_use_distinct_stable_app_names() {
         assert_eq!(
             app_name(StartupItemEnvironment::Development),
-            "BongoCat Development"
+            "peekapaw Development"
         );
         assert_eq!(
             app_name(StartupItemEnvironment::Production),
-            "BongoCat Production"
+            "peekapaw Production"
         );
     }
 

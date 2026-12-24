@@ -177,7 +177,7 @@ impl SettingsNavigationPage {
                 "System icons",
                 "系统图标",
             ],
-            Self::About => &["About BongoCat", "关于 BongoCat"],
+            Self::About => &["About peekapaw", "关于 peekapaw"],
         }
     }
 }

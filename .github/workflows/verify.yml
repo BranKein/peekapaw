@@ -354,7 +354,7 @@ jobs:
               )
               $windowNameCondition = [System.Windows.Automation.PropertyCondition]::new(
                 [System.Windows.Automation.AutomationElement]::NameProperty,
-                "BongoCat Settings"
+                "peekapaw Settings"
               )
               $settingsWindowCondition = [System.Windows.Automation.AndCondition]::new(
                 $processCondition,
@@ -383,7 +383,7 @@ jobs:
               # accessibility-tree assertion, which ADR-0054 rules out as a
               # completion criterion for this product: the settings rows are plain
               # labels and fields and carry no accessibility node of their own, and
-              # UIA is not a UI contract BongoCat owns. Accessibility behaviour is
+              # UIA is not a UI contract peekapaw owns. Accessibility behaviour is
               # covered where it does exist, by the product's own settings-window
               # smoke, against the components that actually carry it.
             }

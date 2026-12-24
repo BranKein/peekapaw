@@ -1,5 +1,5 @@
 name: 💡 功能建议
-description: 提出 BongoCat 应该支持的新能力
+description: 提出 peekapaw 应该支持的新能力
 title: "[feat] "
 labels: ["feature request"]
 body:
@@ -8,10 +8,10 @@ body:
       value: |
         感谢你的建议。想让一条功能建议真正有用，需要两件事：
 
-        - 先说**问题**：你现在想做什么，而 BongoCat 让你做不成？
+        - 先说**问题**：你现在想做什么，而 peekapaw 让你做不成？
         - 再说**方案**：你的想法可以很粗略，写下来总比不写好。
 
-        如果 BongoCat 已经有这个功能但表现不对，走[问题反馈](https://github.com/ayangweb/BongoCat/issues/new/choose)会更快修好；如果同样的想法已经有 issue，请在下面补充你的使用场景，不要重复开一个。
+        如果 peekapaw 已经有这个功能但表现不对，走[问题反馈](https://github.com/BranKein/peekapaw/issues/new/choose)会更快修好；如果同样的想法已经有 issue，请在下面补充你的使用场景，不要重复开一个。
 
   - type: dropdown
     id: platform
@@ -30,7 +30,7 @@ body:
     id: area
     attributes:
       label: 建议放在哪一部分？
-      description: 这个功能属于 BongoCat 的哪一部分，便于分流到对应的模块。
+      description: 这个功能属于 peekapaw 的哪一部分，便于分流到对应的模块。
       options:
         - 模型显示、动作或表情
         - 模型库：导入、删除或模型状态
@@ -61,7 +61,7 @@ body:
     id: solution
     attributes:
       label: 你设想的方案
-      description: 你希望 BongoCat 变成什么样，一句话或一段草图都可以。
+      description: 你希望 peekapaw 变成什么样，一句话或一段草图都可以。
       placeholder: 录屏进行时自动隐藏模型窗口，录屏结束后自动恢复。
     validations:
       required: true

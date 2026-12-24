@@ -27,13 +27,10 @@ pub(crate) fn source() -> PluginSource {
                 packages,
             }
         }
-        BuildEnvironment::Production => PluginSource::Production {
-            catalog_url: bongocat_update::PLUGIN_CATALOG_URL.into(),
-            public_key: bongocat_update::PLUGIN_RELEASE_SIGNING_KEY.into(),
-            platform: bongocat_update::HOST_TARGET_TRIPLE
-                .manifest_platform()
-                .into(),
-        },
+        // peekapaw publishes no signed plugin catalog of its own, and BongoCat's is
+        // not its to use. Switch to `PluginSource::Production` with
+        // `PLUGIN_CATALOG_URL` and an own `plugin.pub` once one exists (ADR-0104).
+        BuildEnvironment::Production => PluginSource::InstalledOnly,
     }
 }
 
@@ -49,23 +46,11 @@ mod tests {
                 )));
                 assert!(packages.ends_with("target/plugin-dev/plugins"));
             }
-            PluginSource::Production {
-                catalog_url,
-                platform,
-                public_key,
-            } => {
-                assert_eq!(
-                    catalog_url,
-                    "https://raw.githubusercontent.com/ayangweb/BongoCat/plugin-catalog/plugins.json"
-                );
-                assert!(!platform.is_empty());
-                assert!(!public_key.is_empty());
-                assert_ne!(
-                    public_key,
-                    bongocat_update::RELEASE_SIGNING_KEY.unwrap_or_default()
-                );
-            }
-            PluginSource::InstalledOnly => panic!("product must discover available plugins"),
+            PluginSource::InstalledOnly => assert_eq!(
+                bongocat_app::BUILD_ENVIRONMENT,
+                BuildEnvironment::Production
+            ),
+            PluginSource::Production { .. } => panic!("no catalog is published yet"),
         }
     }
 

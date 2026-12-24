@@ -1,0 +1,44 @@
+# ADR-0104: peekapaw is its own product
+
+## Status
+
+Accepted (2026-12-24). Supersedes the BongoCat bundle identifier in earlier records.
+
+## Context
+
+peekapaw is a fork of BongoCat. With the original name and bundle identifier it
+would share settings, permissions, the login item and the single-instance lock
+with an installed BongoCat, and would offer BongoCat's releases as its own updates.
+
+## Decision
+
+- The product name is `peekapaw` and the bundle identifier `me.yeonhyuk.peekapaw`,
+  everywhere either is an identity: storage roots, login item, permission reset,
+  Windows mutex and wake message, window classes, packages, schema ids.
+- The two products can run side by side. peekapaw never reads, writes, locks or
+  imports BongoCat's data.
+- Internal names stay: the `bongocat-*` crates and the `bongocat-app` executable.
+  They are not shown to users, and keeping them keeps upstream merges possible.
+- Application updates are off. `RELEASE_SIGNING_KEY` is `None`, which already
+  fails closed before any request. The menu row, the About button, the settings
+  group and the automatic check all follow that one fact.
+- Production lists only installed plugins (`PluginSource::InstalledOnly`). BongoCat's
+  catalog and key are not used, and signature checks are unchanged. Development
+  keeps the locally built plugins.
+- The About page says what peekapaw is based on and links there. There is no
+  feedback row: BongoCat's tracker is not ours, and our repository is private.
+
+## Turning updates and plugins on
+
+1. Make the repository, or a separate release repository, publicly readable.
+   Updates and the catalog are plain HTTPS requests without credentials.
+2. Generate two key pairs, replace `release-trust/app.pub` and `plugin.pub`, and
+   store the private halves as release secrets.
+3. Embed `app.pub` in `RELEASE_SIGNING_KEY` and return `PluginSource::Production`
+   from `dev_plugins::source`.
+
+## Consequences
+
+- macOS asks for Input Monitoring again, because permissions belong to the identifier.
+- Coding agent hooks name the program's path, so they are connected again after the
+  move to `peekapaw.app`.

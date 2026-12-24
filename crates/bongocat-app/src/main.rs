@@ -155,7 +155,7 @@ fn gpui_application() -> GpuiApplication {
 
 fn product_user_agent() -> String {
     format!(
-        "BongoCat/{} ({}/{})",
+        "peekapaw/{} ({}/{})",
         bongocat_app::PRODUCT_VERSION,
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -903,6 +903,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // switch re-arm this schedule without rebuilding the model-catalog snapshot.
         let automatic_check_client = settings_client.clone();
         cx.spawn(async move |cx| {
+            if !bongocat_app::update_check_available() {
+                return;
+            }
             Timer::after(AUTOMATIC_UPDATE_CHECK_STARTUP_DELAY).await;
             let mut settings = loop {
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {

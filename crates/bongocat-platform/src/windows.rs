@@ -66,7 +66,7 @@ use windows::{
     core::{BOOL, w},
 };
 
-const WINDOW_CLASS: windows::core::PCWSTR = w!("BongoCatProductRawInputWindow");
+const WINDOW_CLASS: windows::core::PCWSTR = w!("peekapawProductRawInputWindow");
 const CAPTURE_QUEUE_CAPACITY: usize = 256;
 const SERVICE_TICK_TIMER: usize = 1;
 const RECONCILIATION_TIMER: usize = 2;
@@ -1022,7 +1022,7 @@ unsafe fn run_input_worker_inner(
         CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             WINDOW_CLASS,
-            w!("BongoCat Raw Input"),
+            w!("peekapaw Raw Input"),
             WINDOW_STYLE::default(),
             0,
             0,

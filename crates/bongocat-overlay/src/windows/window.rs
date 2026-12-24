@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(crate) const WINDOW_CLASS: windows::core::PCWSTR = w!("BongoCatProductOverlayWindow");
+pub(crate) const WINDOW_CLASS: windows::core::PCWSTR = w!("peekapawProductOverlayWindow");
 
 /// The taskbar half of the model window's extended style.
 ///
@@ -147,7 +147,7 @@ impl OverlayWindow {
             CreateWindowExW(
                 extended,
                 WINDOW_CLASS,
-                w!("BongoCat"),
+                w!("peekapaw"),
                 if options.window_mode {
                     WS_OVERLAPPEDWINDOW & !WS_MAXIMIZEBOX
                 } else {

@@ -1,4 +1,4 @@
-# BongoCat Product Runtime
+# peekapaw Product Runtime
 
 The repository root is the formal workspace and the only product build entry. The previous
 implementation is retained only in the remote `pre-refactor-tauri` branch; `master` carries the
@@ -30,7 +30,7 @@ overlay active and destroys the settings GPUI window; the next open creates a fr
 from the current runtime snapshot. The process-local settings navigation memory restores the last
 top-level sidebar page until the application restarts. Update windows also destroy their window on
 close while their worker continues independently. Explicit Windows quit first stops and joins every
-BongoCat-owned runtime, input, audio, renderer, GPU, and overlay owner. The platform adapter then
+peekapaw-owned runtime, input, audio, renderer, GPU, and overlay owner. The platform adapter then
 terminates the process without dropping the final GPUI window, because GPUI 0.2.2 synchronously
 re-enters its borrowed `AsyncApp` from `WM_DESTROY`. This final-step workaround must be removed when
 a fixed GPUI revision is adopted.
@@ -83,10 +83,10 @@ executable resource derives its file, product, and display versions from that va
 `cargo-packager` writes `CFBundleShortVersionString` into the bundle from the same configured
 version. The release workflow refuses to publish a tag that disagrees with `just version`.
 
-On macOS `just build` produces `target/package/BongoCat.app` and
-`target/package/BongoCat-<version>-<arch>.dmg`, and prints both absolute paths. The disk image
+On macOS `just build` produces `target/package/peekapaw.app` and
+`target/package/peekapaw-<version>-<arch>.dmg`, and prints both absolute paths. The disk image
 contains the signed bundle plus an `/Applications` drop link. On Windows it produces the x64 NSIS
-current-user installer at `target/package/BongoCat_<version>_x64.exe`.
+current-user installer at `target/package/peekapaw_<version>_x64.exe`.
 
 Build provenance is written as path-free JSON with the source commit, `Cargo.lock` SHA-256,
 Rust toolchain, target, profile, feature set, and build environment. The macOS package includes
@@ -101,14 +101,14 @@ The wizard opens with a language picker covering exactly the application languag
 Traditional Chinese, English, Arabic, Vietnamese, Brazilian Portuguese, Korean, French, Russian); it
 preselects the system language and falls back to English. The choice only changes the installer and
 uninstaller text, never the application language setting. NSIS stores it in HKCU, so a machine that
-already has BongoCat installed reuses the stored language without showing the picker, and silent
+already has peekapaw installed reuses the stored language without showing the picker, and silent
 updates never show it. `cargo-packager` embeds the installer messages for every language except
 Vietnamese and Russian, whose strings live in `crates/bongocat-packaging/installer/Vietnamese.nsh`
 and `crates/bongocat-packaging/installer/Russian.nsh`. Windows install, upgrade, uninstall, and
 rollback smoke remain release gates.
 
 Preset models are product resources, not user data. macOS loads them from
-`BongoCat.app/Contents/Resources/models`; Windows packages must place them under
+`peekapaw.app/Contents/Resources/models`; Windows packages must place them under
 `resources/models` beside `bongocat-app.exe`. An unpackaged development binary falls back to the
 repository resource tree only when that product-relative location is absent.
 
@@ -185,7 +185,7 @@ stops the platform producer before the runtime and Metal overlay. It seeds the c
 cursor position at startup and then coalesces cursor movement through an independent latest-value
 transport; pointer, head, and eye parameters use the active display's logical viewport. The pinned
 gilrs fork now exposes bounded backend queue/epoch recovery and an explicit bounded shutdown
-acknowledgement; BongoCat maps those results into its own diagnostics, while physical gamepad
+acknowledgement; peekapaw maps those results into its own diagnostics, while physical gamepad
 focus, device, and long-lifecycle evidence remains a release gate. The product entry now owns this
 runtime/input/render lifecycle on both launch platforms. GPUI settings coexistence, installed-model
 selection, physical gamepad validation, and remaining lifecycle evidence are separate work items.

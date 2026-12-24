@@ -158,6 +158,7 @@ pub(crate) mod tests {
                 product_version: env!("CARGO_PKG_VERSION").to_owned(),
                 environment: SettingsBuildEnvironment::Development,
                 cubism_core_version: "6.0.1".to_owned(),
+                updates_available: false,
             },
             runtime_health: RuntimeHealth::Ready,
             runtime_diagnostics: SettingsRuntimeDiagnostics::default(),

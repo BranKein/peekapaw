@@ -1,5 +1,5 @@
 name: 💡 Feature request
-description: Suggest something BongoCat should do
+description: Suggest something peekapaw should do
 title: "[feat] "
 labels: ["feature request"]
 body:
@@ -8,10 +8,10 @@ body:
       value: |
         Thanks for the suggestion. Two things make a feature request useful:
 
-        - The **problem** comes first: what are you trying to do that BongoCat does not let you do?
+        - The **problem** comes first: what are you trying to do that peekapaw does not let you do?
         - The **solution** comes second, and a rough description is better than none.
 
-        If BongoCat already does this but gets it wrong, a [bug report](https://github.com/ayangweb/BongoCat/issues/new/choose) gets it fixed faster. If the same idea already exists as an issue, add your use case to it instead of opening a new one.
+        If peekapaw already does this but gets it wrong, a [bug report](https://github.com/BranKein/peekapaw/issues/new/choose) gets it fixed faster. If the same idea already exists as an issue, add your use case to it instead of opening a new one.
 
   - type: dropdown
     id: platform
@@ -30,7 +30,7 @@ body:
     id: area
     attributes:
       label: Where would it belong?
-      description: Which part of BongoCat this would belong to, so it reaches the right part of triage.
+      description: Which part of peekapaw this would belong to, so it reaches the right part of triage.
       options:
         - Model display, motion, or expression
         - "Model library: import, delete, or model status"

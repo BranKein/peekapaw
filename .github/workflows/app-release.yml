@@ -75,9 +75,9 @@ jobs:
       - name: Verify the installer artifact
         shell: pwsh
         run: |
-          # The published name is BongoCat_<version>_<arch>.exe: the packaging
+          # The published name is peekapaw_<version>_<arch>.exe: the packaging
           # entry point renames the cargo-packager installer to it.
-          $expected = "BongoCat_${env:version}_x64.exe"
+          $expected = "peekapaw_${env:version}_x64.exe"
           $installers = @(Get-ChildItem -Path "target/package" -Filter "*.exe" -File)
           if ($installers.Count -ne 1) {
             throw "expected exactly one installer, found $($installers.Count)"
@@ -96,7 +96,7 @@ jobs:
           # The updater installs the installer it downloads, so the update payload and
           # the published installer are the same file; this target's manifest fragment
           # and the detached signature are what make it installable.
-          $payload = "target/package/BongoCat_${env:version}_x64.exe"
+          $payload = "target/package/peekapaw_${env:version}_x64.exe"
           if (-not (Test-Path $payload)) { throw "missing update payload $payload" }
           $signature = "$payload.sig"
           if (-not (Test-Path $signature)) { throw "missing signature $signature" }
@@ -114,8 +114,8 @@ jobs:
         with:
           name: release-windows-x64
           path: |
-            target/package/BongoCat_*.exe
-            target/package/BongoCat_*.exe.sig
+            target/package/peekapaw_*.exe
+            target/package/peekapaw_*.exe.sig
             target/package/windows-x86_64.json
           if-no-files-found: error
 
@@ -210,8 +210,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app=target/package/BongoCat.app
-          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = 'com.ayangweb.bongo-cat'
+          app=target/package/peekapaw.app
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = 'me.yeonhyuk.peekapaw'
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" = "$version"
           test "$(plutil -extract LSMinimumSystemVersion raw -o - "$app/Contents/Info.plist")" = '12.0'
           test "$(plutil -extract LSMultipleInstancesProhibited raw -o - "$app/Contents/Info.plist")" = 'true'
@@ -231,7 +231,7 @@ jobs:
           # The image is published under a name a person downloads, so the release
           # notes link it by that name and this job is the only thing that can catch
           # the two disagreeing.
-          image="target/package/BongoCat-$version-${{ matrix.arch }}.dmg"
+          image="target/package/peekapaw-$version-${{ matrix.arch }}.dmg"
           test -f "$image" || { echo "::error::missing disk image $image" >&2; exit 1; }
           mount=$(hdiutil attach -nobrowse -readonly "$image" | awk -F '\t' '/\/Volumes\//{print $NF; exit}')
           if [ -z "$mount" ]; then
@@ -239,7 +239,7 @@ jobs:
             exit 1
           fi
           test -L "$mount/Applications"
-          codesign --verify --deep --strict "$mount/BongoCat.app"
+          codesign --verify --deep --strict "$mount/peekapaw.app"
           hdiutil detach "$mount" >/dev/null
           echo "verified $image"
       - name: Verify the signed update assets
@@ -255,11 +255,11 @@ jobs:
           # job is a consumer of a published name, so a rename has to be made where the
           # name is defined rather than in two places at once. It is the same token the
           # disk image above is named with.
-          payload="target/package/BongoCat-$version-${{ matrix.arch }}.app.tar.gz"
+          payload="target/package/peekapaw-$version-${{ matrix.arch }}.app.tar.gz"
           test -f "$payload" || { echo "::error::missing update payload $payload" >&2; exit 1; }
           test -s "$payload.sig" || { echo "::error::missing signature $payload.sig" >&2; exit 1; }
-          test "$(tar tzf "$payload" | head -1)" = "BongoCat.app/" || {
-            echo "::error::$payload must root at BongoCat.app/" >&2; exit 1; }
+          test "$(tar tzf "$payload" | head -1)" = "peekapaw.app/" || {
+            echo "::error::$payload must root at peekapaw.app/" >&2; exit 1; }
 
           # This target's fragment of the shared release manifest; the publish job merges
           # every target's fragment into the single `latest.json` the updater requests.
@@ -366,6 +366,6 @@ jobs:
           ls -la artifacts
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "BongoCat ${GITHUB_REF_NAME#v}" \
+            --title "peekapaw ${GITHUB_REF_NAME#v}" \
             --notes-file release-notes.md \
             artifacts/*

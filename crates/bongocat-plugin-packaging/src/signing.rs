@@ -20,7 +20,7 @@ pub fn keygen(args: &[String]) -> Result<()> {
     let public_box = keys.pk.to_box()?.to_string();
     let private_box = keys
         .sk
-        .to_box(Some("BongoCat plugin release key"))?
+        .to_box(Some("peekapaw plugin release key"))?
         .to_string();
     write_private(private, STANDARD.encode(private_box).as_bytes())?;
     fs_write(public, STANDARD.encode(public_box).as_bytes())?;
@@ -70,8 +70,8 @@ pub fn sign_catalog(canonical: &[u8], private_key: &str) -> Result<String> {
         None,
         &secret,
         std::io::Cursor::new(canonical),
-        Some("BongoCat plugin catalog"),
-        Some("signature from BongoCat plugin release key"),
+        Some("peekapaw plugin catalog"),
+        Some("signature from peekapaw plugin release key"),
     )?;
     Ok(STANDARD.encode(signature.to_string()))
 }

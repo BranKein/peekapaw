@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://bongocat.dev/schemas/fixtures/expected-state-v1.json",
-  "title": "BongoCat expected runtime state fixture",
+  "title": "peekapaw expected runtime state fixture",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "sequenceId", "provenance", "checkpoints"],

@@ -174,12 +174,12 @@ class PackagingTargetTests(unittest.TestCase):
         self.assertIn("rename_windows_installer(target, &mut artifacts)?;", source)
 
         workflow = read(RELEASE_WORKFLOW)
-        self.assertIn("BongoCat_${env:version}_x64.exe", workflow)
+        self.assertIn("peekapaw_${env:version}_x64.exe", workflow)
         # The installer is the Windows update payload, so it is uploaded together with
         # the signature and the manifest the updater reads.
         for uploaded in (
-            "target/package/BongoCat_*.exe",
-            "target/package/BongoCat_*.exe.sig",
+            "target/package/peekapaw_*.exe",
+            "target/package/peekapaw_*.exe.sig",
             "target/package/windows-x86_64.json",
         ):
             with self.subTest(uploaded=uploaded):
@@ -349,8 +349,8 @@ class PackagingTargetTests(unittest.TestCase):
 
         workflow = read(RELEASE_WORKFLOW)
         for built in (
-            "BongoCat-$version-${{ matrix.arch }}.dmg",
-            "BongoCat-$version-${{ matrix.arch }}.app.tar.gz",
+            "peekapaw-$version-${{ matrix.arch }}.dmg",
+            "peekapaw-$version-${{ matrix.arch }}.app.tar.gz",
         ):
             with self.subTest(built=built):
                 self.assertIn(built, workflow)
@@ -389,7 +389,7 @@ class WindowsProductIconTests(unittest.TestCase):
 class MacosBundleTests(unittest.TestCase):
     def test_bundle_identity_and_minimum_version_are_single_sourced(self):
         source = read(PACKAGER)
-        self.assertIn('const BUNDLE_IDENTIFIER: &str = "com.ayangweb.bongo-cat";', source)
+        self.assertIn('const BUNDLE_IDENTIFIER: &str = "me.yeonhyuk.peekapaw";', source)
         self.assertIn('const MACOS_MINIMUM_SYSTEM_VERSION: &str = "12.0";', source)
         self.assertIn("macos.minimum_system_version = Some(MACOS_MINIMUM_SYSTEM_VERSION", source)
         self.assertIn("macos.info_plist_path = Some(", source)

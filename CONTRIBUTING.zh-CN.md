@@ -1,8 +1,8 @@
-# BongoCat 贡献指南
+# peekapaw 贡献指南
 
 [English](CONTRIBUTING.md) | 简体中文
 
-感谢你帮助改进 BongoCat。请确保贡献范围集中、表达清楚，并有可重复的验证结果。
+感谢你帮助改进 peekapaw。请确保贡献范围集中、表达清楚，并有可重复的验证结果。
 
 ## 开始之前
 
@@ -15,7 +15,7 @@
 
 ## 开发环境
 
-BongoCat 在 Windows 和 macOS 上开发。Linux 不是发布目标，也不是日常验证所必需的环境。
+peekapaw 在 Windows 和 macOS 上开发。Linux 不是发布目标，也不是日常验证所必需的环境。
 
 请安装 `rustup`（仓库会固定所需工具链版本）、`just` 和 Python 3，并在仓库根目录运行命令：
 

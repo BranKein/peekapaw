@@ -7,7 +7,7 @@
 //!
 //! The launch is injected throughout, so a test run never spawns one.
 
-use super::super::about::{FEEDBACK_URL, PROJECT_SOURCE_URL};
+use super::super::about::UPSTREAM_PROJECT_URL;
 use super::*;
 
 use bongocat_platform::ExternalUrlOpenError;
@@ -34,7 +34,7 @@ fn a_link_request_is_handed_off_after_the_callback_returns(cx: &mut TestAppConte
 
     view.update(visual, move |view, cx| {
         view.open_external_link_with(
-            FEEDBACK_URL,
+            UPSTREAM_PROJECT_URL,
             move |_url| {
                 marks_launch.store(true, Ordering::SeqCst);
                 Ok(())
@@ -73,7 +73,7 @@ fn only_a_failed_launch_reports_and_only_after_the_callback(cx: &mut TestAppCont
     });
 
     view.update(visual, |view, cx| {
-        view.open_external_link_with(PROJECT_SOURCE_URL, |_url| Ok(()), cx);
+        view.open_external_link_with(UPSTREAM_PROJECT_URL, |_url| Ok(()), cx);
     });
     visual.run_until_parked();
     assert!(
@@ -83,7 +83,7 @@ fn only_a_failed_launch_reports_and_only_after_the_callback(cx: &mut TestAppCont
 
     view.update(visual, |view, cx| {
         view.open_external_link_with(
-            PROJECT_SOURCE_URL,
+            UPSTREAM_PROJECT_URL,
             |_url| Err(ExternalUrlOpenError::LaunchFailed),
             cx,
         );

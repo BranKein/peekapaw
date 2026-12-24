@@ -7,10 +7,10 @@
 //! because a manifest is requested through them before the official endpoint, and
 //! a build behind a corporate proxy has to work without being configured twice.
 
-/// The repository that publishes BongoCat releases.
-pub const RELEASE_REPOSITORY_OWNER: &str = "ayangweb";
+/// The repository that publishes peekapaw releases.
+pub const RELEASE_REPOSITORY_OWNER: &str = "BranKein";
 
-pub const RELEASE_REPOSITORY_NAME: &str = "BongoCat";
+pub const RELEASE_REPOSITORY_NAME: &str = "peekapaw";
 
 /// The mutable branch that holds only the current signed plugin catalog.
 ///
@@ -19,7 +19,7 @@ pub const RELEASE_REPOSITORY_NAME: &str = "BongoCat";
 /// Keeping it off `releases/latest` means an application release can never
 /// displace plugin discovery.
 pub const PLUGIN_CATALOG_URL: &str =
-    "https://raw.githubusercontent.com/ayangweb/BongoCat/plugin-catalog/plugins.json";
+    "https://raw.githubusercontent.com/BranKein/peekapaw/plugin-catalog/plugins.json";
 
 /// The plugin-owned Minisign public key, base64 of the complete public-key box.
 ///
@@ -52,7 +52,7 @@ pub const RELEASE_BINARY_NAME: &str = "bongocat-app";
 /// `<product name>.app`. Also release identity rather than a transport input: the
 /// updater extracts an archive's contents under the bundle path it derives from the
 /// running executable.
-pub const RELEASE_BUNDLE_NAME: &str = "BongoCat.app";
+pub const RELEASE_BUNDLE_NAME: &str = "peekapaw.app";
 
 /// Upper bound on one payload transfer.
 ///
