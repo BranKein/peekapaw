@@ -30,7 +30,9 @@ const FINISHED_DURATION: Duration = Duration::from_secs(5);
 const ATTENTION_DURATION: Duration = Duration::from_secs(12);
 /// A press held longer, or moved further, is a window drag.
 const CLICK_MAXIMUM_PRESS: Duration = Duration::from_millis(400);
-const CLICK_MAXIMUM_TRAVEL: f64 = 6.0;
+/// The pointer may be one frame old when the press arrives, so this also has to
+/// fit the last bit of a hand coming to rest.
+const CLICK_MAXIMUM_TRAVEL: f64 = 12.0;
 const MAXIMUM_WAITING_EVENTS: usize = 4;
 /// Canvas pixels stroked over the head before it counts as petting.
 const PET_STROKE: f32 = 150.0;

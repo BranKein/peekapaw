@@ -32,7 +32,7 @@ to inspect other applications.
 knows the pointer and the button from the input service, and publishes the pointer
 only while the window takes pointer events. Dragging (ADR-0080), the context menu
 and click-through therefore behave as before. A press that lasts over 400 ms or
-moves over 6 pixels on the desktop is a drag, and a plugin's control keeps its own
+moves over 12 points on the desktop is a drag, and a plugin's control keeps its own
 clicks. In click-through the cat does not react, because the click belongs to what
 is beneath it.
 

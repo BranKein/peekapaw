@@ -157,11 +157,19 @@ fn dragging_holding_and_clicking_elsewhere_are_not_clicks() {
         "the empty corner is not the cat"
     );
     // A window drag keeps the pointer at one place in the window.
-    let mut dragged = on_cat;
-    if let Some(pointer) = &mut dragged.signals.pointer {
-        pointer.screen[0] += 40.0;
-    }
-    assert_eq!(released(pressing(on_cat), dragged, 80), Pose::Idle);
+    let shifted = |distance: f64| {
+        let mut input = on_cat;
+        if let Some(pointer) = &mut input.signals.pointer {
+            pointer.screen[0] += distance;
+        }
+        input
+    };
+    assert_eq!(released(pressing(on_cat), shifted(40.0), 80), Pose::Idle);
+    assert_eq!(
+        released(pressing(on_cat), shifted(7.0), 34),
+        Pose::Clicked,
+        "the press may still carry the previous frame's pointer"
+    );
     // Click-through reports no pointer at all.
     let through = CatInput::default();
     assert_eq!(released(pressing(through), through, 80), Pose::Idle);
