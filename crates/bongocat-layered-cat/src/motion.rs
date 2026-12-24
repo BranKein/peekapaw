@@ -806,7 +806,8 @@ fn over_cat(point: [f32; 2]) -> bool {
 }
 
 fn within_reach(point: [f32; 2]) -> bool {
-    let on_face = (point[0] - 300.0).abs() < 85.0 && (point[1] - 212.0).abs() < 75.0;
+    // A finger there pets the head or folds an ear.
+    let on_face = (point[0] - 300.0).abs() < 85.0 && (50.0..287.0).contains(&point[1]);
     let [x, y] = shoulder(side_of(point));
     !on_face && (point[0] - x).hypot(point[1] - y) < BAT_DISTANCE
 }

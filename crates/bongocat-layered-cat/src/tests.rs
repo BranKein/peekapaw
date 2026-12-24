@@ -482,13 +482,15 @@ fn nobody_bats_at_the_wrong_moment() {
         ..near(step)
     };
     let slow = |step: u64| at(0.7 + step as f32 * 0.0001, 0.4);
-    let cases: [(&str, &dyn Fn(u64) -> CatInput); 6] = [
+    let on_ear = |step: u64| at(0.57 + 0.03 * (step as f32 * 0.9).sin(), 0.19);
+    let cases: [(&str, &dyn Fn(u64) -> CatInput); 7] = [
         ("click-through", &unreachable),
         ("ignoring the pointer", &ignored),
         ("typing", &typed),
         ("button down", &|step| pressing(near(step))),
         ("an idle pointer", &slow),
         ("over the head", &rubbing),
+        ("over an ear", &on_ear),
     ];
     for (name, input) in cases {
         let mut motion = Motion::default();
