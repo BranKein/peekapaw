@@ -10,7 +10,7 @@
 
 </div>
 
-<img src="docs/images/cats.png" alt="五只小猫：张望、招手、拨弄指针、睡觉和一脸不屑" width="100%" />
+<img src="docs/images/cats.png" alt="五只小猫：张望、招手、拨弄指针、睡觉和玩毛线球" width="100%" />
 
 peekapaw 是一款面向 Windows 和 macOS 的桌面陪伴应用。一只小猫住在你的屏幕上，在自己的小键盘上跟着你打字，眼睛盯着指针，时不时伸爪拨弄一下。你可以摸摸它、点点它、把它拎起来，也可以不理它，等它自己睡着。编码 agent 需要你时它会招手；在 macOS 上输入密码时，它会捂住眼睛。
 

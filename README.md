@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 </div>
 
-<img src="docs/images/cats.png" alt="The five cats: watching, calling you, batting, asleep, and unimpressed" width="100%" />
+<img src="docs/images/cats.png" alt="The five cats: watching, calling you, batting, asleep, and playing with yarn" width="100%" />
 
 peekapaw is a desktop companion for Windows and macOS. A cat lives on your screen and types along
 on its own little keyboard. Its eyes follow your pointer, and now and then it reaches out to bat at
