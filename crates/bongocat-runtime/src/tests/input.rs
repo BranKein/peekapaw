@@ -626,7 +626,14 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
         .expect("gamepad up consumed");
     assert_eq!(released.input.pressed_key_count, 0);
     assert_eq!(released.input.pressed_gamepad_button_count, 0);
-    assert_eq!(released.model_input, ModelInputSnapshot::default());
+    assert!(released.model_input.paws.iter().all(|paw| !paw.held));
+    assert_eq!(
+        released.model_input,
+        ModelInputSnapshot {
+            paws: released.model_input.paws,
+            ..ModelInputSnapshot::default()
+        }
+    );
     owner.shutdown(TIMEOUT).expect("clean shutdown");
 }
 

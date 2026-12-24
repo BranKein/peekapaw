@@ -51,6 +51,9 @@ pub(crate) struct ModelInputFilter {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ModelInputSnapshot {
     pub key_presses: KeyPressSet,
+    /// The same presses dealt out to the left and the right paw in turn, whatever
+    /// the key, for a cat that does not need to know which one it was.
+    pub paws: [PawInput; 2],
     pub left_hand_down: bool,
     pub right_hand_down: bool,
     pub mouse_left_down: bool,

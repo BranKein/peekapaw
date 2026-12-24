@@ -688,3 +688,48 @@ fn the_stacked_mode_drops_the_oldest_presses_past_the_layer_capacity() {
         "the oldest press is the one that falls off the bottom of the stack"
     );
 }
+
+/// The paws of a layered cat take turns, whichever key is pressed.
+#[test]
+fn presses_are_dealt_to_the_paws_in_turn() {
+    let paws = |state: &InputState, filter| {
+        let paws = state.paws(filter);
+        (paws.map(|paw| paw.presses), paws.map(|paw| paw.held))
+    };
+    let all = ModelInputFilter::default();
+    let mut state = InputState::default();
+    // The same key twice, and with its repeats.
+    state.apply(edge(0, 0, A, InputEdge::Down));
+    state.apply(edge(1, 1, A, InputEdge::Down));
+    assert_eq!(paws(&state, all), ([1, 0], [true, false]));
+    state.apply(edge(2, 2, A, InputEdge::Up));
+    state.apply(edge(3, 3, A, InputEdge::Down));
+    assert_eq!(paws(&state, all), ([1, 1], [false, true]));
+
+    // Overlapping holds: each paw comes up with the last key it holds.
+    state.apply(edge(4, 4, CTRL, InputEdge::Down));
+    state.apply(edge(5, 5, ALT, InputEdge::Down));
+    assert_eq!(paws(&state, all), ([2, 2], [true, true]));
+    state.apply(edge(6, 6, A, InputEdge::Up));
+    assert_eq!(paws(&state, all), ([2, 2], [true, true]));
+    state.apply(edge(7, 7, ALT, InputEdge::Up));
+    assert_eq!(paws(&state, all), ([2, 2], [true, false]));
+
+    let ignoring = ModelInputFilter {
+        ignore_keyboard: true,
+        ..all
+    };
+    assert_eq!(paws(&state, ignoring), ([0, 0], [false, false]));
+
+    // A reset lifts both paws, and the turn is not lost.
+    state.apply(SequencedInputEvent {
+        sequence: 8,
+        event: InputEvent::Reset {
+            reason: InputResetReason::SessionLock,
+            at: MonotonicMillis::new(8),
+        },
+    });
+    assert_eq!(paws(&state, all), ([2, 2], [false, false]));
+    state.apply(edge(9, 9, A, InputEdge::Down));
+    assert_eq!(paws(&state, all), ([3, 2], [true, false]));
+}

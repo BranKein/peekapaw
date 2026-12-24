@@ -7,9 +7,9 @@
 //! This is how the art and the rig are looked at together while drawing.
 
 use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
-use bongocat_layered_cat::{CatInput, LayeredCat, LayeredCatError, Pose, WindowPointer};
+use bongocat_layered_cat::{CatInput, LayeredCat, LayeredCatError, PawInput, Pose, WindowPointer};
 use bongocat_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
-use bongocat_render::{KeyPress, KeyPressSet, KeySide, RenderSnapshot};
+use bongocat_render::RenderSnapshot;
 use image::{Rgba, RgbaImage};
 use std::{error::Error, io::Write as _, path::Path, time::Duration};
 
@@ -41,24 +41,18 @@ fn point(input: &mut CatInput, x: f32, y: f32) {
 fn still(_: u64, _: &mut CatInput) {}
 
 fn typing(at: u64, input: &mut CatInput) {
-    let side = if (at / 110).is_multiple_of(2) {
-        KeySide::Left
-    } else {
-        KeySide::Right
-    };
-    let mut keys = KeyPressSet::default();
-    keys.push(KeyPress::keyboard((at / 110) as u16, side));
-    input.key_presses = keys;
+    let presses = at / 110 + 1;
+    input.paws = [presses.div_ceil(2), presses / 2].map(|presses| PawInput {
+        presses,
+        held: false,
+    });
+    input.paws[usize::from(presses.is_multiple_of(2))].held = true;
 }
 
-fn batting(at: u64, input: &mut CatInput) {
-    let sway = (at as f32 / 90.0).sin() * 24.0;
-    point(input, 460.0 + sway, 200.0 - sway);
-}
-
-fn batting_left(at: u64, input: &mut CatInput) {
-    let sway = (at as f32 / 90.0).sin() * 24.0;
-    point(input, 110.0 + sway, 250.0 + sway);
+/// A pointer wiggling about this place.
+fn wiggle(at: u64, input: &mut CatInput, x: f32, y: f32) {
+    let sway = (at as f32 / 60.0).sin() * 20.0;
+    point(input, x + sway, y - sway);
 }
 
 fn petting(at: u64, input: &mut CatInput) {
@@ -136,8 +130,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         },
         scene("click", clicking, 340),
         scene("petting", petting, 1900),
-        scene("batting right", batting, 850),
-        scene("batting left", batting_left, 850),
+        scene("batting", |at, input| wiggle(at, input, 440.0, 230.0), 850),
+        scene("batting", |at, input| wiggle(at, input, 150.0, 260.0), 850),
         scene("lifted", lifting, 900),
         Scene {
             event: waiting,
@@ -161,14 +155,51 @@ fn main() -> Result<(), Box<dyn Error>> {
             });
         }
     }
-    for (name, after, script, at) in [
-        ("yawning", Some(Pose::Yawning), still as Script, 1100),
+    let more: [(&str, Option<Pose>, Script, u64); 12] = [
+        (
+            "batting above",
+            None,
+            |at, input| wiggle(at, input, 420.0, 170.0),
+            850,
+        ),
+        (
+            "batting far",
+            None,
+            |at, input| wiggle(at, input, 540.0, 330.0),
+            850,
+        ),
+        (
+            "batting level",
+            None,
+            |at, input| wiggle(at, input, 120.0, 372.0),
+            850,
+        ),
+        (
+            "batting low",
+            None,
+            |at, input| wiggle(at, input, 450.0, 480.0),
+            850,
+        ),
+        (
+            "batting under",
+            None,
+            |at, input| wiggle(at, input, 225.0, 520.0),
+            850,
+        ),
+        (
+            "starting to bat",
+            None,
+            |at, input| wiggle(at, input, 150.0, 260.0),
+            480,
+        ),
+        ("yawning", Some(Pose::Yawning), still, 1100),
         ("licking a paw", Some(Pose::Grooming), still, 800),
         ("wiping its face", Some(Pose::Grooming), still, 1700),
         ("wiping its face", Some(Pose::Grooming), still, 2150),
         ("kneading", None, petting, 4400),
         ("kneading", None, petting, 4950),
-    ] {
+    ];
+    for (name, after, script, at) in more {
         scenes.push(Scene {
             after,
             ..scene(name, script, at)

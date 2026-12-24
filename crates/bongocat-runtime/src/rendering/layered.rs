@@ -23,7 +23,7 @@ pub(crate) fn layered_input(
 ) -> CatInput {
     let sign = |mirrored: bool| if mirrored { -1.0 } else { 1.0 };
     CatInput {
-        key_presses: input.key_presses,
+        paws: input.paws,
         mouse_left_down: input.mouse_left_down,
         other_input: input.mouse_right_down
             || input.stick_left_down

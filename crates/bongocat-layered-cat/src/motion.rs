@@ -4,7 +4,7 @@
 //! a paw is drawn. `Pose` is ordered by priority, and the highest one that
 //! currently applies wins.
 
-use crate::CatInput;
+use crate::{CatInput, PawInput};
 use bongocat_agent_events::{AgentEvent, AgentEventKind};
 use std::{collections::VecDeque, time::Duration};
 
@@ -59,7 +59,7 @@ pub(crate) const BAT_DURATION: Duration = Duration::from_millis(1500);
 /// Seconds between two bouts of batting.
 const BAT_REST: [f32; 2] = [2.2, 5.7];
 /// How far from the shoulder a pointer is worth reaching for.
-const BAT_DISTANCE: f32 = 265.0;
+const BAT_DISTANCE: f32 = 225.0;
 /// Below this the pointer is among the keys.
 const BAT_LOWEST: f32 = 560.0;
 /// Recent pointer travel, in canvas pixels, that is brisk enough to notice.
@@ -145,6 +145,7 @@ pub(crate) struct Motion {
     /// Travel that fades within a second or two.
     brisk: f32,
     pointer_moved_at: Duration,
+    paws: [PawInput; 2],
     typed_at: Option<Duration>,
 
     quiet_since: Duration,
@@ -184,7 +185,10 @@ impl Motion {
         self.track_button(input, now);
         self.track_stroke(input, now);
         let pointer_moved = self.track_pointer(input, now);
-        let typing = input.key_presses.iter().next().is_some();
+        // The first update only learns how much was typed before the cat came.
+        let typing = input.paws.iter().any(|paw| paw.held)
+            || (self.last_update.is_some() && self.paws != input.paws);
+        self.paws = input.paws;
         if typing {
             self.typed_at = Some(now);
         }
@@ -544,6 +548,11 @@ pub(crate) fn twitch(now: Duration, asleep: bool) -> Option<(f32, f32)> {
     (0.0..1.0).contains(&age).then_some((side, age))
 }
 
+/// Where a front leg that reaches out begins, at the side of the chest.
+pub(crate) fn shoulder(side: f32) -> [f32; 2] {
+    [300.0 + side * 42.0, 372.0]
+}
+
 fn side_of(point: [f32; 2]) -> f32 {
     if point[0] < 300.0 { -1.0 } else { 1.0 }
 }
@@ -566,6 +575,6 @@ fn over_cat(point: [f32; 2]) -> bool {
 
 fn within_reach(point: [f32; 2]) -> bool {
     let on_face = (point[0] - 300.0).abs() < 85.0 && (point[1] - 212.0).abs() < 75.0;
-    let shoulder = 300.0 + side_of(point) * 34.0;
-    !on_face && (point[0] - shoulder).hypot(point[1] - 385.0) < BAT_DISTANCE
+    let [x, y] = shoulder(side_of(point));
+    !on_face && (point[0] - x).hypot(point[1] - y) < BAT_DISTANCE
 }

@@ -228,7 +228,7 @@ fn every_cat_loads_and_every_frame_keeps_its_drawables() {
                 1_450..1_500 => dragged(step as i32),
                 1_600..1_800 => near(step),
                 1_900..2_100 => far(step),
-                6_900.. => typing(KeySide::Right),
+                6_900.. => typing(),
                 _ => CatInput::default(),
             };
             let snapshot = cat.frame(&input, ms(step * 16));
@@ -259,18 +259,29 @@ fn a_tap_moves_the_paw_that_types() {
     let mut cat = preset("grey");
     let frame = cat.frame(&CatInput::default(), ms(1_000));
     let resting = paws(&frame, &cat);
-    cat.frame(&typing(KeySide::Left), ms(1_016));
-    let frame = cat.frame(&typing(KeySide::Left), ms(1_032));
+    cat.frame(&typing(), ms(1_016));
+    let frame = cat.frame(&typing(), ms(1_032));
     let typed = paws(&frame, &cat);
     assert_eq!([resting.len(), typed.len()], [2, 2]);
     assert!((resting[0] - typed[0]).abs() > 0.01);
     assert!((resting[1] - typed[1]).abs() < 0.002);
 }
 
-fn typing(side: KeySide) -> CatInput {
-    let mut input = CatInput::default();
-    input.key_presses.push(KeyPress::keyboard(0x04, side));
-    input
+/// The first press, still held.
+fn typing() -> CatInput {
+    typed([1, 0], [true, false])
+}
+
+/// Presses so far of the left and the right paw, and which of them is held.
+fn typed(presses: [u64; 2], held: [bool; 2]) -> CatInput {
+    let paws = [0, 1].map(|index| PawInput {
+        presses: presses[index],
+        held: held[index],
+    });
+    CatInput {
+        paws,
+        ..CatInput::default()
+    }
 }
 
 /// A pointer hurrying about beside the cat, within reach of a paw.
@@ -335,7 +346,7 @@ fn any_input_or_event_wakes_the_cat() {
         other_input: true,
         ..CatInput::default()
     };
-    for input in [typing(KeySide::Left), pressing(CatInput::default()), other] {
+    for input in [typing(), pressing(CatInput::default()), other] {
         let (mut motion, now) = asleep(0);
         assert_eq!(motion.update(&input, ms(now + 16)), Pose::Idle);
         assert!(motion.wake_age(ms(now + 16)).is_some());
@@ -361,7 +372,7 @@ fn the_head_shakes_once_per_waking() {
     let shaking: Vec<bool> = (1..300)
         .map(|step| {
             let at = ms(now + step * 16);
-            motion.update(&typing(KeySide::Left), at);
+            motion.update(&typing(), at);
             motion.wake_age(at).is_some()
         })
         .collect();
@@ -406,7 +417,7 @@ fn whatever_matters_interrupts_the_shake() {
     ];
     for (pose, interrupt) in cases {
         let (mut motion, now) = asleep(0);
-        motion.update(&typing(KeySide::Left), ms(now + 16));
+        motion.update(&typing(), ms(now + 16));
         assert!(motion.wake_age(ms(now + 16)).is_some());
         assert_eq!(interrupt(&mut motion, now + 32), pose);
         assert!(motion.wake_age(ms(now + 32)).is_none(), "{pose:?}");
@@ -419,9 +430,11 @@ fn a_cat_woken_by_typing_types_at_once() {
     cat.frame(&CatInput::default(), ms(0));
     cat.frame(&CatInput::default(), ms(63_000));
     assert_ne!(cat.pose(), Pose::Idle);
-    cat.frame(&typing(KeySide::Left), ms(63_016));
+    cat.frame(&typing(), ms(63_016));
     assert!(cat.motion.wake_age(ms(63_016)).is_some());
-    assert!(cat.rig.tap(KeySide::Left) > 0.9);
+    cat.frame(&typing(), ms(63_064));
+    assert!(cat.rig.taps()[0] > 0.8);
+    assert!(cat.motion.wake_age(ms(63_064)).is_some());
 }
 
 #[test]
@@ -462,7 +475,7 @@ fn nobody_bats_at_the_wrong_moment() {
         ..near(step)
     };
     let typed = |step| CatInput {
-        key_presses: typing(KeySide::Left).key_presses,
+        paws: typing().paws,
         ..near(step)
     };
     let slow = |step: u64| at(0.7 + step as f32 * 0.0001, 0.4);
@@ -529,7 +542,7 @@ fn the_paw_stays_on_the_mouse_without_flicker() {
     let mut motion = Motion::default();
     run(&mut motion, 0, 100, far);
     let both = CatInput {
-        key_presses: typing(KeySide::Right).key_presses,
+        paws: typing().paws,
         ..far(101)
     };
     assert_eq!(motion.update(&both, ms(1_616)), Pose::Idle);
@@ -587,7 +600,7 @@ fn washing_is_rare_quiet_and_stops_for_anything() {
     // An hour in which a key is pressed every forty seconds.
     for step in 0..36_000_u64 {
         let input = if step % 400 == 0 {
-            typing(KeySide::Left)
+            typing()
         } else {
             CatInput::default()
         };
@@ -602,7 +615,7 @@ fn washing_is_rare_quiet_and_stops_for_anything() {
     assert!(washes.windows(2).all(|pair| pair[1] - pair[0] >= 180_000));
 
     let interruptions: [(CatInput, Pose); 3] = [
-        (typing(KeySide::Left), Pose::Idle),
+        (typing(), Pose::Idle),
         (secure(), Pose::CoveringEyes),
         (pressing(at(0.02, 0.02)), Pose::Idle),
     ];
@@ -626,7 +639,7 @@ fn washing() -> (Motion, u64) {
     let mut now = 0;
     loop {
         let input = if now % 40_000 == 0 {
-            typing(KeySide::Left)
+            typing()
         } else {
             CatInput::default()
         };
@@ -643,7 +656,7 @@ fn a_yawn_leads_to_sleep_unless_something_happens() {
     motion.update(&CatInput::default(), ms(0));
     let now = motion::SLEEP_AFTER.as_millis() as u64;
     assert_eq!(motion.update(&CatInput::default(), ms(now)), Pose::Yawning);
-    let pose = motion.update(&typing(KeySide::Left), ms(now + 500));
+    let pose = motion.update(&typing(), ms(now + 500));
     assert_eq!(pose, Pose::Idle);
     assert!(
         motion.wake_age(ms(now + 500)).is_none(),
@@ -696,4 +709,91 @@ fn ears_twitch_now_and_then_and_less_in_sleep() {
     // Four hundred slots in an hour.
     assert!((220..340).contains(&awake), "{awake}");
     assert!((50..150).contains(&asleep), "{asleep}");
+}
+
+/// Frames of 16 ms from one second on, and how far down each paw is after each.
+fn paws_during(cat: &mut LayeredCat, inputs: &[CatInput]) -> Vec<[f32; 2]> {
+    cat.frame(&CatInput::default(), ms(984));
+    inputs
+        .iter()
+        .zip(0_u64..)
+        .map(|(input, step)| {
+            cat.frame(input, ms(1_000 + step * 16));
+            cat.rig.taps()
+        })
+        .collect()
+}
+
+#[test]
+fn fast_typing_reads_as_separate_alternating_taps() {
+    // Twelve and a half presses a second, each held for 48 ms.
+    let inputs: Vec<_> = (0..100_u64)
+        .map(|step| {
+            let (press, held) = (step / 5, step % 5 < 3);
+            let left = press % 2 == 0;
+            typed(
+                [press / 2 + 1, press.div_ceil(2)],
+                [held && left, held && !left],
+            )
+        })
+        .collect();
+    let taps = paws_during(&mut preset("grey"), &inputs);
+    for (press, frames) in taps.chunks(5).enumerate().skip(2) {
+        let paw = press % 2;
+        assert!(frames[2][paw] > 0.85, "press {press} lands: {frames:?}");
+        assert!(frames[2][1 - paw] < 0.4, "the other is up: {frames:?}");
+    }
+}
+
+#[test]
+fn a_press_shorter_than_a_frame_still_taps() {
+    let inputs = [typed([1, 0], [false; 2]); 40];
+    let taps = paws_during(&mut preset("grey"), &inputs);
+    assert!(taps.iter().any(|paws| paws[0] > 0.8));
+    assert!(taps[39][0] < 0.01);
+}
+
+#[test]
+fn held_paws_stay_down_retap_and_come_up_together() {
+    let mut inputs = vec![typed([1, 0], [true, false]); 20];
+    inputs.extend([typed([1, 1], [true, true]); 20]);
+    inputs.extend([typed([2, 1], [true, true]); 20]);
+    inputs.extend([typed([2, 1], [false; 2]); 40]);
+    let taps = paws_during(&mut preset("grey"), &inputs);
+    assert!(taps[19][0] > 0.95, "a held key keeps its paw down");
+    assert!(taps[39].iter().all(|tap| *tap > 0.95));
+    assert!(taps[40][0] < 0.8, "a third press lifts and taps again");
+    assert!(taps[59].iter().all(|tap| *tap > 0.95));
+    assert!(taps[99].iter().all(|tap| *tap < 0.01));
+}
+
+#[test]
+fn a_cat_that_appears_while_keys_were_typed_does_not_tap() {
+    let mut cat = preset("grey");
+    for step in 0..10 {
+        cat.frame(&typed([500, 499], [false; 2]), ms(step * 16));
+        assert_eq!(cat.rig.taps(), [0.0; 2]);
+    }
+}
+
+#[test]
+fn a_reaching_leg_stays_short_and_bent_in_every_direction() {
+    for side in [-1.0, 1.0] {
+        let from = motion::shoulder(side);
+        for step in 0..360 {
+            let (sin, cos) = (step as f32).to_radians().sin_cos();
+            for distance in [20.0, 80.0, 138.0, 225.0, 600.0] {
+                let target = [from[0] + cos * distance, from[1] + sin * distance];
+                let leg = rig::foreleg(from, target, side);
+                let [x, y] = [leg[3][0] - from[0], leg[3][1] - from[1]];
+                assert!(x.hypot(y) <= 138.1);
+                // How far the curve's middle is from a straight line.
+                let middle = [0, 1].map(|axis| {
+                    (leg[0][axis] + 3.0 * leg[1][axis] + 3.0 * leg[2][axis] + leg[3][axis]) / 8.0
+                        - from[axis]
+                });
+                assert!((middle[0] * sin - middle[1] * cos).abs() > 10.0);
+            }
+        }
+    }
 }

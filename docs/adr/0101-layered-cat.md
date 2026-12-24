@@ -32,8 +32,8 @@ motions these cats need (ADR-0102) are reactions to state, not authored clips.
 - `grey` is the default model and the fallback when a selection is unusable. A
   selection a user already saved is kept. The cats come first in the model library,
   under translated names; the three Live2D presets stay after them.
-- A cat has no motions or expressions to trigger, no key images, and binds every
-  key by the half of the keyboard it is on.
+- A cat has no motions or expressions to trigger, no key images, and does not
+  care which key is pressed (ADR-0102).
 
 ## Consequences
 

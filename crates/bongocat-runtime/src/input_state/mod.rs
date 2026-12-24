@@ -9,6 +9,7 @@ use bongocat_input::{
 };
 #[cfg(test)]
 use bongocat_input::{GamepadButtonKey, PhysicalKey};
+use bongocat_layered_cat::PawInput;
 use bongocat_render::{KeyIdentity, KeyPress, KeyPressSet, KeySide};
 
 const DEFAULT_MISSING_CONFIRMATIONS: u8 = 2;
@@ -42,6 +43,9 @@ pub(crate) struct InputState {
     pub(crate) missing_confirmations: BTreeMap<InputControl, u8>,
     pub(crate) policy: ReconciliationPolicy,
     pub(crate) diagnostics: InputDiagnostics,
+    /// Presses so far of the keyboard and of gamepads. It outlives a reset, so
+    /// that typing carries on with the other paw.
+    pub(crate) presses: [u64; 2],
     pub(crate) last_sequence: Option<u64>,
     pub(crate) last_timestamp: Option<MonotonicMillis>,
     pub(crate) last_reset_reason: Option<InputResetReason>,

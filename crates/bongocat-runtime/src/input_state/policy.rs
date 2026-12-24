@@ -36,5 +36,7 @@ pub(crate) struct PressedRecord {
     /// that tie the same way the input queue ordered the events, and it keeps
     /// doing so across the millisecond boundary a slow adapter can produce.
     pub(crate) pressed_sequence: u64,
+    /// How many presses of the same kind of device came before this one.
+    pub(crate) press_number: u64,
     pub(crate) last_reconciled_at: Option<MonotonicMillis>,
 }

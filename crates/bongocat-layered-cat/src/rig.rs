@@ -6,10 +6,9 @@
 
 use crate::{
     CatInput, Pose, Shape,
-    motion::{BAT_DURATION, GROOM_DURATION, Motion, YAWN_DURATION, twitch},
+    motion::{BAT_DURATION, GROOM_DURATION, Motion, YAWN_DURATION, shoulder, twitch},
 };
 use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
-use bongocat_render::{KeyPress, KeySide};
 use std::{f32::consts::TAU, time::Duration};
 
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
@@ -68,8 +67,18 @@ const BLINK_PERIOD: f32 = 4.3;
 const BLINK_CLOSED: f32 = 0.13;
 /// How far a drowsy eye's upper lid hangs down, as a part of being shut.
 const DROWSY_LID: f32 = 0.6;
+/// The length of a foreleg. What is further away is swiped at, not reached.
+const REACH: f32 = 138.0;
+/// Where the desk mouse stands, and how far it and the cat move toward each other
+/// so that the paw rests on it without stretching.
+const MOUSE: [f32; 2] = [72.0, 556.0];
+const MOUSE_SLIDE: [f32; 2] = [21.0, -24.0];
+const SCOOT: f32 = -70.0;
+const MOUSE_LEAN: f32 = -10.0;
 /// The part of waking in which the head shakes with the eyes shut.
 const SHAKE: f32 = 0.72;
+/// Long enough for a paw to reach the key, and shorter than fast typing.
+const STRIKE: f32 = 0.06;
 /// A longer pause between frames is a stall or a hidden window, not motion.
 const MAXIMUM_STEP: f32 = 0.1;
 
@@ -140,17 +149,17 @@ pub(crate) struct Placement {
 }
 
 /// A front leg: the curve from the shoulder to the ankle, then the paw.
-type Leg = [[f32; 2]; 5];
+pub(crate) type Leg = [[f32; 2]; 5];
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Paw {
-    press: Option<KeyPress>,
-    /// `1` when it has just hit a key, falling to `0`.
+    presses: u64,
+    /// Seconds for which it still goes down, however short the press was.
+    strike: f32,
+    /// `1` on a key, `0` above it.
     tap: f32,
     /// How recently it typed; a typing paw hovers over the keys.
     typing: f32,
-    /// Sideways offset, so consecutive keys do not land on one spot.
-    reach: f32,
 }
 
 /// The eased values between poses. A pose only sets targets.
@@ -177,6 +186,8 @@ pub(crate) struct Rig {
     bat: f32,
     bat_side: f32,
     bat_target: [f32; 2],
+    /// How far chest and head lean over from the seat, in degrees.
+    lean: f32,
     knead: f32,
     yawn: f32,
     groom: f32,
@@ -246,8 +257,8 @@ fn shake(age: f32) -> f32 {
 
 impl Rig {
     #[cfg(test)]
-    pub(crate) fn tap(&self, side: KeySide) -> f32 {
-        self.paws[usize::from(side == KeySide::Right)].tap
+    pub(crate) fn taps(&self) -> [f32; 2] {
+        self.paws.map(|paw| paw.tap)
     }
 
     pub(crate) fn place(
@@ -261,10 +272,10 @@ impl Rig {
         let step = self.last.map_or(0.0, |last| {
             now.saturating_sub(last).as_secs_f32().min(MAXIMUM_STEP)
         });
-        self.last = Some(now);
+        let first = self.last.replace(now).is_none();
         // Kept small so the sines stay precise after days of running.
         let time = (now.as_secs_f64() % 3600.0) as f32;
-        self.advance(pose, motion, input, step, now);
+        self.advance(pose, motion, input, step, first, now);
         let event = motion.event(now);
         let event_age = event.map_or(0.0, |(_, age)| age.as_secs_f32());
         let click = motion
@@ -308,7 +319,13 @@ impl Rig {
             self.swing * lift + (time * TAU / 1.7).sin() * 2.0 * lift,
             [1.0, 1.0],
         ))
-        .then(Transform::translate(0.0, -hop - 34.0 * lift));
+        .then(Transform::translate(
+            SCOOT * smooth(self.mouse),
+            -hop - 34.0 * lift,
+        ));
+        // Chest and head only; the seat, the tail and the other paw stay.
+        let lean = Transform::about(FEET, self.lean, [1.0, 1.0]);
+        let upper = lean.then(cat);
 
         let [gaze_x, gaze_y] = self.gaze;
         let nuzzle = (time * TAU / 1.5).sin();
@@ -321,7 +338,7 @@ impl Rig {
             + self.pet * (nuzzle * 3.0 - 7.0)
             + self.wave * 4.0
             + typing * 3.0
-            + self.mouse * -4.0
+            + self.mouse * 5.0
             + cover * (time * TAU / 1.9).sin() * 1.2
             + mix(sleep * 7.0, -3.0, loaf)
             + self.groom * mix(9.0, 4.0, self.lick)
@@ -339,7 +356,7 @@ impl Rig {
                     + self.groom * (8.0 + self.lick * (time * TAU / 0.38).sin() * 3.0)
                     - self.yawn * 9.0,
             ))
-            .then(cat);
+            .then(upper);
 
         let mut scene = Scene::default();
 
@@ -353,7 +370,7 @@ impl Rig {
                 0.0,
                 [1.0 - lift * 0.1, 1.0 + lift * 0.05],
             ))
-            .then(cat);
+            .then(upper);
         let lying = Transform::about(
             [X, 504.0],
             0.0,
@@ -378,7 +395,7 @@ impl Rig {
 
         let desk = 1.0 - lift;
         scene.add("keyboard", Transform::translate(0.0, taps * 1.2), desk);
-        let legs = [-1.0, 1.0].map(|side| self.leg(side, shape, time));
+        let legs = [-1.0, 1.0].map(|side| self.leg(side, shape, lean, time));
         for (paw, leg) in self.paws.iter().zip(&legs) {
             // The key nearest the paw, in the top row's own spacing.
             let column = ((leg[4][0] - 142.5) / 28.6).round().clamp(0.0, 11.0);
@@ -388,12 +405,8 @@ impl Rig {
                 desk * smooth(paw.tap * 1.6 - 0.4),
             );
         }
-        let [mouse_x, mouse_y] = self.mouse_offset;
-        scene.add(
-            "mouse",
-            Transform::translate(mouse_x * self.mouse, mouse_y * self.mouse),
-            desk,
-        );
+        let [mouse_x, mouse_y] = self.mouse_shift();
+        scene.add("mouse", Transform::translate(mouse_x, mouse_y), desk);
 
         for side in [-1.0, 1.0] {
             let sway = (time * TAU / 1.1 + side).sin() * 4.0 - self.swing * 0.5;
@@ -534,7 +547,15 @@ impl Rig {
     }
 
     /// Move every eased value toward what the pose asks for.
-    fn advance(&mut self, pose: Pose, motion: &Motion, input: &CatInput, step: f32, now: Duration) {
+    fn advance(
+        &mut self,
+        pose: Pose,
+        motion: &Motion,
+        input: &CatInput,
+        step: f32,
+        first: bool,
+        now: Duration,
+    ) {
         let on = |wanted: Pose| f32::from(pose == wanted);
         // Quick to hide, slower to come back out.
         let cover_rate = if pose == Pose::CoveringEyes {
@@ -600,15 +621,22 @@ impl Rig {
         }
 
         let mut reach = 0.0;
+        let mut lean = MOUSE_LEAN * on(Pose::HoldingMouse);
         if let (Some(bat), Some([x, y])) = (motion.bat(), motion.pointer()) {
             let age = now.saturating_sub(bat.since).as_secs_f32() / BAT_DURATION.as_secs_f32();
             let tap = (age * TAU * 3.0).sin().max(0.0);
             reach = (age * 6.0).min((1.0 - age) * 6.0).clamp(0.0, 1.0);
             self.bat_side = bat.side;
-            self.bat_target = [x - bat.side * 4.0, y + 6.0 - (1.0 - tap) * 34.0];
+            let [x, y] = [x - bat.side * 4.0, y + 6.0 - (1.0 - tap) * 34.0];
+            self.bat_target = [x, y];
+            // Leaning makes up for some of what the leg does not reach.
+            let [from_x, from_y] = shoulder(bat.side);
+            let distance = (x - from_x).hypot(y - from_y);
+            lean = bat.side * reach * ((distance - 95.0) * 0.075).clamp(0.0, 9.0);
         }
         // Follows the plan closely, but eases out when batting is cut short.
         ease(&mut self.bat, reach, 24.0, step);
+        ease(&mut self.lean, lean, 12.0, step);
 
         ease(&mut self.knead, f32::from(motion.kneading(now)), 6.0, step);
         let yawning = if pose == Pose::Yawning {
@@ -632,19 +660,26 @@ impl Rig {
         let tucking = washing.is_some_and(|age| age < GROOM_DURATION.as_secs_f32() - 0.3);
         ease(&mut self.groom, f32::from(tucking), 9.0, step);
 
-        for (index, side) in [KeySide::Left, KeySide::Right].into_iter().enumerate() {
-            let press = input.latest_press(side);
-            let paw = &mut self.paws[index];
-            if press.is_some() && press != paw.press {
-                paw.tap = 1.0;
+        let struck: [bool; 2] = std::array::from_fn(|index| {
+            let struck = self.paws[index].presses != input.paws[index].presses;
+            self.paws[index].presses = input.paws[index].presses;
+            struck && !first
+        });
+        for (index, paw) in self.paws.iter_mut().enumerate() {
+            paw.strike = (paw.strike - step).max(0.0);
+            if struck[index] {
+                paw.strike = STRIKE;
                 paw.typing = 1.0;
-                // Any spread will do; it must only differ from the last one.
-                paw.reach = if paw.reach > 0.0 { -14.0 } else { 14.0 };
+                // A paw still on its key lifts a little, or the tap would not show.
+                paw.tap = paw.tap.min(0.35);
+            } else if struck[1 - index] {
+                // The turns stay apart however fast they come.
+                paw.strike = 0.0;
             }
-            paw.press = press;
-            let held = if press.is_some() { 0.85 } else { 0.0 };
-            ease(&mut paw.tap, held, 16.0, step);
-            ease(&mut paw.typing, held, 2.2, step);
+            let down = input.paws[index].held || paw.strike > 0.0;
+            let (target, rate) = if down { (1.0, 45.0) } else { (0.0, 22.0) };
+            ease(&mut paw.tap, target, rate, step);
+            ease(&mut paw.typing, f32::from(down), 2.2, step);
         }
     }
 
@@ -660,7 +695,12 @@ impl Rig {
         self.cover.max(self.cheer).max(own).max(bat) > 0.2
     }
 
-    fn leg(&self, side: f32, shape: &Shape, time: f32) -> Leg {
+    fn mouse_shift(&self) -> [f32; 2] {
+        let slide = smooth(self.mouse);
+        std::array::from_fn(|axis| MOUSE_SLIDE[axis] * slide + self.mouse_offset[axis] * self.mouse)
+    }
+
+    fn leg(&self, side: f32, shape: &Shape, lean: Transform, time: f32) -> Leg {
         let paw = self.paws[usize::from(side > 0.0)];
         let at = |points: Leg| leg(side, points);
         let mut now = at([
@@ -677,13 +717,12 @@ impl Rig {
             [58.0, 428.0],
             [58.0, 436.0],
         ]);
-        let reach = side * paw.reach;
         let pressing = at([
             [30.0, 380.0],
             [44.0, 430.0],
-            [62.0 + reach * 0.6, 470.0],
-            [72.0 + reach, 505.0],
-            [74.0 + reach, 520.0],
+            [62.0, 470.0],
+            [72.0, 505.0],
+            [74.0, 520.0],
         ]);
         // Kneading lifts one paw while the other pushes down.
         let push = (time * TAU / 1.1).sin() * side;
@@ -699,17 +738,13 @@ impl Rig {
         now = mix_leg(now, pressing, smooth(paw.tap * 1.3));
 
         if side < 0.0 {
-            let [x, y] = [
-                76.0 + self.mouse_offset[0] * self.mouse,
-                546.0 + self.mouse_offset[1] * self.mouse,
+            // The leg is placed on the cat, the mouse on the desk.
+            let [x, y] = self.mouse_shift();
+            let paw = [
+                MOUSE[0] + 3.0 + x - SCOOT * smooth(self.mouse),
+                MOUSE[1] - 24.0 + y,
             ];
-            let on_mouse = [
-                [X - 38.0, 380.0],
-                [X - 80.0, 418.0],
-                [x + 88.0, y - 76.0],
-                [x + 14.0, y - 12.0],
-                [x, y],
-            ];
+            let on_mouse = foreleg(lean.apply(shoulder(side)), paw, side);
             now = mix_leg(now, on_mouse, smooth(self.mouse));
         } else {
             let wag = (time * TAU / 0.6).sin() * 11.0;
@@ -741,7 +776,8 @@ impl Rig {
         ]);
         now = mix_leg(now, cheering, smooth(self.cheer));
         if side == self.bat_side {
-            now = mix_leg(now, self.batting(), self.bat);
+            let batting = foreleg(shoulder(side), self.bat_target, side);
+            now = mix_leg(now, batting.map(|point| lean.apply(point)), self.bat);
         }
         let dangle = (time * TAU / 1.3 + side).sin() * 3.0;
         let dangling = [
@@ -762,30 +798,6 @@ impl Rig {
             [shape.eye, EYE_Y + 2.0],
         ]);
         mix_leg(now, covering, smooth(self.cover))
-    }
-
-    /// The leg stretched toward the pointer, bowed slightly outward.
-    fn batting(&self) -> Leg {
-        let side = self.bat_side;
-        let shoulder = [X + side * 34.0, 385.0];
-        let [dx, dy] = [
-            self.bat_target[0] - shoulder[0],
-            self.bat_target[1] - shoulder[1],
-        ];
-        let stretch = (235.0 / dx.hypot(dy).max(1.0)).min(1.0);
-        let [dx, dy] = [dx * stretch, dy * stretch];
-        let bow = [
-            shoulder[0] + dx * 0.5 + dy * 0.13 * side,
-            shoulder[1] + dy * 0.5 - dx * 0.13 * side,
-        ];
-        let end = [shoulder[0] + dx, shoulder[1] + dy];
-        [
-            shoulder,
-            mix_point(shoulder, bow, 2.0 / 3.0),
-            mix_point(end, bow, 2.0 / 3.0),
-            end,
-            end,
-        ]
     }
 
     fn tail(&self, scene: &mut Scene, shape: &Shape, time: f32, opacity: f32, cat: Transform) {
@@ -970,6 +982,28 @@ impl Scene {
             placement.is_text = true;
         }
     }
+}
+
+/// A front leg from the shoulder toward `target`. It never stretches, and the
+/// elbow hangs lower the closer the paw is.
+pub(crate) fn foreleg(shoulder: [f32; 2], target: [f32; 2], side: f32) -> Leg {
+    let [dx, dy] = [target[0] - shoulder[0], target[1] - shoulder[1]];
+    let distance = dx.hypot(dy).max(1.0);
+    let length = distance.min(REACH);
+    let [dx, dy] = [dx / distance, dy / distance];
+    let sag = 22.0 + (REACH - length) * 0.42;
+    let end = [shoulder[0] + dx * length, shoulder[1] + dy * length];
+    let elbow = [
+        shoulder[0] + dx * length * 0.5 - dy * side * sag,
+        shoulder[1] + dy * length * 0.5 + dx * side * sag,
+    ];
+    [
+        shoulder,
+        mix_point(shoulder, elbow, 2.0 / 3.0),
+        mix_point(end, elbow, 2.0 / 3.0),
+        end,
+        end,
+    ]
 }
 
 fn curve_of([a, b, c, d, _]: Leg) -> Vec<[f32; 2]> {

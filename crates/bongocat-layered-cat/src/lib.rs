@@ -20,8 +20,8 @@ use bongocat_agent_events::AgentEvent;
 use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
-    BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, KeyPress,
-    KeyPressSet, KeySide, ModelBounds, RenderResources, RenderSnapshot, TextureId, Vertex,
+    BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, ModelBounds,
+    RenderResources, RenderSnapshot, TextureId, Vertex,
 };
 use motion::Motion;
 use rig::{Mesh, Placement, Rig};
@@ -58,10 +58,20 @@ pub struct WindowPointer {
     pub reachable: bool,
 }
 
+/// One paw's share of the typing. The paws take turns, whichever keys are pressed.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct PawInput {
+    /// Presses so far. A counter shows a press that came and went between two
+    /// frames, and one that lands while an earlier key is still held.
+    pub presses: u64,
+    pub held: bool,
+}
+
 /// One frame's input, already filtered by the user's model settings.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct CatInput {
-    pub key_presses: KeyPressSet,
+    /// The left paw, then the right one.
+    pub paws: [PawInput; 2],
     pub mouse_left_down: bool,
     /// Any other sign of someone at the computer, such as a second button.
     pub other_input: bool,
@@ -83,14 +93,6 @@ impl CatInput {
     fn hand(&self) -> Option<[f32; 2]> {
         self.pointer_on_canvas()
             .filter(|_| self.signals.pointer.is_some_and(|p| p.reachable))
-    }
-
-    /// The newest key each paw is holding.
-    fn latest_press(&self, side: KeySide) -> Option<KeyPress> {
-        self.key_presses
-            .iter()
-            .filter(|press| press.side == side)
-            .last()
     }
 }
 

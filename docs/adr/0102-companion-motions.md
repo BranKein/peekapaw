@@ -27,6 +27,15 @@ Lifted is above the agent poses because a cat cannot sit and wave in mid-air; th
 speech bubble does not depend on the pose and shows meanwhile.
 
 Typing is not a pose: the paws tap in every pose that leaves them on the keyboard.
+They take turns, left and right, whichever key is pressed. `InputState` numbers the
+presses and passes on only a count per paw and whether one of its keys is still held.
+A repeat is no new press, a press shorter than a frame is not lost, and a reset lifts
+both paws.
+
+A front leg has one length. What is further away is swiped at from where the paw gets
+to, with the elbow bent, while chest and head lean toward it over a seat that stays
+put. For the same reason the cat and its desk mouse move together before the paw rests
+on it.
 The eyes and the head follow the pointer in every pose with open eyes.
 
 An agent's bubble stays visible while the eyes are covered. Up to four events

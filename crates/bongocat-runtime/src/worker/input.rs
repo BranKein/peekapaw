@@ -80,15 +80,14 @@ pub(crate) fn compose_model_input(
     gamepad_axis_settings: GamepadAxisSettings,
     model_settings: ModelSettings,
 ) -> ModelInputSnapshot {
-    let mut input = input_state.model_snapshot_with_filter(
-        input_bindings,
-        normalized_cursor,
-        ModelInputFilter {
-            ignore_keyboard: model_settings.ignore_keyboard,
-            ignore_gamepad: model_settings.ignore_gamepad,
-            show_all_pressed_keys: model_settings.show_all_pressed_keys,
-        },
-    );
+    let filter = ModelInputFilter {
+        ignore_keyboard: model_settings.ignore_keyboard,
+        ignore_gamepad: model_settings.ignore_gamepad,
+        show_all_pressed_keys: model_settings.show_all_pressed_keys,
+    };
+    let mut input =
+        input_state.model_snapshot_with_filter(input_bindings, normalized_cursor, filter);
+    input.paws = input_state.paws(filter);
     let axes = if model_settings.ignore_gamepad {
         [0.0; 6]
     } else {
