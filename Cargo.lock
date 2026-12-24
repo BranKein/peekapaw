@@ -793,6 +793,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bongocat-agent-events"
+version = "2.4.1"
+dependencies = [
+ "atomic-write-file",
+ "bongocat-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "bongocat-app"
 version = "2.4.1"
 dependencies = [
