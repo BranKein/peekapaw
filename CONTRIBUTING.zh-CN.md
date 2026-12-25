@@ -46,6 +46,18 @@ just schema
 当前工具链，其会显示在 `active toolchain` 栏；若不是 MSVC 工具链，请通过 `rustup override set`
 切换为 MSVC 工具链。
 
+全新的 Windows x64 环境需要 Git、Rust、`just`，以及包含 Windows SDK 的 Visual Studio C++ 生成工具
+（构建会用到其中的着色器与资源编译器）：
+
+```powershell
+winget install Git.Git Rustlang.Rustup Casey.Just
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+安装后请重新打开终端。随后 `just build` 会生成未签名的安装包
+`target/package/peekapaw_<version>_x64.exe`；首次运行还会下载 NSIS 工具链。
+`just dev` 另外需要能以 `python3` 调用的 Python 3。
+
 在 macOS 上构建还需要 Xcode 自带的 Swift 工具链，因为「输入监控」引导流程链接了一个 Swift 静态
 库（ADR-0078）。SwiftPM 拒绝加载 tools version 高于本机工具链的包清单，而该包声明的是 6.1；
 `rust-toolchain.toml` 不覆盖它，所以请保持 Xcode 为较新版本——否则失败会表现为
