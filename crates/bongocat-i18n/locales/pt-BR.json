@@ -653,7 +653,21 @@
       "finished_note": "Pronto, miau!",
       "attention_note": "Olha isso, miau",
       "finished_short": "Pronto",
-      "attention_short": "Confira"
+      "attention_short": "Confira",
+      "working": "Trabalhando",
+      "working_note": "Estou nisso",
+      "working_many": "%{count} tarefas em curso",
+      "working_others": "%{project} e mais %{count}",
+      "working_too_many": "É demais, miau…"
+    },
+    "work_display": {
+      "label": "Durante o trabalho",
+      "options": {
+        "mice": "Ratinhos na roda",
+        "paper": "Pilha de papéis",
+        "yarn": "Pilha de novelos",
+        "none": "Nada"
+      }
     },
     "notice_design": {
       "label": "Estilo da notificação",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "Notificação de teste",
-      "description": "Mostra como o gato reage quando um agente termina."
+      "description": "Mostra como o gato reage a uma, três e cinco tarefas em curso, e a uma concluída."
     },
     "update": {
       "title": "Atualizar hooks dos agentes de código",

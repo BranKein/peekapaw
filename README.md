@@ -45,6 +45,8 @@ and press Connect for each agent you use.
 - Restart sessions that are already open.
 - When an update of the app needs other hooks, or you moved the app, it asks before it changes them.
   Trust them again in Codex afterwards.
+- While agents work, a mouse in a wheel stands beside the cat for each job, and too many jobs wear the
+  cat out. The same page also offers papers, yarn or nothing instead, and four notice designs.
 - On the command line, the app's own program does the same:
   `bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`.
 

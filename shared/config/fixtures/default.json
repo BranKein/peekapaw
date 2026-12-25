@@ -65,6 +65,7 @@
     "desk_mouse": true,
     "notice_scale_percent": 100,
     "notice_design": "bubble",
+    "work_display": "mice",
     "declined_hooks_version": 0,
     "sleep_after_minutes": 1,
     "icon_forehead_spot": true

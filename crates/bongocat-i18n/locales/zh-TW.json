@@ -653,7 +653,21 @@
       "finished_note": "做完了喵！",
       "attention_note": "來看看喵",
       "finished_short": "完成",
-      "attention_short": "查看"
+      "attention_short": "查看",
+      "working": "工作中",
+      "working_note": "正在做",
+      "working_many": "%{count} 個任務進行中",
+      "working_others": "%{project} 和另外 %{count} 個",
+      "working_too_many": "太多了喵…"
+    },
+    "work_display": {
+      "label": "工作時顯示",
+      "options": {
+        "mice": "滾輪裡的小老鼠",
+        "paper": "一疊文件",
+        "yarn": "一堆毛線球",
+        "none": "無"
+      }
     },
     "notice_design": {
       "label": "通知樣式",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "測試通知",
-      "description": "展示助理完成工作時貓咪的反應。"
+      "description": "依序展示有一個、三個、五個任務進行中以及任務完成時貓咪的反應。"
     },
     "update": {
       "title": "更新程式設計助理掛鉤",

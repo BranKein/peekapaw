@@ -7,13 +7,14 @@
 use crate::{
     CatInput, Pose, Shape,
     motion::{GROOM_DURATION, Motion, Part, Play, Startle, Swipe, YAWN_DURATION, shoulder, twitch},
+    work::Pile,
 };
 use std::{f32::consts::TAU, time::Duration};
 
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
 
 /// Every part the rig draws; a layer list without one of them is refused.
-pub(crate) const PARTS: [&str; 68] = [
+pub(crate) const PARTS: [&str; 83] = [
     "tail",
     "tail_wrapped",
     "hind",
@@ -56,6 +57,8 @@ pub(crate) const PARTS: [&str; 68] = [
     "notice_card",
     "badge_finished",
     "badge_attention",
+    "badge_track",
+    "badge_arc",
     "print",
     "ear_folded_left",
     "ear_folded_right",
@@ -78,6 +81,19 @@ pub(crate) const PARTS: [&str; 68] = [
     "arm",
     "paw_lie",
     "yarn",
+    "yarn_blue",
+    "yarn_gold",
+    "yarn_green",
+    "yarn_violet",
+    "wheel_stand",
+    "wheel",
+    "mouse_run",
+    "mouse_leg",
+    "paper",
+    "paper_cover",
+    "drop",
+    "sigh",
+    "spiral",
     "thread",
     "mark_angry",
     "mark_surprise",
@@ -95,6 +111,13 @@ const BLINK_PERIOD: f32 = 4.3;
 const BLINK_CLOSED: f32 = 0.13;
 /// How far a drowsy eye's upper lid hangs down, as a part of being shut.
 const DROWSY_LID: f32 = 0.6;
+/// The furthest the head tilts to its left while it calls or looks around.
+const TILT: f32 = 10.0;
+/// So many jobs at once are too many for a cat. Then its head spins this often, and for
+/// so many seconds.
+pub(crate) const TOO_MANY: usize = 4;
+const DIZZY_PERIOD: f32 = 30.0;
+const DIZZY: f32 = 3.0;
 /// The length of a foreleg. What is further away is swiped at, not reached.
 const REACH: f32 = 138.0;
 /// Where the desk mouse stands, and how far it and the cat move toward each other
@@ -215,6 +238,8 @@ pub(crate) struct Placement {
     pub(crate) is_text: bool,
     /// What the part's own colors are multiplied by.
     pub(crate) tint: [f32; 4],
+    /// Looks right at however few frames, and so does not ask for more.
+    pub(crate) paced: bool,
 }
 
 /// A front leg: the curve from the shoulder to the ankle, then the paw.
@@ -282,6 +307,10 @@ pub(crate) struct Rig {
     /// Where the last frame put the head, to tell what the pointer touches.
     head: Option<Transform>,
     play: PlayState,
+    pub(crate) pile: Pile,
+    /// `1` with a few jobs at work, and `1` with too many.
+    busy: f32,
+    tired: f32,
 }
 
 /// A part that gives way to a finger and springs back.
@@ -506,7 +535,7 @@ fn blink_phase(now: Duration) -> f32 {
 }
 
 /// Move toward `target` at a rate independent of the frame rate.
-fn ease(value: &mut f32, target: f32, rate: f32, step: f32) {
+pub(crate) fn ease(value: &mut f32, target: f32, rate: f32, step: f32) {
     *value = mix(*value, target, 1.0 - (-rate * step).exp());
 }
 
@@ -651,6 +680,7 @@ impl Rig {
             + self.groom * mix(9.0, 4.0, self.lick)
             + self.yawn * -5.0
             + self.wink * 9.0
+            - self.tired * 5.0
             // Flinches away from a touched cheek.
             + (self.twinge[0] - self.twinge[1]) * 3.0
             + shaking;
@@ -664,6 +694,7 @@ impl Rig {
                     + self.pet * 4.0
                     + taps * 1.5
                     + self.groom * (8.0 + self.lick * (time * TAU / 0.38).sin() * 3.0)
+                    + self.tired * (12.0 + (time * 2.4).sin() * 4.0)
                     - self.yawn * 9.0
                     - self.surprise * 10.0,
             ))
@@ -749,6 +780,7 @@ impl Rig {
             Transform::translate(mouse_x, mouse_y),
             desk * self.mouse_shown,
         );
+        self.pile.place(&mut scene, time, desk);
         // On top of the keyboard, which the seated cat's paws are, too.
         scene.add("body_lie", on_side, smooth(lie_up * 5.0));
         for (part, weight) in Lying::SHADES.iter().zip(self.play.weights) {
@@ -863,7 +895,13 @@ impl Rig {
             None if pose == Pose::Idle => motion.slow_blink(now),
             None => 0.0,
         };
-        let eyes = self.eyes(pose, startle, closing);
+        // Too much is dizzying, but only now and then.
+        let dizzy = pose == Pose::Idle && self.tired > 0.9 && time % DIZZY_PERIOD < DIZZY;
+        let eyes = if dizzy {
+            "spiral"
+        } else {
+            self.eyes(pose, startle, closing)
+        };
         self.face(&mut scene, eyes, shape, head, closing, step);
         let open = match pose {
             Pose::AgentFinished => 0.85,
@@ -875,7 +913,7 @@ impl Rig {
             _ => 0.0,
         };
         let line = f32::from(open == 0.0);
-        let (cross, round) = (self.anger > 0.5, self.surprise > 0.5);
+        let (cross, round) = (self.anger.max(self.tired) > 0.5, self.surprise > 0.5);
         scene.add("mouth", head, line * f32::from(!cross && !round));
         scene.add("mouth_angry", head, line * f32::from(cross));
         scene.add("mouth_o", head, line * f32::from(round && !cross));
@@ -931,6 +969,29 @@ impl Rig {
             centred([paw_x - side * 13.0, paw_y - 40.0], [side, 1.0]).then(cat),
             hit,
         );
+        // Sweat runs down beside the head, on both sides once it is too much.
+        for (at, delay, shown) in [
+            (
+                [X + head_width + 8.0, 176.0],
+                0.0,
+                self.busy.max(self.tired),
+            ),
+            ([X - head_width - 10.0, 190.0], 0.5, self.tired),
+        ] {
+            let run = (time * 0.85 + delay).fract();
+            scene.add(
+                "drop",
+                centred([at[0], at[1] + run * 26.0], [1.0; 2]).then(head),
+                shown * front * smooth(run * 6.0) * (1.0 - smooth(run * 4.0 - 3.0)),
+            );
+            scene.pace();
+        }
+        scene.add(
+            "sigh",
+            centred([X - head_width - 28.0, 290.0], [1.0; 2]).then(head),
+            self.tired * front * (0.5 + 0.5 * (time * 2.4).sin()),
+        );
+        scene.pace();
         let throb = 1.0 + (time * TAU / 0.5).sin() * 0.08;
         scene.add(
             "mark_angry",
@@ -995,14 +1056,12 @@ impl Rig {
         let [width, height] = shape.head;
         let [base, tip, end] = ear(shape, side);
         let at = |x: f32, y: f32| [X + side * x, HEAD_Y - y];
-        let angry = at(
-            width * 1.06 + shape.ear * 0.28,
-            height * 0.8 + shape.ear * 0.12,
-        );
+        let angry = drooping_tip(shape, side);
         let surprised = at(width * 0.68, height * 0.86 + shape.ear * 1.1);
         let target = mix_point(tip, mix_point(base, end, 0.5), fold);
         let target = mix_point(target, surprised, self.surprise);
-        Transform::bend(base, end, tip, mix_point(target, angry, self.anger))
+        let down = self.anger.max(self.tired);
+        Transform::bend(base, end, tip, mix_point(target, angry, down))
     }
 
     #[cfg(test)]
@@ -1229,6 +1288,13 @@ impl Rig {
                 let sign = input.gaze.unwrap_or([0.0; 2]);
                 [dx * far * sign[0], dy * far * sign[1]]
             });
+        // With nothing to follow the eyes go over the work, or hang.
+        let look = if pose == Pose::Idle && motion.pointer_rests(now) {
+            let over = [(seconds(now) * 1.8).sin() * 0.8, 0.3];
+            mix_point(mix_point(look, over, self.busy), [0.0, 0.6], self.tired)
+        } else {
+            look
+        };
         ease(&mut self.gaze[0], look[0], 13.0, step);
         ease(&mut self.gaze[1], look[1], 13.0, step);
         let interest = match pose {
@@ -1252,6 +1318,8 @@ impl Rig {
         }
 
         self.play.advance(plan, step);
+        self.pile
+            .advance(input.settings.work_display, motion.jobs(), step);
 
         let mut reach = [0.0; 2];
         let mut lean = MOUSE_LEAN * on(Pose::HoldingMouse);
@@ -1363,6 +1431,16 @@ impl Rig {
             9.0,
             step,
         );
+
+        // Moods under the poses in which nobody does anything to the cat.
+        let calm = matches!(
+            pose,
+            Pose::Idle | Pose::Grooming | Pose::Yawning | Pose::HoldingMouse | Pose::Batting
+        );
+        let jobs = if calm { motion.jobs() } else { 0 };
+        let busy = f32::from((2..TOO_MANY).contains(&jobs));
+        ease(&mut self.busy, busy, 5.0, step);
+        ease(&mut self.tired, f32::from(jobs >= TOO_MANY), 5.0, step);
 
         let touched = motion.touched();
         let at = motion.pointer().unwrap_or_default();
@@ -1633,7 +1711,8 @@ impl Rig {
             DROWSY_LID - 0.37 * self.dilated
         } else {
             0.0
-        };
+        }
+        .max(self.tired * DROWSY_LID);
         let upper = if shut {
             1.0
         } else {
@@ -1688,12 +1767,19 @@ impl Rig {
             Transform::about([X, EYE_Y - 7.0], 0.0, [1.0, 1.0 - 1.4 * self.lids])
                 .then(Transform::translate(0.0, (upper - DROWSY_LID) * 32.0))
                 .then(head),
-            f32::from(shape.lid && !shut && self.anger < 0.5),
+            f32::from((shape.lid || self.tired > 0.5) && !shut && self.anger < 0.5),
         );
         scene.add("eyes_angry", head, self.anger * f32::from(!shut));
         let open = f32::from(!shut);
         scene.add("eye_wink_left", head, self.twinge[0] * open);
         scene.add("eye_wink", head, self.wink.max(self.twinge[1]) * open);
+        let spin = seconds(self.last.unwrap_or_default()) * -4.0;
+        for side in [-1.0, 1.0] {
+            let at = [X + side * shape.eye, EYE_Y];
+            let spiral = spun(at, spin.to_degrees(), 1.0).then(head);
+            scene.add("spiral", spiral, f32::from(shut && line == "spiral"));
+            scene.pace();
+        }
         for part in ["eyes_closed", "eyes_happy", "eyes_squint", "eyes_smile"] {
             // While the eyes open again no pose names a line any more.
             let shown = if line.is_empty() { "eyes_closed" } else { line };
@@ -1719,6 +1805,7 @@ impl Scene {
             order: self.0.len() as i32,
             is_text: false,
             tint: [1.0; 4],
+            paced: false,
         });
     }
 
@@ -1739,6 +1826,13 @@ impl Scene {
     pub(crate) fn tint(&mut self, tint: [f32; 4]) {
         if let Some(placement) = self.0.last_mut() {
             placement.tint = tint;
+        }
+    }
+
+    /// Let the part that was added last do with few frames.
+    pub(crate) fn pace(&mut self) {
+        if let Some(placement) = self.0.last_mut() {
+            placement.paced = true;
         }
     }
 
@@ -1806,6 +1900,30 @@ fn ear(shape: &Shape, side: f32) -> [[f32; 2]; 3] {
     .map(|[x, y]| [X + side * width * x, HEAD_Y - y])
 }
 
+/// The point beside the head, on the right for `1`, from which a notice grows. It stays there when the head
+/// tilts, so it has to be out of reach of the ears, also when so many jobs make them
+/// droop.
+pub(crate) fn beside_head(shape: &Shape, jobs: usize, side: f32) -> [f32; 2] {
+    let [_, tip, foot] = ear(shape, 1.0);
+    let tilted = |point, degrees| Transform::about(CHIN, degrees, [1.0, 1.0]).apply(point)[0];
+    let upright = tilted(tip, TILT).max(tilted(foot, TILT));
+    let reach = if jobs < TOO_MANY {
+        upright
+    } else {
+        upright.max(tilted(drooping_tip(shape, 1.0), TILT * 0.5))
+    };
+    [X + side * (reach + 12.0 - X), 148.0]
+}
+
+/// Where the tip of an ear is that lies back.
+fn drooping_tip(shape: &Shape, side: f32) -> [f32; 2] {
+    let [width, height] = shape.head;
+    [
+        X + side * (width * 1.06 + shape.ear * 0.28),
+        HEAD_Y - height * 0.8 - shape.ear * 0.12,
+    ]
+}
+
 /// A front leg from the shoulder toward `target`. It never stretches, and the
 /// elbow hangs lower the closer the paw is.
 pub(crate) fn foreleg(shoulder: [f32; 2], target: [f32; 2], side: f32) -> Leg {
@@ -1835,6 +1953,11 @@ fn curve_of([a, b, c, d, _]: Leg) -> Vec<[f32; 2]> {
 /// Paws and other loose parts are drawn around (300, 300).
 pub(crate) fn centred([x, y]: [f32; 2], scale: [f32; 2]) -> Transform {
     Transform::about([X, X], 0.0, scale).then(Transform::translate(x - X, y - X))
+}
+
+/// The same, turned about its middle.
+pub(crate) fn spun([x, y]: [f32; 2], degrees: f32, scale: f32) -> Transform {
+    Transform::about([X, X], degrees, [scale; 2]).then(Transform::translate(x - X, y - X))
 }
 
 fn place_paw(at: [f32; 2]) -> Transform {

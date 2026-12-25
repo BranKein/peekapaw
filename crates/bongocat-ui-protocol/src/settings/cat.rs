@@ -10,6 +10,16 @@ pub enum SettingsNoticeDesign {
     Paws,
 }
 
+/// What stands beside the keyboard while coding agents work.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SettingsWorkDisplay {
+    #[default]
+    Mice,
+    Paper,
+    Yarn,
+    None,
+}
+
 /// The habits of the layered cats and the icon that shows them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SettingsCat {
@@ -19,6 +29,7 @@ pub struct SettingsCat {
     /// The size of a coding agent's notice, whatever the size of the cat.
     pub notice_scale_percent: u16,
     pub notice_design: SettingsNoticeDesign,
+    pub work_display: SettingsWorkDisplay,
     /// The version of the agent hooks whose update the user put off, or `0`.
     pub declined_hooks_version: u32,
     /// Minutes without input until the cat falls asleep, or `None` for never.
@@ -33,6 +44,7 @@ impl Default for SettingsCat {
             desk_mouse: true,
             notice_scale_percent: 100,
             notice_design: SettingsNoticeDesign::default(),
+            work_display: SettingsWorkDisplay::default(),
             declined_hooks_version: 0,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,

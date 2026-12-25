@@ -76,6 +76,10 @@
             "integer",
             "null"
           ]
+        },
+        "work_display": {
+          "$ref": "#/$defs/WorkDisplay",
+          "default": "mice"
         }
       },
       "required": [
@@ -688,6 +692,15 @@
         "check_interval_hours"
       ],
       "type": "object"
+    },
+    "WorkDisplay": {
+      "enum": [
+        "mice",
+        "paper",
+        "yarn",
+        "none"
+      ],
+      "type": "string"
     }
   },
   "$id": "urn:me.yeonhyuk.peekapaw:config-v1",
@@ -706,7 +719,8 @@
         "icon_forehead_spot": true,
         "notice_design": "bubble",
         "notice_scale_percent": 100,
-        "sleep_after_minutes": 1
+        "sleep_after_minutes": 1,
+        "work_display": "mice"
       }
     },
     "input": {

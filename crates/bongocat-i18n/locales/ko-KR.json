@@ -653,7 +653,21 @@
       "finished_note": "다 했다냥!",
       "attention_note": "이거 봐 줘냥",
       "finished_short": "완료",
-      "attention_short": "확인"
+      "attention_short": "확인",
+      "working": "작업 중",
+      "working_note": "하는 중",
+      "working_many": "%{count}개 작업 중",
+      "working_others": "%{project} 외 %{count}개",
+      "working_too_many": "너무 많다냥…"
+    },
+    "work_display": {
+      "label": "작업 중 표시",
+      "options": {
+        "mice": "쳇바퀴 도는 생쥐",
+        "paper": "쌓이는 서류",
+        "yarn": "쌓이는 털실",
+        "none": "없음"
+      }
     },
     "notice_design": {
       "label": "알림 디자인",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "알림 테스트",
-      "description": "에이전트가 작업을 끝냈을 때 고양이의 반응을 보여 줍니다."
+      "description": "작업이 1개, 3개, 5개 돌 때와 끝났을 때 고양이의 반응을 차례로 보여 줍니다."
     },
     "update": {
       "title": "코딩 에이전트 훅 업데이트",

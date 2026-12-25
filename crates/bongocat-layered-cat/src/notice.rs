@@ -1,12 +1,15 @@
-//! The notice beside the cat that says what a coding agent did.
+//! The notice beside the cat that says what a coding agent did, or how many are at it.
 //!
 //! It has a canvas, and on the desktop a window, of its own: its size is not the cat's,
 //! and it may need more room than the cat's window has. Everything here is in the cat's
 //! canvas pixels, where the art was drawn; [`ORIGIN`] and [`CANVAS`] say which part of
 //! that plane the notice's own canvas shows.
 
-use crate::rig::{Placement, Scene, Transform, centred, pop, smooth};
-use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
+use crate::{
+    rig::{Placement, Scene, TOO_MANY, Transform, centred, pop, smooth, spun},
+    work::color,
+};
+use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, ProjectName};
 use bongocat_render::TextLabel;
 use std::time::Duration;
 
@@ -28,23 +31,23 @@ pub enum NoticeDesign {
 /// size.
 pub(crate) const ORIGIN: [f32; 2] = [366.0, -46.0];
 pub(crate) const CANVAS: [f32; 2] = [380.0, 240.0];
-/// What a notice writes: the project, and what is said about it in two places.
-pub(crate) const TEXTS: usize = 3;
+/// What a notice writes: the project, what is said about it in two places, and a number
+/// in the badge.
+pub(crate) const TEXTS: usize = 4;
 
 type Color = [f32; 4];
 
-const fn color(rgb: u32) -> Color {
-    let [_, red, green, blue] = rgb.to_be_bytes();
-    [
-        red as f32 / 255.0,
-        green as f32 / 255.0,
-        blue as f32 / 255.0,
-        1.0,
-    ]
-}
-
 const WHITE: Color = color(0xff_ffff);
 const INK: Color = color(0x2b_2430);
+const SOFT: Color = color(0x8b_8296);
+
+/// What a notice is about.
+#[derive(Clone, Copy)]
+pub(crate) enum Message<'a> {
+    Event(&'a AgentEvent),
+    /// The project of each job that runs, the one that began last first.
+    Work(&'a [Option<ProjectName>]),
+}
 
 /// One place to write in: left, top, width and height, the size and color of the
 /// writing, and which side it keeps to.
@@ -67,15 +70,25 @@ const fn line(rect: [f32; 4], size: f32, color: Color, align: f32) -> Line {
 
 /// Where a design has its parts.
 pub(crate) struct Layout {
-    /// The point by the cat's head. The notice grows away from it.
+    /// The point that is by the cat's head. The notice grows away from it.
     pub(crate) tip: [f32; 2],
     /// Left, top, right and bottom of what must stay on the screen.
     pub(crate) body: [f32; 4],
     lines: [Line; TEXTS],
 }
 
-fn layout(design: NoticeDesign, state: Color) -> Layout {
-    let (tip, body, lines) = match design {
+/// The badge's middle and size.
+const fn badge(design: NoticeDesign) -> ([f32; 2], f32) {
+    match design {
+        NoticeDesign::Pill => ([427.0, 63.0], 0.81),
+        _ => ([438.0, 63.0], 1.0),
+    }
+}
+
+fn layout(design: NoticeDesign, state: Color, message: Message) -> Layout {
+    let ([x, y], scale) = badge(design);
+    let number = line([x - 20.0, y - 14.0, 40.0, 28.0], 20.0 * scale, state, 0.5);
+    let (tip, body, [title, mut detail, side]) = match design {
         NoticeDesign::Bubble => (
             [402.0, 150.0],
             [400.0, 12.0, 694.0, 150.0],
@@ -95,7 +108,7 @@ fn layout(design: NoticeDesign, state: Color) -> Layout {
             ],
         ),
         NoticeDesign::Note => (
-            [414.0, 150.0],
+            [406.0, 150.0],
             [404.0, 6.0, 648.0, 172.0],
             [
                 line([434.0, 48.0, 194.0, 38.0], 29.0, color(0x4a_3b2a), 0.0),
@@ -113,7 +126,25 @@ fn layout(design: NoticeDesign, state: Color) -> Layout {
             ],
         ),
     };
-    Layout { tip, body, lines }
+    if let Message::Work(jobs) = message {
+        // Nothing stands beside it then.
+        let ink = if jobs.len() < TOO_MANY { SOFT } else { state };
+        match design {
+            NoticeDesign::Bubble => detail = line([470.0, 69.0, 208.0, 28.0], 21.0, ink, 0.0),
+            NoticeDesign::Paws if jobs.len() > 1 => {
+                detail = line([420.0, 85.0, 190.0, 28.0], 21.0, ink, 0.0);
+            }
+            NoticeDesign::Note if jobs.len() > 1 => {
+                detail = line([434.0, 92.0, 162.0, 32.0], 20.0, color(0x7a_6750), 0.0);
+            }
+            _ => {}
+        }
+    }
+    Layout {
+        tip,
+        body,
+        lines: [title, detail, side, number],
+    }
 }
 
 const fn agent_name(source: AgentSource) -> &'static str {
@@ -125,29 +156,75 @@ const fn agent_name(source: AgentSource) -> &'static str {
 }
 
 /// What a design says: the texts of its lines, empty where it has none.
-fn texts(event: &AgentEvent, design: NoticeDesign, locale: &str) -> [String; TEXTS] {
-    let waits = event.kind == AgentEventKind::NeedsAttention;
-    let key = match (design, waits) {
-        (NoticeDesign::Bubble, false) => "coding_agents.notice.finished",
-        (NoticeDesign::Bubble, true) => "coding_agents.notice.attention",
-        (NoticeDesign::Note, false) => "coding_agents.notice.finished_note",
-        (NoticeDesign::Note, true) => "coding_agents.notice.attention_note",
-        (_, false) => "coding_agents.notice.finished_short",
-        (_, true) => "coding_agents.notice.attention_short",
-    };
-    let agent = agent_name(event.source);
-    let title = event.project.as_ref().map(|project| project.text());
-    // Named twice, an agent without a project would only take up room.
-    let side = if design == NoticeDesign::Bubble && title.is_some() {
-        agent
-    } else {
-        ""
-    };
-    [
-        title.as_deref().unwrap_or(agent).to_owned(),
-        bongocat_i18n::text(locale, key).to_owned(),
-        side.to_owned(),
-    ]
+fn texts(message: Message, design: NoticeDesign, locale: &str) -> [String; TEXTS] {
+    let text = |key: &str| bongocat_i18n::text(locale, key).to_owned();
+    match message {
+        Message::Event(event) => {
+            let waits = event.kind == AgentEventKind::NeedsAttention;
+            let state = match (design, waits) {
+                (NoticeDesign::Bubble, false) => "coding_agents.notice.finished",
+                (NoticeDesign::Bubble, true) => "coding_agents.notice.attention",
+                (NoticeDesign::Note, false) => "coding_agents.notice.finished_note",
+                (NoticeDesign::Note, true) => "coding_agents.notice.attention_note",
+                (_, false) => "coding_agents.notice.finished_short",
+                (_, true) => "coding_agents.notice.attention_short",
+            };
+            let agent = agent_name(event.source);
+            let title = event.project.as_ref().map(|project| project.text());
+            // Named twice, an agent without a project would only take up room.
+            let side = if design == NoticeDesign::Bubble && title.is_some() {
+                agent
+            } else {
+                ""
+            };
+            [
+                title.as_deref().unwrap_or(agent).to_owned(),
+                text(state),
+                side.to_owned(),
+                String::new(),
+            ]
+        }
+        Message::Work(jobs) => {
+            let project = jobs.iter().flatten().next();
+            let project = project.map(|project| project.text().to_string());
+            let working = text(if design == NoticeDesign::Note {
+                "coding_agents.notice.working_note"
+            } else {
+                "coding_agents.notice.working"
+            });
+            let [title, detail] = match (jobs.len(), project) {
+                (0 | 1, Some(project)) => [project, working],
+                (0 | 1, None) => [working, String::new()],
+                (count, project) => {
+                    let with = |key: &str, count: usize, project: String| {
+                        text(key)
+                            .replace("%{count}", &count.to_string())
+                            .replace("%{project}", &project)
+                    };
+                    let detail = match project {
+                        // One line has no room for more.
+                        _ if design == NoticeDesign::Pill => String::new(),
+                        _ if count >= TOO_MANY => text("coding_agents.notice.working_too_many"),
+                        Some(project) => {
+                            with("coding_agents.notice.working_others", count - 1, project)
+                        }
+                        None => String::new(),
+                    };
+                    [
+                        with("coding_agents.notice.working_many", count, String::new()),
+                        detail,
+                    ]
+                }
+            };
+            let badged = matches!(design, NoticeDesign::Bubble | NoticeDesign::Pill);
+            let number = if badged && jobs.len() > 1 {
+                jobs.len().to_string()
+            } else {
+                String::new()
+            };
+            [title, detail, String::new(), number]
+        }
+    }
 }
 
 /// A notice as the cat would show it now.
@@ -159,15 +236,26 @@ pub(crate) struct Picture {
 
 /// Every design's parts are there whichever is shown, for a renderer counts them.
 pub(crate) fn picture(
-    event: &AgentEvent,
+    message: Message,
     age: Duration,
     design: NoticeDesign,
     locale: &str,
 ) -> Picture {
     let age = age.as_secs_f32();
-    let waits = event.kind == AgentEventKind::NeedsAttention;
-    let state = color(if waits { 0xf0_913a } else { 0x3f_b27f });
-    let layout = layout(design, state);
+    let waits =
+        matches!(message, Message::Event(event) if event.kind == AgentEventKind::NeedsAttention);
+    let jobs = match message {
+        Message::Event(_) => 0,
+        Message::Work(jobs) => jobs.len(),
+    };
+    let state = color(match jobs {
+        0 if waits => 0xf0_913a,
+        0 => 0x3f_b27f,
+        1 => 0x5b_8def,
+        2..TOO_MANY => 0xf0_913a,
+        _ => 0xe5_636a,
+    });
+    let layout = layout(design, state, message);
     let shown = |visible: bool| f32::from(visible) * smooth(age / 0.1);
 
     let size = pop(age / 0.28).max(0.01);
@@ -192,33 +280,50 @@ pub(crate) fn picture(
     ] {
         scene.add(part, whole, shown(design == own));
         if part == "notice_note" {
-            scene.tint(color(if waits { 0xff_dcc0 } else { 0xd7_f2df }));
+            scene.tint(color(match jobs {
+                0 if waits => 0xff_dcc0,
+                0 => 0xd7_f2df,
+                _ => 0xff_f3b8,
+            }));
         }
     }
-    let (at, scale) = match design {
-        NoticeDesign::Pill => ([427.0, 63.0], 0.81),
-        _ => ([438.0, 63.0], 1.0),
-    };
+    let (at, scale) = badge(design);
     let badged = matches!(design, NoticeDesign::Bubble | NoticeDesign::Pill);
     for (part, own) in [("badge_finished", false), ("badge_attention", true)] {
         let place = centred(at, [scale; 2]).then(whole);
-        scene.add_text(part, place, shown(badged && waits == own));
+        scene.add_text(part, place, shown(badged && jobs == 0 && waits == own));
+    }
+    for (part, turn) in [("badge_track", 0.0), ("badge_arc", age * 200.0)] {
+        scene.add(
+            part,
+            spun(at, turn, scale).then(whole),
+            shown(badged && jobs > 0),
+        );
+        scene.tint(state);
     }
     for index in 0..5 {
         // A row on the card, one print in the note's corner.
         let step = index as f32;
+        let alone = design == NoticeDesign::Note || jobs > 1;
         let (at, turn, scale) = if design == NoticeDesign::Note {
-            ([604.0, 112.0], 0.0, 0.95)
+            ([612.0, 112.0], 0.0, 0.95)
+        } else if alone {
+            ([632.0, 100.0], 0.0, 0.95)
         } else {
             let y = 99.0 + if index % 2 == 0 { 4.0 } else { -4.0 };
             ([434.0 + step * 32.0, y], 75.0, 0.92)
         };
-        let place = Transform::about([300.0, 300.0], turn, [scale; 2])
-            .then(centred(at, [1.0, 1.0]))
-            .then(whole);
+        let place = spun(at, turn, scale).then(whole);
         // They are put down one after the other.
-        let there = smooth((age - 0.2 - step * 0.09) / 0.1);
-        let shows = design == NoticeDesign::Paws || design == NoticeDesign::Note && index == 0;
+        let there = if jobs == 1 && !alone {
+            // Again and again while the work goes on.
+            let walked = age * 1.6 % 5.0;
+            0.2 + 0.8 * smooth((walked - step) / 0.2)
+        } else {
+            smooth((age - 0.2 - step * 0.09) / 0.1)
+        };
+        let shows =
+            matches!(design, NoticeDesign::Paws | NoticeDesign::Note) && (index == 0 || !alone);
         scene.add("print", place, f32::from(shows) * there);
         scene.tint(state);
     }
@@ -227,7 +332,7 @@ pub(crate) fn picture(
     for (index, (line, text)) in layout
         .lines
         .iter()
-        .zip(texts(event, design, locale))
+        .zip(texts(message, design, locale))
         .enumerate()
     {
         scene.add_line(index, line.rect, whole, shown(!text.is_empty()));

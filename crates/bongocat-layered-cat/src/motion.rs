@@ -49,6 +49,12 @@ const CLICK_MAXIMUM_PRESS: Duration = Duration::from_millis(400);
 const CLICK_MAXIMUM_TRAVEL: f64 = 12.0;
 /// A window that moved this far under a held button is being dragged.
 const LIFT_TRAVEL: i32 = 3;
+/// How long the notice about running work stays when the number of jobs changes, and
+/// after the pointer left what stands for them.
+const WORK_DURATION: Duration = Duration::from_secs(5);
+const WORK_LINGER: Duration = Duration::from_millis(400);
+/// A pointer that has not moved for this long is nothing to look at any more.
+const POINTER_RESTS: Duration = Duration::from_secs(2);
 const MAXIMUM_WAITING_EVENTS: usize = 4;
 /// Canvas pixels stroked over the head before it counts as petting.
 const PET_STROKE: f32 = 110.0;
@@ -268,6 +274,9 @@ pub(crate) struct Motion {
     covering_since: Option<Duration>,
     showing: Option<(AgentEvent, Duration)>,
     waiting: VecDeque<AgentEvent>,
+    jobs: usize,
+    /// Since when and until when the notice about them shows.
+    work_notice: Option<[Duration; 2]>,
     mouse_was_down: bool,
     mouse_presses: u64,
     press: Option<Press>,
@@ -387,7 +396,9 @@ impl Motion {
         let quiet = now.saturating_sub(self.quiet_since);
         let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < self.sleep_after;
         self.advance_grooming(free && self.playing.is_none(), quiet, now);
-        self.advance_play(free && self.groomed_at.is_none(), quiet, now);
+        // Lying down and rolling yarn need the place where the jobs are.
+        let room = self.groomed_at.is_none() && self.jobs == 0;
+        self.advance_play(free && room, quiet, now);
         if self.bat.is_some() {
             Pose::Batting
         } else if self.holding_mouse {
@@ -449,6 +460,40 @@ impl Motion {
         self.showing
             .as_ref()
             .map(|(event, since)| (event, now.saturating_sub(*since)))
+    }
+
+    /// Take note of how many jobs run, before `update` for the same moment. `asked` is
+    /// whether the user points at what stands for them.
+    pub(crate) fn work(&mut self, jobs: usize, asked: bool, now: Duration) {
+        let changed = std::mem::replace(&mut self.jobs, jobs) != jobs;
+        self.work_notice = self
+            .work_notice
+            .filter(|[_, until]| jobs > 0 && now < *until);
+        let lasts = if changed { WORK_DURATION } else { WORK_LINGER };
+        if jobs > 0 && (changed || asked) {
+            let [since, until] = self.work_notice.unwrap_or([now; 2]);
+            self.work_notice = Some([since, until.max(now + lasts)]);
+        }
+        // An event goes first, and this has its time after that.
+        if self.showing.is_some() && self.work_notice.is_some() {
+            self.work_notice = Some([now, now + WORK_DURATION]);
+        }
+    }
+
+    pub(crate) fn jobs(&self) -> usize {
+        self.jobs
+    }
+
+    /// How long the notice about running work has been there.
+    pub(crate) fn work_notice_age(&self, now: Duration) -> Option<Duration> {
+        self.work_notice
+            .filter(|_| self.showing.is_none())
+            .map(|[since, _]| now.saturating_sub(since))
+    }
+
+    /// Whether there is no pointer to follow with the eyes.
+    pub(crate) fn pointer_rests(&self, now: Duration) -> bool {
+        self.pointer.is_none() || now.saturating_sub(self.pointer_moved_at) >= POINTER_RESTS
     }
 
     pub(crate) fn click_age(&self, now: Duration) -> Option<Duration> {

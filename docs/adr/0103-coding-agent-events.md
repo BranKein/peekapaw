@@ -51,8 +51,9 @@ transport that needs no authentication and no port.
   somebody whose old hooks work. Agents that were never connected are not asked about.
 - The page tells six states apart: connected, not connected, in need of an update,
   connected to another copy of the app, agent never started here, and file unreadable. It
-  reads them again on every visit, on the settings worker. Its test button sends the
-  running cat a *finished* event and touches no file.
+  reads them again on every visit, on the settings worker. Its test button has the
+  running cat show one, three and five jobs and then a finished one. It touches no file,
+  and the list of what really runs stays as it is.
 - Input is bounded: 16 MiB streamed for a payload, 512 bytes for an event file, 64
   waiting files, 30 seconds of age, 64 sessions. Symbolic links are not followed.
 - The command never fails or talks, and stops after two seconds, since an agent takes

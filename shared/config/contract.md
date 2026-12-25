@@ -82,6 +82,7 @@ updates
 | `cat`         | `desk_mouse`                          | 小猫键盘旁有小鼠标并会去扶它，默认 `true`；早期文档没有此字段 |
 | `cat`         | `notice_scale_percent`                | 编程助手通知气泡的大小，`[50, 200]`，默认 `100`，与小猫的缩放无关；早期文档没有此字段 |
 | `cat`         | `notice_design`                       | 编程助手通知的样式：`bubble`（默认）、`pill`、`note` 或 `paws`；早期文档没有此字段 |
+| `cat`         | `work_display`                        | 编程助手工作时键盘旁的物件：`mice`（默认）、`paper`、`yarn` 或 `none`；早期文档没有此字段 |
 | `cat`         | `declined_hooks_version`              | 用户选择稍后更新的编程助手 hook 版本，`0` 表示没有；早期文档没有此字段 |
 | `cat`         | `sleep_after_minutes`                 | 无输入多少分钟后睡着，`[1, 1440]` 或 `null`（从不），默认 `1` |
 | `cat`         | `icon_forehead_spot`                  | 应用图标是否带额头压痕，默认 `true`    |

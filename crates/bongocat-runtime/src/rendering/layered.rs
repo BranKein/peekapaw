@@ -26,6 +26,16 @@ impl RuntimeRenderer {
         }
     }
 
+    pub(crate) fn preview_agents(&mut self, now: Duration) {
+        if let Some(ActiveRenderModel {
+            model: RenderModel::Layered(cat),
+            ..
+        }) = &mut self.active
+        {
+            cat.preview(now);
+        }
+    }
+
     pub(crate) fn set_agent_work(&mut self, projects: Arc<[Option<ProjectName>]>) {
         for active in [&mut self.active, &mut self.pending].into_iter().flatten() {
             if let RenderModel::Layered(cat) = &mut active.model {

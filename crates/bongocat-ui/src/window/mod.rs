@@ -17,7 +17,7 @@ use crate::{
     SettingsRandomBehavior, SettingsRandomBehaviorMode, SettingsRuntimeErrorCode,
     SettingsShortcutBinding, SettingsShortcuts, SettingsSnapshot, SettingsStartupItemState,
     SettingsStartupItemStatus, SettingsStartupItemUnsupportedReason, SettingsTheme,
-    SettingsWindowPlacement, SettingsWindowState,
+    SettingsWindowPlacement, SettingsWindowState, SettingsWorkDisplay,
 };
 use bongocat_config::ShortcutChord;
 use bongocat_platform::{

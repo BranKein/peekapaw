@@ -965,11 +965,13 @@ fn connecting_an_agent_reports_what_the_service_answered(cx: &mut TestAppContext
 
 #[test]
 fn every_choice_about_agents_has_a_name_of_its_own() {
-    use super::coding_agents_page::NOTICE_DESIGNS;
+    use super::coding_agents_page::{NOTICE_DESIGNS, WORK_DISPLAYS};
     for language in SettingsLanguage::ALL {
-        let names =
-            NOTICE_DESIGNS.map(|(key, _)| bongocat_i18n::text(language.catalog_locale(), key));
-        assert_eq!(BTreeSet::from(names).len(), names.len(), "{names:?}");
+        let designs = NOTICE_DESIGNS.map(|(key, _)| key);
+        for options in [designs, WORK_DISPLAYS.map(|(key, _)| key)] {
+            let names = options.map(|key| bongocat_i18n::text(language.catalog_locale(), key));
+            assert_eq!(BTreeSet::from(names).len(), names.len(), "{names:?}");
+        }
     }
 }
 

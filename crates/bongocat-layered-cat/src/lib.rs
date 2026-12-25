@@ -14,11 +14,13 @@ mod notice;
 mod rig;
 #[cfg(test)]
 mod tests;
+mod work;
 
 pub use motion::Pose;
 pub use notice::NoticeDesign;
+pub use work::WorkDisplay;
 
-use bongocat_agent_events::{AgentEvent, ProjectName};
+use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, ProjectName};
 use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
@@ -26,6 +28,7 @@ use bongocat_render::{
     RenderResources, RenderSnapshot, TextureId, Vertex,
 };
 use motion::Motion;
+use notice::Message;
 use rig::{Mesh, Placement, Rig};
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs, sync::Arc, time::Duration};
@@ -46,6 +49,15 @@ const GAZE_REST: Duration = Duration::from_millis(50);
 /// The shortest rest once an agent reaction has begun. It goes on for many seconds, with
 /// a second window to draw, and a paw that waves needs no more than 12 frames a second.
 const STEADY_REST: Duration = Duration::from_millis(78);
+/// Nor does a cat with jobs beside it, but for a quick motion of its own. They may stay
+/// for hours, so the pace is as slow as the wheel allows.
+const QUICK_REST: Duration = Duration::from_millis(25);
+/// How many jobs a preview shows, and until when after its begin.
+const PREVIEW: [(usize, Duration); 3] = [
+    (1, Duration::from_millis(2500)),
+    (3, Duration::from_millis(5000)),
+    (5, Duration::from_millis(8000)),
+];
 /// The hop and the notice that pops up are over by then.
 const REACTION_OPENING: Duration = Duration::from_millis(600);
 const MAXIMUM_LAYERS_BYTES: u64 = 64 * 1024;
@@ -95,6 +107,7 @@ pub struct CatSettings {
     /// The size of a coding agent's notice, whatever the size of the cat.
     pub notice_scale_percent: u16,
     pub notice_design: NoticeDesign,
+    pub work_display: WorkDisplay,
     /// The catalog a notice takes its words from.
     pub locale: &'static str,
     /// How long nothing happens before the cat sleeps, or `None` for never.
@@ -108,6 +121,7 @@ impl Default for CatSettings {
             desk_mouse: true,
             notice_scale_percent: 100,
             notice_design: NoticeDesign::default(),
+            work_display: WorkDisplay::default(),
             locale: "en-US",
             sleep_after: Some(Duration::from_secs(60)),
         }
@@ -215,6 +229,7 @@ pub struct LayeredCat {
     drawn: Option<Drawn>,
     /// The project of each agent at work, the one that began last first.
     work: Arc<[Option<ProjectName>]>,
+    previewed_since: Option<Duration>,
 }
 
 /// The last frame, to tell when the next one would look different.
@@ -253,6 +268,7 @@ impl LayeredCat {
             pose: Pose::default(),
             drawn: None,
             work: Arc::default(),
+            previewed_since: None,
         })
     }
 
@@ -283,6 +299,40 @@ impl LayeredCat {
         }
     }
 
+    /// Show what the cat does while agents work and when one is done, whatever they do.
+    pub fn preview(&mut self, now: Duration) {
+        self.previewed_since = Some(now);
+        self.drawn = None;
+    }
+
+    /// The jobs to show now: the real ones, unless this is a preview.
+    fn jobs(&mut self, input: &CatInput, now: Duration) -> Arc<[Option<ProjectName>]> {
+        let none = input.settings.work_display == WorkDisplay::None;
+        if let Some(since) = self.previewed_since {
+            let age = now.saturating_sub(since);
+            let project = ProjectName::new("peekapaw");
+            if let Some((jobs, _)) = PREVIEW.iter().find(|(_, until)| !none && age < *until) {
+                return vec![project; *jobs].into();
+            }
+            self.previewed_since = None;
+            let (source, kind) = (AgentSource::Claude, AgentEventKind::Finished);
+            self.motion.notify(
+                AgentEvent {
+                    source,
+                    kind,
+                    project,
+                    session: None,
+                },
+                now,
+            );
+        }
+        if none {
+            Arc::default()
+        } else {
+            Arc::clone(&self.work)
+        }
+    }
+
     /// Whether a frame at `now` would look different from the last one. Any new
     /// input makes it so; a cat that only breathes needs few frames.
     pub fn is_due(&self, input: &CatInput, now: Duration) -> bool {
@@ -308,15 +358,28 @@ impl LayeredCat {
     }
 
     /// How long the cat may rest at the pace it just moved with.
-    fn rest_after(&mut self, input: &CatInput, now: Duration, snapshot: &RenderSnapshot) {
+    fn rest_after(
+        &mut self,
+        input: &CatInput,
+        now: Duration,
+        snapshot: &RenderSnapshot,
+        placements: &[Placement],
+    ) {
+        // The ring that turns in a notice about work needs few frames, too.
+        let settled = self
+            .motion
+            .work_notice_age(now)
+            .is_some_and(|age| age >= REACTION_OPENING);
+        let paced = placements.iter().map(|placement| placement.paced);
         let notice = snapshot.notice.iter().flat_map(|it| &it.sides[0].drawables);
         let parts: Vec<_> = snapshot
             .drawables
             .iter()
-            .chain(notice)
-            .map(|part| {
+            .zip(paced)
+            .chain(notice.map(|part| (part, settled)))
+            .map(|(part, paced)| {
                 (
-                    part.opacity,
+                    if paced { 0.0 } else { part.opacity },
                     part.vertices.iter().map(|v| v.position).collect(),
                 )
             })
@@ -330,9 +393,14 @@ impl LayeredCat {
         let rest = self.drawn.as_ref().map_or(Duration::ZERO, |drawn| {
             let moved = drawn.parts.iter().zip(&parts).fold(0.0_f32, moved_furthest);
             let elapsed = now.saturating_sub(drawn.at);
-            elapsed
+            let rest = elapsed
                 .mul_f32((VISIBLE_STEP / moved.max(0.01)).min(100.0))
-                .clamp(shortest, LONGEST_REST)
+                .clamp(shortest, LONGEST_REST);
+            if self.motion.jobs() > 0 && rest >= QUICK_REST {
+                LONGEST_REST
+            } else {
+                rest
+            }
         });
         self.drawn = Some(Drawn {
             input: *input,
@@ -349,20 +417,33 @@ impl LayeredCat {
             self.rig.touches(&self.shape, self.pose, point, held)
         });
         self.motion.touch(touched, input.mouse_left_down, now);
+        let jobs = self.jobs(input, now);
+        let asked = input
+            .pointer_on_canvas()
+            .is_some_and(|point| self.rig.pile.holds(point));
+        self.motion.work(jobs.len(), asked, now);
         self.pose = self.motion.update(input, now);
         let placements = self
             .rig
             .place(self.pose, &self.motion, input, &self.shape, now);
         let mut snapshot = self.picture(&placements, input.mirror, ([0.0; 2], rig::CANVAS));
-        snapshot.notice = self.notice(input, now);
-        self.rest_after(input, now, &snapshot);
+        snapshot.notice = self.notice(input, &jobs, now);
+        self.rest_after(input, now, &snapshot, &placements);
         snapshot
     }
 
-    fn notice(&self, input: &CatInput, now: Duration) -> Option<Notice> {
-        let (event, age) = self.motion.event(now)?;
+    fn notice(
+        &self,
+        input: &CatInput,
+        jobs: &[Option<ProjectName>],
+        now: Duration,
+    ) -> Option<Notice> {
+        let (message, age) = match self.motion.event(now) {
+            Some((event, age)) => (Message::Event(event), age),
+            None => (Message::Work(jobs), self.motion.work_notice_age(now)?),
+        };
         let settings = input.settings;
-        let picture = notice::picture(event, age, settings.notice_design, settings.locale);
+        let picture = notice::picture(message, age, settings.notice_design, settings.locale);
         let side = |mirror| {
             let view = (notice::ORIGIN, notice::CANVAS);
             let mut side = self.picture(&picture.placements, mirror, view);
@@ -379,13 +460,17 @@ impl LayeredCat {
             let ([left, top], [width, height]) = (notice::ORIGIN, notice::CANVAS);
             [(x - left) / width, (y - top) / height]
         };
-        let [x, y] = picture.layout.tip;
-        let x = if input.mirror { rig::CANVAS[0] - x } else { x };
+        let anchors = [input.mirror, !input.mirror].map(|on_left| {
+            let side = if on_left { -1.0 } else { 1.0 };
+            let [x, y] = rig::beside_head(&self.shape, self.motion.jobs(), side);
+            let x = if input.mirror { rig::CANVAS[0] - x } else { x };
+            [x / rig::CANVAS[0], y / rig::CANVAS[1]]
+        });
         let [left, top, right, bottom] = picture.layout.body;
         let ([left, top], [right, bottom]) = (share([left, top]), share([right, bottom]));
         Some(Notice {
             scale_percent: settings.notice_scale_percent,
-            anchor: [x / rig::CANVAS[0], y / rig::CANVAS[1]],
+            anchors,
             tip: share(picture.layout.tip),
             body: [left, top, right, bottom],
             prefers_left: input.mirror,

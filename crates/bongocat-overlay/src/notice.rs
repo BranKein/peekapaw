@@ -33,8 +33,8 @@ pub(crate) fn notice_placement(
         (end - high).min(0.0).max(start - low)
     };
     let sideways = |on_left: bool| {
-        let anchor = share(notice.anchor[0], on_left != notice.prefers_left);
-        let x = f64::from(cat.x) + anchor * f64::from(cat.width)
+        let anchor = notice.anchors[usize::from(on_left)][0];
+        let x = f64::from(cat.x) + f64::from(anchor) * f64::from(cat.width)
             - share(notice.tip[0], on_left) * width;
         let edges = [share(left, on_left), share(right, on_left)].map(|edge| x + edge * width);
         let (low, high) = (edges[0].min(edges[1]), edges[0].max(edges[1]));
@@ -46,7 +46,8 @@ pub(crate) fn notice_placement(
         on_left = !on_left;
     }
     let (x, shift_x) = sideways(on_left);
-    let y = f64::from(cat.y) + f64::from(notice.anchor[1]) * f64::from(cat.height)
+    let anchor = notice.anchors[usize::from(on_left)][1];
+    let y = f64::from(cat.y) + f64::from(anchor) * f64::from(cat.height)
         - f64::from(notice.tip[1]) * height;
     let shift_y = screen.map_or(0.0, |screen| {
         let edge = |value: f32| y + f64::from(value) * height;
@@ -98,7 +99,7 @@ mod tests {
         });
         Notice {
             scale_percent,
-            anchor: [if mirror { 0.375 } else { 0.625 }, 0.2],
+            anchors: [[0.625, 0.2], [0.3, 0.2]],
             tip: [0.1, 0.75],
             body: [0.05, 0.3, 0.85, 0.8],
             prefers_left: mirror,
@@ -140,7 +141,8 @@ mod tests {
                     let (side, tip, _) = drawn(&notice, cat);
                     assert_eq!(side, usize::from(mirror));
                     let anchor = [
-                        f64::from(cat.x) + f64::from(notice.anchor[0]) * f64::from(cat.width),
+                        f64::from(cat.x)
+                            + f64::from(notice.anchors[side][0]) * f64::from(cat.width),
                         f64::from(cat.y) + 0.2 * f64::from(cat.height),
                     ];
                     let off = (tip[0] - anchor[0]).hypot(tip[1] - anchor[1]);
@@ -156,7 +158,7 @@ mod tests {
         assert_eq!(at(500, 250).0, 0);
         let (side, tip, edges) = at(1162, 250);
         assert_eq!(side, 1, "no room on the right");
-        assert!((tip[0] - (1162.0 + 0.375 * 350.0)).abs() < 1.0, "{tip:?}");
+        assert!((tip[0] - (1162.0 + 0.3 * 350.0)).abs() < 1.0, "{tip:?}");
         assert!(edges[2] < tip[0] + 10.0);
         for x in (-100..=1300).step_by(100) {
             for y in (-100..=800).step_by(100) {

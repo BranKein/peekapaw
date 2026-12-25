@@ -653,7 +653,21 @@
       "finished_note": "Fini, miaou !",
       "attention_note": "Regarde, miaou",
       "finished_short": "Fini",
-      "attention_short": "À voir"
+      "attention_short": "À voir",
+      "working": "En cours",
+      "working_note": "J’y travaille",
+      "working_many": "%{count} tâches en cours",
+      "working_others": "%{project} et %{count} de plus",
+      "working_too_many": "C’est trop, miaou…"
+    },
+    "work_display": {
+      "label": "Pendant le travail",
+      "options": {
+        "mice": "Souris dans une roue",
+        "paper": "Pile de papiers",
+        "yarn": "Tas de pelotes",
+        "none": "Rien"
+      }
     },
     "notice_design": {
       "label": "Style des notifications",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "Notification de test",
-      "description": "Montre la réaction du chat quand un agent a terminé."
+      "description": "Montre la réaction du chat à une, trois puis cinq tâches en cours, puis à une tâche terminée."
     },
     "update": {
       "title": "Mettre à jour les hooks des agents de code",

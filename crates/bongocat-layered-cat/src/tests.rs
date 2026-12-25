@@ -2,6 +2,7 @@ use super::*;
 use bongocat_agent_events::{AgentEventKind, AgentSource, ProjectName};
 use bongocat_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
 use bongocat_render::validate_render_snapshot;
+use std::path::Path;
 
 const CLAUDE_FINISHED: AgentEvent = AgentEvent {
     source: AgentSource::Claude,
@@ -621,21 +622,29 @@ fn every_event_brings_its_own_project() {
 /// points at the cat.
 #[test]
 fn a_notice_is_never_cut_off() {
-    let kinds = [AgentEventKind::Finished, AgentEventKind::NeedsAttention];
+    let kinds = [
+        Some(AgentEventKind::Finished),
+        Some(AgentEventKind::NeedsAttention),
+        None,
+    ];
     let cases = DESIGNS.into_iter().flat_map(|design| {
         let sides = [false, true];
         kinds.map(|kind| sides.map(|mirror| (design, kind, mirror)))
     });
     for (notice_design, kind, mirror) in cases.flatten() {
         let mut cat = preset("grey");
-        cat.notify(
-            AgentEvent {
-                kind,
-                project: ProjectName::new("peekapaw"),
-                ..CLAUDE_FINISHED
-            },
-            ms(0),
-        );
+        if let Some(kind) = kind {
+            cat.notify(
+                AgentEvent {
+                    kind,
+                    project: ProjectName::new("peekapaw"),
+                    ..CLAUDE_FINISHED
+                },
+                ms(0),
+            );
+        } else {
+            cat.set_work(jobs(3));
+        }
         let input = CatInput {
             mirror,
             settings: CatSettings {
@@ -650,7 +659,7 @@ fn a_notice_is_never_cut_off() {
             let notice = snapshot.notice.expect("a notice");
             assert_eq!(notice.scale_percent, 150);
             assert_eq!(notice.prefers_left, mirror);
-            assert_eq!(notice.anchor[0] > 0.5, !mirror);
+            assert!(notice.anchors[1][0] < notice.anchors[0][0]);
             for side in &notice.sides {
                 let bounds = side.bounds;
                 for vertex in side.drawables.iter().flat_map(|part| &part.vertices) {
@@ -659,7 +668,7 @@ fn a_notice_is_never_cut_off() {
                     assert!(bounds.min_y <= y && y <= bounds.max_y, "{y} at {at} ms");
                 }
             }
-            (notice.tip, notice.anchor)
+            (notice.tip, notice.anchors)
         });
         assert!(tails.iter().all(|tail| *tail == tails[0]));
     }
@@ -1591,4 +1600,341 @@ fn nobody_is_ticklish_at_the_wrong_moment() {
     hold(&mut cat, on_canvas(false, tip), 10, now);
     assert!(cat.rig.given_way()[2] > 0.9);
     assert_eq!(cat.rig.given_way()[..2], [0.0; 2]);
+}
+
+fn jobs(count: usize) -> Arc<[Option<ProjectName>]> {
+    vec![ProjectName::new("peekapaw"); count].into()
+}
+
+/// What is seen of a part, wherever it is drawn.
+fn seen<'a>(
+    cat: &LayeredCat,
+    snapshot: &'a RenderSnapshot,
+    part: &str,
+) -> Vec<&'a DrawableSnapshot> {
+    let [left, top, ..] = cat.parts[part].atlas;
+    let uv = [left / cat.texture_size[0], 1.0 - top / cat.texture_size[1]];
+    let own = |drawable: &&DrawableSnapshot| {
+        drawable.visible && drawable.opacity > 0.05 && drawable.vertices[0].uv == uv
+    };
+    snapshot.drawables.iter().filter(own).collect()
+}
+
+fn working(display: WorkDisplay) -> CatInput {
+    let mut input = CatInput::default();
+    input.settings.work_display = display;
+    input
+}
+
+/// Draw every 50 ms for a while, and return the last frame and when it was.
+fn watch(cat: &mut LayeredCat, input: &CatInput, from: u64, lasts: u64) -> (RenderSnapshot, u64) {
+    let mut last = cat.frame(input, ms(from));
+    for step in 1..=lasts / 50 {
+        last = cat.frame(input, ms(from + step * 50));
+    }
+    (last, from + lasts)
+}
+
+#[test]
+fn every_job_has_a_thing_of_its_own_beside_the_keyboard() {
+    let yarns = [
+        "yarn",
+        "yarn_blue",
+        "yarn_gold",
+        "yarn_green",
+        "yarn_violet",
+    ];
+    for (display, parts) in [
+        (WorkDisplay::Mice, &["mouse_run"][..]),
+        (WorkDisplay::Paper, &["paper"]),
+        (WorkDisplay::Yarn, &yarns),
+        (WorkDisplay::None, &["mouse_run", "paper", "yarn"]),
+    ] {
+        for mirror in [false, true] {
+            let mut cat = preset("calico");
+            let input = CatInput {
+                mirror,
+                ..working(display)
+            };
+            let mut now = 0;
+            for count in [0, 1, 3, 5, 7, 3, 1, 0] {
+                cat.set_work(jobs(count));
+                let (snapshot, until) = watch(&mut cat, &input, now, 2_000);
+                now = until;
+                let things: Vec<_> = parts
+                    .iter()
+                    .flat_map(|part| seen(&cat, &snapshot, part))
+                    .collect();
+                let expected = if display == WorkDisplay::None {
+                    0
+                } else {
+                    count.min(5)
+                };
+                assert_eq!(things.len(), expected, "{display:?} {count}");
+                let wheel = seen(&cat, &snapshot, "wheel");
+                let turns = display == WorkDisplay::Mice && count > 0;
+                assert_eq!(wheel.len(), usize::from(turns));
+                for part in things.iter().chain(&wheel) {
+                    let [a, b, c, _] =
+                        [0, 1, 2, 3].map(|at| part.vertices[at].position.map(|v| v * 640.0));
+                    // Round things turn, and then only their boxes' corners reach further.
+                    let half = (b[0] - a[0]).hypot(b[1] - a[1]) * 0.5;
+                    let middle = (a[0] + c[0]) * 0.5;
+                    // Between the keyboard and the edge of the window.
+                    assert!(
+                        middle - half > 166.0,
+                        "{display:?} {count}: {middle} {half}"
+                    );
+                    assert!(
+                        middle + half < 320.0,
+                        "{display:?} {count}: {middle} {half}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn work_is_announced_and_then_stands_there_quietly() {
+    let mut cat = preset("grey");
+    let input = working(WorkDisplay::Mice);
+    let text = |snapshot: &RenderSnapshot, line: usize| {
+        let notice = snapshot.notice.as_ref();
+        notice.map(|notice| notice.sides[0].labels[line].text.to_string())
+    };
+    assert!(cat.frame(&input, ms(0)).notice.is_none());
+    cat.set_work(jobs(1));
+    let (snapshot, now) = watch(&mut cat, &input, 100, 4_800);
+    assert_eq!(text(&snapshot, 0).as_deref(), Some("peekapaw"));
+    let (snapshot, now) = watch(&mut cat, &input, now, 300);
+    assert!(snapshot.notice.is_none(), "it goes by itself");
+    assert_eq!(seen(&cat, &snapshot, "mouse_run").len(), 1);
+
+    // Another number brings it back, and so does pointing at the wheel.
+    cat.set_work(jobs(7));
+    let (snapshot, now) = watch(&mut cat, &input, now, 1_000);
+    assert_eq!(text(&snapshot, 0).as_deref(), Some("7 jobs running"));
+    assert_eq!(text(&snapshot, 3).as_deref(), Some("7"));
+    let (snapshot, now) = watch(&mut cat, &input, now, 5_000);
+    assert!(snapshot.notice.is_none());
+    let mut pointing = on_canvas(false, [563.0, 520.0]);
+    pointing.settings = input.settings;
+    let (snapshot, now) = watch(&mut cat, &pointing, now, 8_000);
+    assert!(snapshot.notice.is_some(), "for as long as it takes");
+    let (snapshot, now) = watch(&mut cat, &input, now, 600);
+    assert!(snapshot.notice.is_none());
+
+    // An event goes first, and the changed number has its turn after it.
+    cat.notify(CLAUDE_FINISHED, ms(now));
+    cat.set_work(jobs(3));
+    let (snapshot, now) = watch(&mut cat, &input, now, 4_000);
+    assert_eq!(cat.pose(), Pose::AgentFinished);
+    assert_eq!(text(&snapshot, 0).as_deref(), Some("Claude"));
+    let (snapshot, now) = watch(&mut cat, &input, now, 2_000);
+    assert_eq!(text(&snapshot, 1).as_deref(), Some("peekapaw and 2 more"));
+
+    cat.set_work(jobs(0));
+    assert!(cat.frame(&input, ms(now + 50)).notice.is_none());
+}
+
+#[test]
+fn many_jobs_wear_the_cat_out_until_they_are_done() {
+    let mut cat = preset("siamese");
+    let input = working(WorkDisplay::Paper);
+    let mut now = 40_000;
+    for (count, drops, mouth) in [
+        (1, 0, "mouth"),
+        (2, 1, "mouth"),
+        (3, 1, "mouth"),
+        (4, 2, "mouth_angry"),
+        (7, 2, "mouth_angry"),
+        (3, 1, "mouth"),
+        (0, 0, "mouth"),
+    ] {
+        cat.set_work(jobs(count));
+        let (_, until) = watch(&mut cat, &input, now, 1_500);
+        // A drop fades out before the next one, so look for a while.
+        let most = (0..30).map(|step| {
+            let snapshot = cat.frame(&input, ms(until + step * 50));
+            assert_eq!(seen(&cat, &snapshot, mouth).len(), 1, "{count}");
+            seen(&cat, &snapshot, "drop").len()
+        });
+        assert_eq!(most.max(), Some(drops), "{count} jobs");
+        now = until + 1_500;
+    }
+
+    // It is a mood: what the user does still comes first.
+    cat.set_work(jobs(5));
+    let (_, now) = watch(&mut cat, &input, now, 1_500);
+    let hidden = CatInput {
+        settings: input.settings,
+        ..secure()
+    };
+    let (snapshot, now) = watch(&mut cat, &hidden, now, 1_000);
+    assert_eq!(cat.pose(), Pose::CoveringEyes);
+    assert!(seen(&cat, &snapshot, "drop").is_empty());
+    let typing = CatInput {
+        settings: input.settings,
+        ..typed([1, 0], [true, false])
+    };
+    watch(&mut cat, &typing, now, 1_000);
+    assert!(cat.rig.taps()[0] > 0.9);
+}
+
+/// It neither rolls about nor plays with yarn where the jobs are, but it may sleep.
+#[test]
+fn a_cat_with_jobs_does_not_play_but_sleeps() {
+    let mut motion = Motion::default();
+    let input = CatInput {
+        settings: CatSettings {
+            sleep_after: Some(Duration::from_secs(1_000)),
+            ..CatSettings::default()
+        },
+        ..CatInput::default()
+    };
+    for second in 0..1_100 {
+        let now = Duration::from_secs(second);
+        motion.work(1, false, now);
+        let pose = motion.update(&input, now);
+        assert_ne!(pose, Pose::Playing);
+        if second > 1_010 {
+            assert!(matches!(pose, Pose::SleepingUpright | Pose::SleepingLoaf));
+        }
+    }
+}
+
+/// Work may go on for hours, so it must not cost more frames than an idle cat.
+#[test]
+fn jobs_that_only_go_on_need_few_frames() {
+    for display in [WorkDisplay::Mice, WorkDisplay::Paper, WorkDisplay::Yarn] {
+        for count in [1, 3, 5] {
+            let mut cat = preset("grey");
+            let input = working(display);
+            cat.set_work(jobs(count));
+            let (_, from) = watch(&mut cat, &input, 0, 6_000);
+            let frames = (from..from + 20_000)
+                .step_by(8)
+                .filter(|now| {
+                    let due = cat.is_due(&input, ms(*now));
+                    if due {
+                        cat.frame(&input, ms(*now));
+                    }
+                    due
+                })
+                .count();
+            assert!(
+                (150..=230).contains(&frames),
+                "{display:?} {count}: {frames}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_preview_shows_one_three_and_five_jobs_and_then_a_finished_one() {
+    let mut cat = preset("grey");
+    let input = working(WorkDisplay::Mice);
+    cat.set_work(jobs(2));
+    let (_, now) = watch(&mut cat, &input, 0, 6_000);
+    cat.preview(ms(now));
+    for (count, lasts) in [(1, 2_000), (3, 2_500), (5, 2_500)] {
+        let begins = now + [0, 2_500, 5_000][count / 2];
+        let (snapshot, _) = watch(&mut cat, &input, begins, lasts - 100);
+        assert_eq!(seen(&cat, &snapshot, "mouse_run").len(), count);
+    }
+    let (_, until) = watch(&mut cat, &input, now + 8_050, 1_000);
+    assert_eq!(cat.pose(), Pose::AgentFinished);
+    // What really runs is untouched.
+    let (snapshot, _) = watch(&mut cat, &input, until, 1_000);
+    assert_eq!(seen(&cat, &snapshot, "mouse_run").len(), 2);
+
+    // Without a display it only tells what is finished.
+    let mut cat = preset("grey");
+    cat.preview(ms(0));
+    cat.frame(&working(WorkDisplay::None), ms(0));
+    assert_eq!(cat.pose(), Pose::AgentFinished);
+}
+
+/// Whether a part drawn as it was painted shows anything at a point of the canvas.
+fn paints(texture: &image::RgbaImage, part: &DrawableSnapshot, [x, y]: [f32; 2]) -> bool {
+    let point = [
+        x / rig::CANVAS[0] - 0.5,
+        (rig::CANVAS[1] * 0.5 - y) / rig::CANVAS[0],
+    ];
+    let [origin, right, _, down] = [0, 1, 2, 3].map(|at| part.vertices[at]);
+    let from = |to: [f32; 2]| [to[0] - origin.position[0], to[1] - origin.position[1]];
+    let ([a, b], [c, d], [x, y]) = (from(right.position), from(down.position), from(point));
+    let area = a * d - b * c;
+    let [u, v] = [(d * x - c * y) / area, (a * y - b * x) / area];
+    if !(0.0..1.0).contains(&u) || !(0.0..1.0).contains(&v) {
+        return false;
+    }
+    let across = origin.uv[0] + (right.uv[0] - origin.uv[0]) * u;
+    let below = 1.0 - origin.uv[1] + (origin.uv[1] - down.uv[1]) * v;
+    let [x, y] = [
+        across * texture.width() as f32,
+        below * texture.height() as f32,
+    ];
+    texture.get_pixel(x as u32, y as u32)[3] > 40
+}
+
+/// The tail of a notice ends beside the head, whichever way the cat holds it.
+#[test]
+fn a_notice_does_not_touch_the_head() {
+    let models = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../resources/models"
+    ));
+    // The outlines of the tails of all designs, from where they end.
+    let outline = [
+        [-4.5, 0.0],
+        [0.0, 0.0],
+        [3.0, -50.0],
+        [6.0, -18.0],
+        [14.0, -26.0],
+        [14.0, -42.0],
+        [24.0, -9.0],
+    ];
+    for id in CATS {
+        let texture = image::open(models.join(id).join("texture.png"))
+            .expect("texture")
+            .to_rgba8();
+        for (event, count) in [
+            (Some(CLAUDE_FINISHED), 0),
+            (Some(CODEX_WAITS), 0),
+            (None, 3),
+            (None, 5),
+        ] {
+            for pointer in [
+                [900.0, 60.0],
+                [-300.0, 60.0],
+                [900.0, 600.0],
+                [300.0, 400.0],
+            ] {
+                let mut cat = preset(id);
+                cat.set_work(jobs(count));
+                if let Some(event) = &event {
+                    cat.notify(event.clone(), ms(0));
+                }
+                for now in (0..4_500).step_by(50) {
+                    let snapshot = cat.frame(&on_canvas(false, pointer), ms(now));
+                    let anchors = snapshot.notice.as_ref().expect("a notice").anchors;
+                    let tips = anchors.map(|[x, y]| [x * rig::CANVAS[0], y * rig::CANVAS[1]]);
+                    for part in ["head", "ear_left", "ear_right"] {
+                        for drawable in seen(&cat, &snapshot, part) {
+                            for ([dx, dy], (tip, side)) in outline.into_iter().flat_map(|at| {
+                                tips.into_iter().zip([1.0, -1.0]).map(move |it| (at, it))
+                            }) {
+                                assert!(
+                                    !paints(&texture, drawable, [tip[0] + dx * side, tip[1] + dy]),
+                                    "{id} {event:?} {count}: {part} at {dx} {dy} on {side}, {now} ms"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

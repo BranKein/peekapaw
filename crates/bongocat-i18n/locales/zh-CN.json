@@ -653,7 +653,21 @@
       "finished_note": "做完了喵！",
       "attention_note": "来看看喵",
       "finished_short": "完成",
-      "attention_short": "查看"
+      "attention_short": "查看",
+      "working": "工作中",
+      "working_note": "正在做",
+      "working_many": "%{count} 个任务进行中",
+      "working_others": "%{project} 和另外 %{count} 个",
+      "working_too_many": "太多了喵…"
+    },
+    "work_display": {
+      "label": "工作时显示",
+      "options": {
+        "mice": "跑轮里的小老鼠",
+        "paper": "一摞文件",
+        "yarn": "一堆毛线球",
+        "none": "无"
+      }
     },
     "notice_design": {
       "label": "通知样式",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "测试通知",
-      "description": "展示编程助手完成任务时猫咪的反应。"
+      "description": "依次展示有一个、三个、五个任务进行中以及任务完成时猫咪的反应。"
     },
     "update": {
       "title": "更新编程助手钩子",

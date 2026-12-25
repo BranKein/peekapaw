@@ -7,7 +7,7 @@
 
 use bongocat_config::{
     CatConfig, ConfigError, Language, LoggingConfig, LoggingLevel, NativeConfig, NoticeDesign,
-    RandomBehaviorMode,
+    RandomBehaviorMode, WorkDisplay,
 };
 use bongocat_input::GamepadAxisSettings;
 use bongocat_log::{LogLevel as RuntimeLogLevel, LogSettings as RuntimeLogSettings};
@@ -15,7 +15,7 @@ use bongocat_runtime::{
     CatSettings, CursorSettings, ModelSettings, OverlaySettings,
     RandomBehaviorMode as RuntimeRandomBehaviorMode, RandomBehaviorSettings,
 };
-use bongocat_ui_protocol::{SettingsNoticeDesign, SettingsRandomBehaviorMode};
+use bongocat_ui_protocol::{SettingsNoticeDesign, SettingsRandomBehaviorMode, SettingsWorkDisplay};
 use std::time::Duration;
 
 pub(crate) const fn runtime_log_level(level: LoggingLevel) -> RuntimeLogLevel {
@@ -114,6 +114,12 @@ pub(crate) const fn model_settings_from_config(
                 NoticeDesign::Note => bongocat_runtime::NoticeDesign::Note,
                 NoticeDesign::Paws => bongocat_runtime::NoticeDesign::Paws,
             },
+            work_display: match config.cat.work_display {
+                WorkDisplay::Mice => bongocat_runtime::WorkDisplay::Mice,
+                WorkDisplay::Paper => bongocat_runtime::WorkDisplay::Paper,
+                WorkDisplay::Yarn => bongocat_runtime::WorkDisplay::Yarn,
+                WorkDisplay::None => bongocat_runtime::WorkDisplay::None,
+            },
             locale: language.code(),
             sleep_after: match config.cat.sleep_after_minutes {
                 Some(minutes) => Some(Duration::from_secs(minutes as u64 * 60)),
@@ -136,6 +142,12 @@ pub(crate) const fn cat_config_from_settings(
             SettingsNoticeDesign::Note => NoticeDesign::Note,
             SettingsNoticeDesign::Paws => NoticeDesign::Paws,
         },
+        work_display: match settings.work_display {
+            SettingsWorkDisplay::Mice => WorkDisplay::Mice,
+            SettingsWorkDisplay::Paper => WorkDisplay::Paper,
+            SettingsWorkDisplay::Yarn => WorkDisplay::Yarn,
+            SettingsWorkDisplay::None => WorkDisplay::None,
+        },
         declined_hooks_version: settings.declined_hooks_version,
         sleep_after_minutes: settings.sleep_after_minutes,
         icon_forehead_spot: settings.icon_forehead_spot,
@@ -154,6 +166,12 @@ pub(crate) const fn settings_cat_from_config(
             NoticeDesign::Pill => SettingsNoticeDesign::Pill,
             NoticeDesign::Note => SettingsNoticeDesign::Note,
             NoticeDesign::Paws => SettingsNoticeDesign::Paws,
+        },
+        work_display: match config.work_display {
+            WorkDisplay::Mice => SettingsWorkDisplay::Mice,
+            WorkDisplay::Paper => SettingsWorkDisplay::Paper,
+            WorkDisplay::Yarn => SettingsWorkDisplay::Yarn,
+            WorkDisplay::None => SettingsWorkDisplay::None,
         },
         declined_hooks_version: config.declined_hooks_version,
         sleep_after_minutes: config.sleep_after_minutes,

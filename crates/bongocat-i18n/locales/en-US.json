@@ -653,7 +653,21 @@
       "finished_note": "All done, meow!",
       "attention_note": "Look at this, meow",
       "finished_short": "Done",
-      "attention_short": "Look"
+      "attention_short": "Look",
+      "working": "Working",
+      "working_note": "On it",
+      "working_many": "%{count} jobs running",
+      "working_others": "%{project} and %{count} more",
+      "working_too_many": "Too many, meow…"
+    },
+    "work_display": {
+      "label": "While agents work",
+      "options": {
+        "mice": "Mice in a wheel",
+        "paper": "Stack of papers",
+        "yarn": "Pile of yarn",
+        "none": "None"
+      }
     },
     "notice_design": {
       "label": "Notification style",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "Test notification",
-      "description": "Shows how the cat reacts when an agent finishes."
+      "description": "Shows how the cat reacts to one, three and five running jobs, and to a finished one."
     },
     "update": {
       "title": "Update coding agent hooks",

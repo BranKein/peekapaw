@@ -18,7 +18,8 @@ resize the cat's window, its saved position and everything that depends on them.
   the cat, moves with it, and waits behind the settings window with it.
 - `cat.notice_scale_percent` (50 to 200, 100 by default) is its size. 100 is its size
   beside a cat at 100%, whatever the size of the cat.
-- The tip of its tail stays at the head and the notice grows away from it. It stands
+- The tip of its tail stays just beside the head, out of reach of the ears however the
+  head tilts, and the notice grows away from it. It stands
   on the right, or on the left of a mirrored cat; if it would leave the screen there it
   changes sides, and only if neither side has room is it moved into the screen.
 - `cat.notice_design` picks one of four looks: a round bubble (the default), a dark

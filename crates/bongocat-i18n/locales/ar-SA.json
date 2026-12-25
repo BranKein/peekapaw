@@ -653,7 +653,21 @@
       "finished_note": "انتهيت، مياو!",
       "attention_note": "انظر هنا، مياو",
       "finished_short": "تم",
-      "attention_short": "انظر"
+      "attention_short": "انظر",
+      "working": "قيد العمل",
+      "working_note": "أعمل عليه",
+      "working_many": "مهام قيد العمل: %{count}",
+      "working_others": "%{project} و%{count} غيره",
+      "working_too_many": "هذا كثير، مياو…"
+    },
+    "work_display": {
+      "label": "أثناء العمل",
+      "options": {
+        "mice": "فئران في عجلة",
+        "paper": "كومة أوراق",
+        "yarn": "كومة خيوط",
+        "none": "بلا"
+      }
     },
     "notice_design": {
       "label": "نمط الإشعار",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "إشعار تجريبي",
-      "description": "يعرض كيف تتفاعل القطة عندما ينتهي الوكيل."
+      "description": "يعرض كيف تتفاعل القطة مع مهمة واحدة ثم ثلاث ثم خمس، وعند انتهاء إحداها."
     },
     "update": {
       "title": "تحديث خطافات وكلاء البرمجة",

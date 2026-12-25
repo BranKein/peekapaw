@@ -1217,6 +1217,8 @@ fn a_document_written_before_the_notice_size_gets_the_usual_one() {
     assert_eq!(config.cat.declined_hooks_version, 0);
     assert_eq!(config.cat.notice_design, NoticeDesign::Bubble);
     config.cat.notice_design = NoticeDesign::Paws;
+    assert_eq!(config.cat.work_display, WorkDisplay::Mice);
+    config.cat.work_display = WorkDisplay::None;
     for (percent, valid) in [(49, false), (50, true), (200, true), (201, false)] {
         config.cat.notice_scale_percent = percent;
         let bytes = serde_json::to_vec(&config).expect("serialize configuration");

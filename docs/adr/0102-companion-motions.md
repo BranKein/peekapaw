@@ -44,6 +44,23 @@ The eyes and the head follow the pointer in every pose with open eyes.
 An agent's bubble stays visible while the eyes are covered. Up to four events
 wait; one that needs attention replaces a finished one on screen.
 
+**Agents at work.** While coding agents work (ADR-0103), one thing for each job stands
+to the right of the keyboard: a mouse in a wheel, a bundle of papers or a ball of yarn,
+as `cat.work_display` says, or nothing. More than five look like five; the notice has
+the number. They are drawn into the cat's own canvas, where that place is free, so they
+need no window of their own and clicks beside them pass (ADR-0106).
+
+- Two or three jobs bring out a drop of sweat and make the resting eyes wander. From four
+  on the ears droop, the lids hang, the cat sighs, and for three seconds in every thirty
+  its eyes spin. This is a mood under the poses in which nobody does anything to the cat,
+  not a pose: typing, looking, petting and sleeping go on, and every reaction comes first.
+- The notice names the project of a single job, or the number and the newest project. It
+  shows for five seconds when the number changes and while the pointer is on the things,
+  after any event. With no display there is neither notice nor mood.
+- The cat does not lie down or play with yarn meanwhile, which needs the same place.
+- Work can go on for hours. The things alone never ask for more than ten frames a second,
+  and everything about them is slow enough to look right at that.
+
 **Password entry.** macOS reports `IsSecureEventInputEnabled`, one flag for the
 whole session. It says nothing about the application or the keys, and nothing about
 keys is read or guessed for this. An application can leave the flag on, so the pose

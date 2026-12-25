@@ -80,6 +80,25 @@ pub(super) const NOTICE_DESIGNS: [(&str, SettingsNoticeDesign); 4] = [
     ),
 ];
 
+pub(super) const WORK_DISPLAYS: [(&str, SettingsWorkDisplay); 4] = [
+    (
+        "coding_agents.work_display.options.mice",
+        SettingsWorkDisplay::Mice,
+    ),
+    (
+        "coding_agents.work_display.options.paper",
+        SettingsWorkDisplay::Paper,
+    ),
+    (
+        "coding_agents.work_display.options.yarn",
+        SettingsWorkDisplay::Yarn,
+    ),
+    (
+        "coding_agents.work_display.options.none",
+        SettingsWorkDisplay::None,
+    ),
+];
+
 /// A row with a menu for one of the cat's settings.
 fn choice<T: Copy + PartialEq + 'static, const N: usize>(
     view: &Entity<SettingsView>,
@@ -219,9 +238,16 @@ pub(super) fn group(
         NOTICE_DESIGNS,
         |cat| &mut cat.notice_design,
     );
+    let work = choice(
+        view,
+        locale,
+        "coding_agents.work_display.label",
+        WORK_DISPLAYS,
+        |cat| &mut cat.work_display,
+    );
     SettingGroup::new().items(
         rows.into_iter()
-            .chain([design, size, test])
+            .chain([design, size, work, test])
             .map(|row| row.keywords(keywords.clone())),
     )
 }

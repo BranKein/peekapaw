@@ -653,7 +653,21 @@
       "finished_note": "Xong rồi, meo!",
       "attention_note": "Xem này, meo",
       "finished_short": "Xong",
-      "attention_short": "Xem"
+      "attention_short": "Xem",
+      "working": "Đang làm",
+      "working_note": "Đang làm đây",
+      "working_many": "%{count} việc đang chạy",
+      "working_others": "%{project} và %{count} việc khác",
+      "working_too_many": "Nhiều quá, meo…"
+    },
+    "work_display": {
+      "label": "Khi tác nhân làm việc",
+      "options": {
+        "mice": "Chuột chạy vòng quay",
+        "paper": "Chồng giấy tờ",
+        "yarn": "Đống len",
+        "none": "Không có"
+      }
     },
     "notice_design": {
       "label": "Kiểu thông báo",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "Thông báo thử",
-      "description": "Cho thấy mèo phản ứng thế nào khi tác nhân làm xong."
+      "description": "Cho thấy mèo phản ứng thế nào khi có một, ba, năm việc đang chạy và khi một việc xong."
     },
     "update": {
       "title": "Cập nhật hook của tác nhân lập trình",

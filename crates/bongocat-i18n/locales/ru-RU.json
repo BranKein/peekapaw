@@ -653,7 +653,21 @@
       "finished_note": "Готово, мяу!",
       "attention_note": "Глянь, мяу",
       "finished_short": "Готово",
-      "attention_short": "Проверь"
+      "attention_short": "Проверь",
+      "working": "В работе",
+      "working_note": "Работаю",
+      "working_many": "Задач в работе: %{count}",
+      "working_others": "%{project} и ещё %{count}",
+      "working_too_many": "Слишком много, мяу…"
+    },
+    "work_display": {
+      "label": "Во время работы",
+      "options": {
+        "mice": "Мыши в колесе",
+        "paper": "Стопка бумаг",
+        "yarn": "Горка клубков",
+        "none": "Ничего"
+      }
     },
     "notice_design": {
       "label": "Вид уведомления",
@@ -670,7 +684,7 @@
     },
     "test": {
       "label": "Тестовое уведомление",
-      "description": "Показывает, как кот реагирует, когда агент закончил работу."
+      "description": "Показывает, как кот реагирует на одну, три и пять задач в работе и на завершённую."
     },
     "update": {
       "title": "Обновление хуков агентов",

@@ -67,8 +67,8 @@ pub struct RenderSnapshot {
 pub struct Notice {
     /// Its size, where `100` is that of a model at its default size.
     pub scale_percent: u16,
-    /// Where on the model's canvas, as shown, it points.
-    pub anchor: [f32; 2],
+    /// Where on the model's canvas, as shown, it points from the right and from the left.
+    pub anchors: [[f32; 2]; 2],
     /// The point of its own canvas that goes there, when it stands on the right.
     pub tip: [f32; 2],
     /// Left, top, right and bottom of what must stay on the screen, likewise.

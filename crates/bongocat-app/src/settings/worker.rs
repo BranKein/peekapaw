@@ -14,7 +14,7 @@ use super::error_mapping::*;
 use super::model_projection::*;
 use super::projection::*;
 use super::snapshot::*;
-use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, HOOKS_VERSION, ProjectName};
+use bongocat_agent_events::HOOKS_VERSION;
 use bongocat_runtime::RuntimeCommand;
 
 #[allow(clippy::too_many_arguments)]
@@ -608,12 +608,7 @@ pub(super) fn run_service(
             SettingsCommand::TestCodingAgentReaction { reply } => {
                 let result = application
                     .runtime_client()
-                    .send(RuntimeCommand::NotifyAgent(AgentEvent {
-                        source: AgentSource::Claude,
-                        kind: AgentEventKind::Finished,
-                        project: ProjectName::new("peekapaw"),
-                        session: None,
-                    }))
+                    .send(RuntimeCommand::PreviewAgents)
                     .map(|_| ())
                     .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable));
                 let _ = reply.respond(result);
