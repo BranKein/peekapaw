@@ -88,6 +88,17 @@ On macOS `just build` produces `target/package/peekapaw.app` and
 contains the signed bundle plus an `/Applications` drop link. On Windows it produces the x64 NSIS
 current-user installer at `target/package/peekapaw_<version>_x64.exe`.
 
+To install a build on your own Mac, sign it with an Apple Development certificate. An ad-hoc signature
+changes with every build, so macOS can ask for Input Monitoring again after each one:
+
+```text
+security find-identity -v -p codesigning          # copy the hash of the certificate
+BONGOCAT_MACOS_SIGNING_IDENTITY=<hash> just build
+ditto target/package/peekapaw.app /Applications/peekapaw.app   # quit peekapaw first
+```
+
+Such a build is for that Mac only: it is not notarized, so Gatekeeper rejects a downloaded copy.
+
 Build provenance is written as path-free JSON with the source commit, `Cargo.lock` SHA-256,
 Rust toolchain, target, profile, feature set, and build environment. The macOS package includes
 `Contents/Resources/build-provenance.json`; the Windows installer payload does too.
