@@ -62,7 +62,7 @@ ADR-0040 把 `Kp0..Kp9`、`KpMultiply` 等接入了运行时候选，但当时�
    >   照图做美术仍然正确——平台产不出的键只是那个平台画不出来，不是命名错了。平台边界见事实 4。
    >
    > 三个锁定键本身在词表与绑定里都是正常成员：`0x39` `CapsLock`、`0x47` `ScrollLock`、
-   > `0x53` `NumLock` 各有名字（`bongocat-live2d::key_name_candidates`），都被
+   > `0x53` `NumLock` 各有名字（`peekapaw-live2d::key_name_candidates`），都被
    > `input_bindings_for_model` 的 `0x04..=0x65` 循环绑到左手，是否真的画得出来只取决于模型有没有
    > 对应美术（ADR-0042；预置模型没出这三张图，所以当前画不出，这是设计如此）。
    > 可达性按两个 adapter 的实际产出：`CapsLock`（macOS keycode `57`）与 `NumLock`（macOS keycode
@@ -91,7 +91,7 @@ ADR-0040 把 `Kp0..Kp9`、`KpMultiply` 等接入了运行时候选，但当时�
 
 ### 2. 绑定覆盖同一集合
 
-`bongocat-app::input_bindings_for_model` 的键盘模型分支收敛为一条循环：
+`peekapaw-app::input_bindings_for_model` 的键盘模型分支收敛为一条循环：
 
 ```text
 0x04..=0x65（方向键 0x4f..=0x52 除外）→ 左手
@@ -132,8 +132,8 @@ F13..F24（0x68..=0x73）              → 左手
 > （`kVK_ContextualMenu`）。产不出的键永远进不了绑定表，所以 `Apps.png` 一直画不出来——名字、
 > 绑定、文档三者都"到位"，只有平台层没有。同日补上两处映射（Windows `0x5d => 0x65`、macOS
 > `110 => 0x65`），并给**两个 adapter 各加一条穷举断言**把"本 adapter 实际能产出哪些 usage"逐项
-> 固定：`bongocat-platform::macos::tests::this_adapter_reports_exactly_the_keycodes_the_platform_defines`
-> 与 `bongocat-platform::windows::tests::this_adapter_reports_exactly_the_scan_codes_the_platform_defines`
+> 固定：`peekapaw-platform::macos::tests::this_adapter_reports_exactly_the_keycodes_the_platform_defines`
+> 与 `peekapaw-platform::windows::tests::this_adapter_reports_exactly_the_scan_codes_the_platform_defines`
 > （见 TODO 第 90 项）。
 >
 > 修订后的原则分两层，不要再混为一谈：
@@ -161,12 +161,12 @@ F13..F24（0x68..=0x73）              → 左手
 
 已完成（2026-09-17，本机 Windows / x86_64-pc-windows-msvc）：
 
-- `bongocat-live2d` 50 测试（新增 2）：
+- `peekapaw-live2d` 50 测试（新增 2）：
   `every_key_the_platform_adapters_can_report_has_a_name` 断言 `0x04..=0x65`、`0x67`、
   `0x68..=0x73` 每个 usage 的候选列表非空，并断言 `0x66`（`Power`）保持无名；
   `a_model_providing_a_named_key_image_draws_it` 用合成资源断言 27 个新命名键在模型提供
   对应 PNG 时全部命中该图，并断言只提供出厂词汇的模型对这些键仍然解析为空。
-- `bongocat-app` `--lib` 124 测试：
+- `peekapaw-app` `--lib` 124 测试：
   `keyboard_models_bind_every_named_key_of_the_standard_layout`（改写自原小键盘用例）
   断言三种键盘模型绑定 `0x04..=0x65`（方向键除外）、`0x68..=0x73`、`0x67` 到左手，方向键
   对 `Installed`/`keyboard` 仍是右手，`gamepad` 仍不绑键盘小键盘；功能键那条用例改为断言

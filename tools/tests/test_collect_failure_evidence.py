@@ -100,7 +100,7 @@ class FailureEvidenceTests(unittest.TestCase):
     def test_output_directory_inside_input_is_not_collected(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "runner-temp"
-            output = source / "bongocat-failure-evidence"
+            output = source / "peekapaw-failure-evidence"
             source.mkdir()
             (source / "smoke.log").write_text("status=failed\n", encoding="utf-8")
             subprocess.run(

@@ -6,7 +6,7 @@ tags. The composed document is then used twice: it is the GitHub release body an
 the `notes` field of the shared `latest.json` the update window renders. Because both
 consumers read one file, the release page and the client cannot show different text.
 
-The extraction itself belongs to `crates/bongocat-packaging`, which covers the Markdown
+The extraction itself belongs to `crates/peekapaw-packaging`, which covers the Markdown
 walking in its own unit tests. What cannot be checked from inside that crate is the
 wiring — that the workflow composes the notes at all, that the two consumers read the
 same file, and that the bilingual changelogs stay in step — so it is pinned here.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "app-release.yml"
-PACKAGER = ROOT / "crates" / "bongocat-packaging" / "src" / "main.rs"
+PACKAGER = ROOT / "crates" / "peekapaw-packaging" / "src" / "main.rs"
 CHANGELOG = ROOT / "CHANGELOG.md"
 CHANGELOG_ZH = ROOT / "CHANGELOG.zh-CN.md"
 CONVENTIONS = ROOT / "docs" / "changelog-conventions.md"
@@ -284,7 +284,7 @@ class ReleaseNotesContractTests(unittest.TestCase):
     def test_the_changelogs_do_not_carry_the_generated_download_block(self):
         """The wrapper heading and the download block are generated, not authored.
 
-        `bongocat-packaging` composes them from the artifact names, the download URL
+        `peekapaw-packaging` composes them from the artifact names, the download URL
         shape and the version it already holds, and wraps each language's entry in them
         before appending the block. Pasted into a changelog they would be published
         twice per release, and the second copy would be the one nothing keeps correct.

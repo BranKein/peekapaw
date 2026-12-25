@@ -4,23 +4,23 @@
 依赖：ADR-0030（先复用既有方案）、ADR-0027（诊断包已使用 `zip` 写入器）、ADR-0011（渐进实现与发布门禁）
 
 > 本文是已撤回的历史设计记录；当前 `ModelStore`、Mver 转换和用户侧封面 writer 位于
-> `bongocat-model-store`，只读包解析与 `PreparedModel` 仍位于 `bongocat-model`。
+> `peekapaw-model-store`，只读包解析与 `PreparedModel` 仍位于 `peekapaw-model`。
 
 ## 撤回（2026-09-22）
 
 维护者决定**先删掉压缩包来源的实现**，恢复时另行确认。以下内容随之移除：
 
-- `crates/bongocat-model/src/archive.rs` 整个模块（来源识别、`plan_archive`、`extract_archive`、
+- `crates/peekapaw-model/src/archive.rs` 整个模块（来源识别、`plan_archive`、`extract_archive`、
   条目名规范化、包装目录剥离、文件管理器元数据过滤）；
 - `ModelStore` 的归档分支（`import_with_observer`、`inspect_source`、`import_mver_with_observer`）、
   `MverSource::Archive` 变体；
 - `ModelStoreDiagnostic::SourceArchiveUnsupported`（`ALL` 由 13 项回到 12 项），以及它在
-  `bongocat-app` 两个映射函数与两处穷尽性测试里的分支；
+  `peekapaw-app` 两个映射函数与两处穷尽性测试里的分支；
 - `ModelPackageLimits::maximum_archive_bytes`；
-- `bongocat-model` 对 `zip`（`deflate-flate2`）与 `flate2` 的依赖；`Cargo.lock` 里 `zip 8.6.0`
+- `peekapaw-model` 对 `zip`（`deflate-flate2`）与 `flate2` 的依赖；`Cargo.lock` 里 `zip 8.6.0`
   因此也不再携带 `flate2`；
-- 相关测试：`bongocat-model` 的 11 个归档用例与 `ArchiveBuilder`/`write_archive_tree`/
-  `write_package_archive` 测试辅助、`mver.rs` 的归档转换用例、`bongocat-app` 的
+- 相关测试：`peekapaw-model` 的 11 个归档用例与 `ArchiveBuilder`/`write_archive_tree`/
+  `write_package_archive` 测试辅助、`mver.rs` 的归档转换用例、`peekapaw-app` 的
   `application_imports_folder_and_archive_sources_of_the_same_model` 与 `archive_fixture` 辅助；
 - `examples/model_conversion_smoke.rs` 的 `--source <folder|archive>` 收窄为 `<folder>`。
 
@@ -28,7 +28,7 @@
 决策 2（压缩包不是第二个解析器，共用 `PreparedModel` 校验）、以及解压前按中央目录校验的安全边界。
 **恢复前先与维护者确认**：压缩包上传需要一组本次未做的新功能，不是把代码加回来那么简单。
 
-`bongocat-ui-protocol::model_source_display_name` 的「去掉归档扩展名」规则**保留**：settings service 的
+`peekapaw-ui-protocol::model_source_display_name` 的「去掉归档扩展名」规则**保留**：settings service 的
 兜底标题仍与它共用，且删掉它会让恢复时的那条契约失去单一实现；调用方负责提供来源是否为目录。
 
 同日更早的两次 UI 修订也一并成为历史记录，保留如下：决策 10 的「一个来源一个按钮」先被单一上传卡片
@@ -171,7 +171,7 @@ settings 层把新码映射到既有 `SettingsErrorCode::ModelImportSourceUnsupp
 `features = ["deflate-flate2"]`。
 
 `zip` 对 `flate2` 声明的是 `default-features = false`，自己不选后端；而 `flate2` 一个后端都没
-选中时以 `compile_error!` 编译失败。因此 `bongocat-model` **直接**依赖 workspace 的
+选中时以 `compile_error!` 编译失败。因此 `peekapaw-model` **直接**依赖 workspace 的
 `flate2 =1.1.10`，让 `rust_backend`（miniz_oxide，纯 Rust）成为本 crate 在任何构建图里的确定
 事实，而不是依赖"某个兄弟 crate 恰好打开了默认 feature"——那只在测试构建里成立。
 
@@ -199,7 +199,7 @@ Windows 的 common item dialog 同样区分），所以 Models 页面提供两�
 
 ### 11. picker 模块与稳定码改名
 
-`bongocat-platform` 的 `directory_picker` 模块改名为 `model_source_picker`，
+`peekapaw-platform` 的 `directory_picker` 模块改名为 `model_source_picker`，
 `DirectoryPickerOutcome` / `DirectoryPickerError` 改为 `ModelSourcePickerOutcome` /
 `ModelSourcePickerError`，稳定码前缀由 `directory_picker_*` 改为 `model_source_picker_*`，
 示例改名为 `examples/model_source_picker_smoke.rs` 并新增 `--kind directory|archive`。
@@ -211,7 +211,7 @@ Windows 的 common item dialog 同样区分），所以 Models 页面提供两�
 
 两个真实样本是第三方模型（含 Live2D 模型数据），不提交到仓库。真实归档的验证改为一个由环境
 变量驱动、未设置即跳过的测试：
-`imports_the_archive_samples_named_by_the_environment`（`BONGOCAT_MODEL_ARCHIVE_SAMPLES` 指向一个
+`imports_the_archive_samples_named_by_the_environment`（`PEEKAPAW_MODEL_ARCHIVE_SAMPLES` 指向一个
 放 `.zip` 的目录）。仓库内的永久测试用测试期生成的归档（真 deflate 流）覆盖结构与拒绝面。
 
 ## 明确不做
@@ -237,7 +237,7 @@ Windows 的 common item dialog 同样区分），所以 Models 页面提供两�
    实测；`just check` 的 Windows 部分按仓库约定在 Windows 实机/CI 上运行。
 4. **UI 实机交互未执行**：两个按钮、压缩包面板、`SelectionInvalid` 文案都只有无头测试覆盖。真实
    `NSOpenPanel` 选 zip 的路径需要在 macOS 上运行
-   `cargo run -p bongocat-platform --example model_source_picker_smoke -- --expect-selected-any --kind archive`
+   `cargo run -p peekapaw-platform --example model_source_picker_smoke -- --expect-selected-any --kind archive`
    才算验证过。
 5. **`maximum_archive_bytes` 的取值（1 GiB）没有基于实测压力测试**，它与包字节上限同值只是出于
    "容器通常不大于内容"的判断。
@@ -252,7 +252,7 @@ Windows 的 common item dialog 同样区分），所以 Models 页面提供两�
 
 已完成（2026-09-16，本机 macOS 26.5 / aarch64）：
 
-- `bongocat-model` 60 个测试通过，其中 15 个新增（`store.rs` 10 个 + `archive.rs` 5 个），新增的
+- `peekapaw-model` 60 个测试通过，其中 15 个新增（`store.rs` 10 个 + `archive.rs` 5 个），新增的
   `store.rs` 用例直接针对压缩包来源：
   同一包以目录与归档两种来源导入后 `ModelPackageIndex` **逐字段相等**（
   `zip_and_directory_sources_of_the_same_package_import_identically`，并用"包装目录名与归档名
@@ -262,26 +262,26 @@ Windows 的 common item dialog 同样区分），所以 Models 页面提供两�
   `猫/model.moc3` 归一化后相撞）、文件与目录冲突；符号链接条目；四类上限（文件数、整包字节、
   单文件字节、结构条目数）在解压前拒绝；进度单调 + 取消后无残留 staging 且不影响已装模型。
   另有 `archive.rs` 内 5 个单元测试覆盖包装判定、剥离、祖先冲突、条目名规范化、元数据识别。
-- **真实归档验证**：`BONGOCAT_MODEL_ARCHIVE_SAMPLES=/tmp/bongocat-samples cargo test -p bongocat-model
+- **真实归档验证**：`PEEKAPAW_MODEL_ARCHIVE_SAMPLES=/tmp/peekapaw-samples cargo test -p peekapaw-model
   imports_the_archive_samples` 通过（样本 = 两个真实 zip）。逐字段结果：`经典小键盘 · 标准模式.zip`
   → 入口 `cat.model3.json`、moc `demomodel.moc3`、3 张 1024x512 纹理、cdi3、3 个表情、
   2 组动作（各 2 条，1 条带 FLAC 音轨）、31 文件 / 1 218 791 字节；`送葬人 · 标准模式.zip`
   → 入口 `demomodel.model3.json`、1 张 1024x512 纹理、cdi3、61 文件 / 791 595 字节。两个归档的包装
   目录都被剥离（安装根目录下直接是 `.model3.json`），源归档未被修改。
-- `bongocat-app` 120（lib）+ 21（bin）个测试通过，新增
+- `peekapaw-app` 120（lib）+ 21（bin）个测试通过，新增
   `application_imports_folder_and_archive_sources_of_the_same_model`：
   同一模型分别以文件夹与 `.zip` 导入，两个 UUID id 各自独立、索引一致、目录侧标题为 `非 ASCII 模型`、
   归档侧标题为归档名去掉 `.zip`，两者都出现在 installed 目录里。
-- `bongocat-ui` 115 个测试通过，新增 `model_source_display_name` 的 UTF-8 边界与大小写回归、
+- `peekapaw-ui` 115 个测试通过，新增 `model_source_display_name` 的 UTF-8 边界与大小写回归、
   目录名为 `something.zip` 时保留原名、归档草稿的状态文案为"已选择压缩包/所选压缩包不可用"、
   两个按钮的 AccessKit 节点与禁用传播。
-- `bongocat-platform` 新增 `pick_model_archive` 的验证测试（归档与"不是归档的文件"都算合法选择，
+- `peekapaw-platform` 新增 `pick_model_archive` 的验证测试（归档与"不是归档的文件"都算合法选择，
   目录/文件互斥拒绝，相对与不存在路径拒绝，稳定码唯一性），示例改为支持 `--kind`。
 - `cargo fmt --all --check`、三组 clippy（workspace `--all-targets --all-features`、
-  `bongocat-app` 的 `storage-test-injection` 与 `production`）、`cargo test --locked --workspace`、
+  `peekapaw-app` 的 `storage-test-injection` 与 `production`）、`cargo test --locked --workspace`、
   `cargo check --locked --workspace --release` 全部通过。
 
-**顺带修复的既有缺陷（与本功能无关，需要单独复核）**：`bongocat-platform` 的示例
+**顺带修复的既有缺陷（与本功能无关，需要单独复核）**：`peekapaw-platform` 的示例
 `model_source_picker_smoke` **本来无法编译**（已用 `git stash` 在 HEAD 上复现）：
 它引用 `objc2_app_kit::NSBackingStoreType`，而该类型属于 `NSGraphics` feature，清单里没有打开。
 因为本次需要改这个示例，所以补上了 `"NSGraphics"`；这也是 `cargo check --all-targets` 能通过的前提。

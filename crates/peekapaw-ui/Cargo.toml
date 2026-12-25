@@ -1,0 +1,30 @@
+[package]
+name = "peekapaw-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-channel.workspace = true
+peekapaw-config.workspace = true
+peekapaw-i18n.workspace = true
+peekapaw-ui-protocol.workspace = true
+peekapaw-platform.workspace = true
+peekapaw-plugin-sdk.workspace = true
+peekapaw-plugin-service.workspace = true
+gpui-kit = { workspace = true, features = ["assets"] }
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+peekapaw-plugin-manager.workspace = true
+gpui-kit = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

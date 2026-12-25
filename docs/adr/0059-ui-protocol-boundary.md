@@ -7,7 +7,7 @@
 ## Context
 
 The settings and update services exposed their typed DTOs, commands, replies,
-snapshots, and bounded channel clients from `bongocat-ui`. That made the
+snapshots, and bounded channel clients from `peekapaw-ui`. That made the
 application service layer depend on a GPUI crate even though the service never
 rendered a window. It also put presentation-only policy (debounce timing,
 localized labels, update polling cadence, and filesystem-backed title probing)
@@ -15,7 +15,7 @@ next to the wire contract.
 
 ## Decision
 
-Create `bongocat-ui-protocol` as the process-local contract crate. It owns:
+Create `peekapaw-ui-protocol` as the process-local contract crate. It owns:
 
 - settings and update snapshots, stable enums, error codes, and project-owned
   DTOs;
@@ -27,21 +27,21 @@ Create `bongocat-ui-protocol` as the process-local contract crate. It owns:
   whether the selected path is a directory.
 
 The crate has one direct external dependency, `async-channel`. It does not
-depend on GPUI, an operating-system API, `bongocat-config`,
-`bongocat-platform`, `bongocat-i18n`, `bongocat-update`, model, or runtime
+depend on GPUI, an operating-system API, `peekapaw-config`,
+`peekapaw-platform`, `peekapaw-i18n`, `peekapaw-update`, model, or runtime
 crates. The application maps config/platform/update values into these project
 types at its service boundary.
 
-`bongocat-ui` keeps GPUI views and presentation policy: the settings patch
+`peekapaw-ui` keeps GPUI views and presentation policy: the settings patch
 debouncer, language display names, update error message keys, the update
 window poll interval, and filesystem inspection performed by the picker/view
 adapter. It depends on the protocol crate and re-exports it only inside the UI
 crate for the existing view-module wiring; application services import the
 protocol directly.
 
-The GPUI executable still depends on `bongocat-ui` for windows, views, and
+The GPUI executable still depends on `peekapaw-ui` for windows, views, and
 handles. It imports settings/update protocol types from
-`bongocat-ui-protocol`; this keeps the composition root explicit without
+`peekapaw-ui-protocol`; this keeps the composition root explicit without
 making the service layer depend on rendering.
 
 ## Consequences
@@ -59,9 +59,9 @@ making the service layer depend on rendering.
 
 ## Rejected alternatives
 
-- Moving all of `bongocat-ui` into a protocol crate: rejected because it would
+- Moving all of `peekapaw-ui` into a protocol crate: rejected because it would
   preserve GPUI and presentation dependencies in the service contract.
-- Keeping protocol types in `bongocat-ui` with a facade: rejected because it
+- Keeping protocol types in `peekapaw-ui` with a facade: rejected because it
   leaves the application-to-rendering dependency intact.
 - Adding serde or serializing the command channel: rejected because the current
   boundary is an in-process typed queue, not a persisted or network protocol.

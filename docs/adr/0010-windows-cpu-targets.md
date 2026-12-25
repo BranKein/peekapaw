@@ -29,7 +29,7 @@ Windows 自身提供 x64 仿真，Windows on ARM 设备运行 x64 构建在正�
 
 - 新的 target matrix、binding fixture 和发布配置不得加入 `i686-pc-windows-msvc`
   或 `aarch64-pc-windows-msvc`。
-- `deny.toml` 的 `[graph].targets`、`bongocat-update::UpdateTargetTriple` 与
+- `deny.toml` 的 `[graph].targets`、`peekapaw-update::UpdateTargetTriple` 与
   发布流水线必须只包含 `x86_64-pc-windows-msvc`；契约测试强制三者一致。
 - Windows 平台依赖与 renderer 只在 x64 上验证。ARM64 上的实际体验通过 Windows
   的 x64 仿真覆盖，不再有独立的原生 ARM64 证据要求。

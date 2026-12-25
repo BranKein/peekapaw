@@ -5,7 +5,7 @@
   macOS bundle property list overlay for the peekapaw .app.
 
   cargo-packager generates the bundle property list from the configuration in
-  crates/bongocat-packaging/src/main.rs and then merges this file over it. Only
+  crates/peekapaw-packaging/src/main.rs and then merges this file over it. Only
   keys the packager does not derive belong here, so every key keeps exactly one
   source of truth. The generated keys are:
 
@@ -29,7 +29,7 @@
       such a bundle and ships the same languages, so without this list it would always fall back
       to its development region regardless of the language the product is running in (ADR-0078).
       The tags are the ones the Swift panel ships catalogues for; the product's own catalogues are
-      named differently and are resolved by `bongocat-i18n` instead.
+      named differently and are resolved by `peekapaw-i18n` instead.
     -->
     <key>CFBundleLocalizations</key>
     <array>

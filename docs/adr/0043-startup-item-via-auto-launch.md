@@ -22,7 +22,7 @@ MIT，活跃维护）统一双平台后端。
 
 ## Decision
 
-- 引入 `auto-launch = "=0.6.0"` 作为 `bongocat-platform` 的双平台启动项后端，
+- 引入 `auto-launch = "=0.6.0"` 作为 `peekapaw-platform` 的双平台启动项后端，
   替换 `startup_item_macos.rs` 与 `startup_item_windows.rs` 的手写实现。
 - macOS 使用 `MacOSLaunchMode::LaunchAgent`：enable 写
   `~/Library/LaunchAgents/{app_name}.plist`（`Label`、
@@ -64,7 +64,7 @@ MIT，活跃维护）统一双平台后端。
 ## Verification
 
 - 单元测试覆盖环境命名隔离、错误 code 稳定性与后端构造。
-- opt-in smoke（`cargo test -p bongocat-platform -- --ignored`）驱动当前
+- opt-in smoke（`cargo test -p peekapaw-platform -- --ignored`）驱动当前
   平台 disabled -> enabled -> disabled 并恢复原状态，且不触及另一环境的
   注册项。
 - macOS `--startup-item-smoke` 产品 smoke 继续验证 Production 安装态

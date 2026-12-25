@@ -45,7 +45,7 @@ swapchain format”当作完整结论，导致编码步骤从未执行，而 Tec
 3. **不为对齐旧版观感而退回 gamma 空间。** 当时审查的 BongoCatMver/OpenGL 参考路径没有显示
    sRGB texture view 或 framebuffer encode，因此本条选择继续采用 linear 合成（decode + linear
    运算 + encode）；该来源链与最终像素当时均未完成验证，本条修复只补齐 Windows 缺失的编码。
-4. **本机不可验证的 Windows 侧改动必须留下可重复的形态证据。** 由于 `bongocat-overlay` 在
+4. **本机不可验证的 Windows 侧改动必须留下可重复的形态证据。** 由于 `peekapaw-overlay` 在
    非 Windows 主机上无法为 Windows 目标构建，涉及 D3D11 调用形态的改动应以独立探针 crate 在
    `--target x86_64-pc-windows-msvc` 下通过 check/clippy，并在合并前删除探针。
 
@@ -69,11 +69,11 @@ encoded-space contract 取代，不能作为当前实现的验证结果。
 - `windows.rs` 的 `color_formats_decode_assets_and_encode_the_composited_frame_as_srgb` 增加
   `COMPOSITION_RENDER_TARGET_FORMAT` 断言；`macos.rs` 的对应测试继续固定
   `BGRA8Unorm_sRGB`，两侧注释互相指向，防止再次单边漂移。
-- 本机（macOS 26.5.2 / Apple M1 Pro / Rust 1.97.1）通过：`cargo fmt -p bongocat-overlay --
-  --check`、`cargo clippy -p bongocat-overlay --all-targets --all-features -- -D warnings`、
-  `cargo test -p bongocat-overlay`，以及完整 workspace 门禁的其余各项（三组严格 Clippy、
+- 本机（macOS 26.5.2 / Apple M1 Pro / Rust 1.97.1）通过：`cargo fmt -p peekapaw-overlay --
+  --check`、`cargo clippy -p peekapaw-overlay --all-targets --all-features -- -D warnings`、
+  `cargo test -p peekapaw-overlay`，以及完整 workspace 门禁的其余各项（三组严格 Clippy、
   `cargo test --locked --workspace` 738 项、`cargo check --locked --workspace --release`）。
-  仓库级 `cargo fmt --all -- --check` 未执行：它在 HEAD 上已因 `bongocat-platform` 的两个
+  仓库级 `cargo fmt --all -- --check` 未执行：它在 HEAD 上已因 `peekapaw-platform` 的两个
   无关文件失败，属于既有问题。
 - D3D11 调用形态（descriptor 字段、view 维度、`CreateRenderTargetView` 参数类型、DXGI 常量）
   以临时独立探针在 `--target x86_64-pc-windows-msvc` 下 check 与 clippy 通过。

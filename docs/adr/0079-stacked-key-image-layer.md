@@ -11,9 +11,9 @@ Issue #965 报告：同时按下 A 和 D 时只显示一张图片，「能不能
 
 现状是**两处各自独立地把多键折叠成单键**：
 
-- `bongocat-runtime` 的 `InputState::model_snapshot_with_filter` 对每只手只保留一个
+- `peekapaw-runtime` 的 `InputState::model_snapshot_with_filter` 对每只手只保留一个
   `latest_left_key` / `latest_right_key`，其余按键直接丢弃，因此 `KeyPressSet` 最多两个元素。
-- `bongocat-live2d-render` 的 `resolve_key_overlays` 又用 `let mut selected = [None, None]` 按手
+- `peekapaw-live2d-render` 的 `resolve_key_overlays` 又用 `let mut selected = [None, None]` 按手
   折叠一次，输出固定是 `[左手, 右手]`。
 
 管道本身其实早就准备好了：`KeyPressSet` 是 64 槽的有序集合且 `push` 保留插入顺序，
@@ -83,17 +83,17 @@ pressed state、释放路径、reconciliation 或 Reset。
   只在两次按下落在同一毫秒时出现。
 - 渲染器没有新增任何状态：叠放完全由 `RenderSnapshot::active_keys` 的顺序表达。
 - 自动化契约分四处固定，且都在真实实现上：
-  - `bongocat-runtime`（`the_stacked_mode_keeps_every_held_key_oldest_first`、
+  - `peekapaw-runtime`（`the_stacked_mode_keeps_every_held_key_oldest_first`、
     `the_stacked_mode_does_not_change_which_hands_are_down`、
     `the_stacked_mode_drops_the_oldest_presses_past_the_layer_capacity`）钉住全序、平局与溢出；
-  - `bongocat-live2d-render`（`every_press_gets_its_own_overlay_in_the_order_the_runtime_supplied`、
+  - `peekapaw-live2d-render`（`every_press_gets_its_own_overlay_in_the_order_the_runtime_supplied`、
     `two_presses_that_share_one_image_draw_it_once`）钉住不重排序与同图只画一次；
-  - `bongocat-app`（`a_chord_draws_one_overlay_per_key_with_the_newest_on_top`）跑通
+  - `peekapaw-app`（`a_chord_draws_one_overlay_per_key_with_the_newest_on_top`）跑通
     「按键 → 投影 → overlay 解析 → render frame」的完整链路，并在同一测试里对比开关两态；
-  - `bongocat-config`（`a_configuration_written_before_the_key_layer_could_stack_still_loads`）
+  - `peekapaw-config`（`a_configuration_written_before_the_key_layer_could_stack_still_loads`）
     从序列化后的当前默认里删掉该字段，模拟旧文档的字节，钉住旧数据仍按兼容模式加载。
 - 共享 fixture 没有新增用例。`shared/fixtures/expected-state` 的 `activeKeyOverlays` 在
-  `crates/bongocat-runtime/tests/shared_input_fixtures.rs` 里按 `BTreeSet` 比较，是**成员集合**而不是
+  `crates/peekapaw-runtime/tests/shared_input_fixtures.rs` 里按 `BTreeSet` 比较，是**成员集合**而不是
   绘制顺序；`spikes/fixture-runner` 也独立实现了一遍「一手一图」。为了一个只有开启后才存在的模式去
   改 fixture 的 `context` 语法并同步两个 oracle，会把「输入状态机的边沿语义」这份 fixture 契约扩成
   「渲染顺序契约」。叠放顺序改由上面四处直接覆盖真实实现的测试固定，其中 app 那一处覆盖的正是

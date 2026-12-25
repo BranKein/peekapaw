@@ -19,7 +19,7 @@ ADR-0039 把主 Enter（HID `0x28`）与小键盘 Enter（HID `0x58`）分开命
 3. **`key_name_candidates` 对小键盘几乎无候选。** 改动前只有 `0x58 → KpEnter, Enter` 一条，
    `0x53..=0x57` 与 `0x59..=0x63` 全部落到 `_ => function_key`（`None`），候选列表为空。
 4. **`InputState::model_snapshot` 会丢弃没有 hand 归属的按键。**
-   `bongocat-app::input_bindings_for_model` 的手表只有 `0x04..=0x27`、功能键两段、`0x28..0x2c`、
+   `peekapaw-app::input_bindings_for_model` 的手表只有 `0x04..=0x27`、功能键两段、`0x28..0x2c`、
    `0x35/0x38/0x39/0x4c`、`0x4f..=0x52`（右手）和修饰键——小键盘整块一个都没有。因此
    **ADR-0039 给 `0x58` 加的回退在实机上是不可达的**：按下小键盘 Enter 的 `KeyPress` 在
    `hand_for == None` 的 `None => {}` 分支就被丢掉，`resolve_key_overlays` 从未被调用。
@@ -78,7 +78,7 @@ HID `0x64`（`Keyboard Non-US \ and |`）不是小键盘键，而是 ISO/ABNT2 �
 
 ### 3. 小键盘整块绑到左手
 
-`bongocat-app::input_bindings_for_model` 为键盘模型（`Installed` 或预置 `standard`/`keyboard`）
+`peekapaw-app::input_bindings_for_model` 为键盘模型（`Installed` 或预置 `standard`/`keyboard`）
 新增 `0x53..=0x63` → `HandSide::Left`。
 
 - **这一步是必要前提，不是可选优化**：没有 hand 归属的按键在 `InputState::model_snapshot` 就被
@@ -95,7 +95,7 @@ HID `0x64`（`Keyboard Non-US \ and |`）不是小键盘键，而是 ISO/ABNT2 �
 ## 明确不做
 
 - **不给预置模型新增任何 `Kp*.png`**：没有专属 artwork 时回退就是期望行为（同 ADR-0039 决策 3）。
-- **不引入文字/字形渲染管线**：渲染器（`bongocat-render`、`bongocat-overlay`）目前只有带纹理的
+- **不引入文字/字形渲染管线**：渲染器（`peekapaw-render`、`peekapaw-overlay`）目前只有带纹理的
   四边形，没有字体资源、字形图集或文字 shader。"显示其可读名称"因此落地为"按可读名解析到已有
   键位图"，与 ADR-0039 的 `KpEnter → Enter` 完全同构；真正的屏幕文字需要字体资源加 D3D11/Metal
   两套文字管线，属于独立改动。
@@ -110,7 +110,7 @@ HID `0x64`（`Keyboard Non-US \ and |`）不是小键盘键，而是 ISO/ABNT2 �
 2. **左手绑定是产品近似，并且决定了小键盘美术只能放 `left-keys`**：按下小键盘会让左爪下压；
    放在 `right-keys` 的 `Kp*.png` 在左手绑定下不可达。若后续为小键盘出右手美术，需要同时把绑定
    改到右手（届时回退会失去 `left-keys` 里的 `Num*`/`Enter`/`Slash`），决策 3 需要重写。
-   注意 `bongocat-model-store` 的 Mver 转换是按 legacy 的 `lefthand`/`righthand` 列表决定输出目录的
+   注意 `peekapaw-model-store` 的 Mver 转换是按 legacy 的 `lefthand`/`righthand` 列表决定输出目录的
    （`OUTPUT_LEFT_KEYS`/`OUTPUT_RIGHT_KEYS`），因此手写的 legacy 表若把小键盘码放进右手列表，
    产物会落到 `right-keys`；已知真实样本不含小键盘码，所以当前不存在这种产物。
 3. **`NumLock`、`KpMultiply`、`KpPlus` 仍然不画任何东西**：主键盘上没有这三个键（`*`、`+` 只能靠
@@ -122,21 +122,21 @@ HID `0x64`（`Keyboard Non-US \ and |`）不是小键盘键，而是 ISO/ABNT2 �
 
 已完成（2026-09-17，本机 Windows / x86_64-pc-windows-msvc）：
 
-- `bongocat-live2d` 48 测试（新增 2）：
+- `peekapaw-live2d` 48 测试（新增 2）：
   `keypad_keys_name_themselves_and_fall_back_to_their_main_keyboard_twin` 固定整块
   `0x53..=0x63` 的候选列表（含五个无回退键只列精确名）；
   `shipped_keyboard_models_draw_the_keypad_from_the_main_keyboard_artwork` 用真实预置
   `standard`/`keyboard` 断言十二个小键盘键命中 `resources/left-keys/` 的 `Num1..Num9`、`Num0`、
   `Enter`、`Slash`，并断言预置模型确实不含任何 `Kp*` 图、五个无对应键解析为空（不绘制）。
-- `bongocat-app` `--lib` 124 测试（新增 1）：
+- `peekapaw-app` `--lib` 124 测试（新增 1）：
   `keyboard_models_assign_the_whole_keypad_block_to_the_left_hand` 断言三种键盘模型的整块小键盘
   左手绑定，且方向键 `0x4f..=0x52` 在 `Installed`/`keyboard` 上仍是右手，`gamepad` 预置不绑小键盘。
 - `just check` 的六道门全过：`cargo fmt --all -- --check`；
-  `cargo clippy --locked --workspace --all-targets --all-features --exclude bongocat-app -- -D warnings`；
-  `cargo clippy --locked -p bongocat-app --all-targets --features storage-test-injection -- -D warnings`；
-  `cargo clippy --locked -p bongocat-app --all-targets --features production -- -D warnings`；
+  `cargo clippy --locked --workspace --all-targets --all-features --exclude peekapaw-app -- -D warnings`；
+  `cargo clippy --locked -p peekapaw-app --all-targets --features storage-test-injection -- -D warnings`；
+  `cargo clippy --locked -p peekapaw-app --all-targets --features production -- -D warnings`；
   `cargo test --locked --workspace`；`cargo check --locked --workspace --release`。
-  （注意 `cargo clippy --workspace --all-features` 不带 `--exclude bongocat-app` 会因为
+  （注意 `cargo clippy --workspace --all-features` 不带 `--exclude peekapaw-app` 会因为
   `storage-test-injection` 与 `production` 互斥而失败，这是既有约束，不是本 ADR 引入的。）
 
 **未运行**：Windows 实机按键、macOS 构建与实机按键、UI 实机点击、真实社区模型上的小键盘回归

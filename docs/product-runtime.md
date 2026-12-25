@@ -11,17 +11,17 @@ selection is compiled into the artifact. The formal `just dev`, `just test`, and
 recipes also use Development for the workspace. Run product commands from the repository root:
 
 ```text
-cargo run -p bongocat-app --release
+cargo run -p peekapaw-app --release
 ```
 
 Enable the `production` feature for a standalone Production build:
 
 ```text
-cargo run -p bongocat-app --release --features production
+cargo run -p peekapaw-app --release --features production
 ```
 
 The environment is a mutually exclusive compile-time feature, not a runtime environment variable;
-the legacy `BONGOCAT_BUILD_ENV` name is ignored.
+the legacy `PEEKAPAW_BUILD_ENV` name is ignored.
 
 This is the current formal visible product entry on macOS and Windows. It loads the selected bundled
 preset (`standard` by default), starts the product runtime and platform input producer, and displays
@@ -42,7 +42,7 @@ The cross-platform product smoke closes and reopens the settings window, verifie
 receives the current snapshot, and checks that the process-local sidebar page is restored:
 
 ```text
-cargo run -p bongocat-app --release -- --run-seconds 4 --settings-window-smoke
+cargo run -p peekapaw-app --release -- --run-seconds 4 --settings-window-smoke
 ```
 
 On macOS, grant Input Monitoring permission to the launching terminal for global keyboard and
@@ -60,7 +60,7 @@ feature:
 just build
 ```
 
-`just build` forwards its arguments to `crates/bongocat-packaging`, which is the only place that
+`just build` forwards its arguments to `crates/peekapaw-packaging`, which is the only place that
 decides how the product is compiled and packaged. It compiles the release binary with the immutable
 `production` feature where selected, writes build provenance, and hands the executable to
 `cargo-packager`, which owns the macOS `.app` layout, `Info.plist` generation and the Windows NSIS
@@ -75,7 +75,7 @@ just version                                          # the resolved product ver
 ```
 
 The product version has one source of truth: `[workspace.package].version` in the root `Cargo.toml`.
-All workspace crates inherit it, including `bongocat-packaging`, so Cargo itself resolves the
+All workspace crates inherit it, including `peekapaw-packaging`, so Cargo itself resolves the
 value before the packager runs; the settings window, system menu, and update runtime read the
 compiled `CARGO_PKG_VERSION`. `Cargo.lock` records the resolved workspace versions as generated
 metadata; a release changes the root manifest once and lets Cargo refresh the lockfile. The Windows
@@ -93,7 +93,7 @@ changes with every build, so macOS can ask for Input Monitoring again after each
 
 ```text
 security find-identity -v -p codesigning          # copy the hash of the certificate
-BONGOCAT_MACOS_SIGNING_IDENTITY=<hash> just build
+PEEKAPAW_MACOS_SIGNING_IDENTITY=<hash> just build
 ditto target/package/peekapaw.app /Applications/peekapaw.app   # quit peekapaw first
 ```
 
@@ -114,13 +114,13 @@ preselects the system language and falls back to English. The choice only change
 uninstaller text, never the application language setting. NSIS stores it in HKCU, so a machine that
 already has peekapaw installed reuses the stored language without showing the picker, and silent
 updates never show it. `cargo-packager` embeds the installer messages for every language except
-Vietnamese and Russian, whose strings live in `crates/bongocat-packaging/installer/Vietnamese.nsh`
-and `crates/bongocat-packaging/installer/Russian.nsh`. Windows install, upgrade, uninstall, and
+Vietnamese and Russian, whose strings live in `crates/peekapaw-packaging/installer/Vietnamese.nsh`
+and `crates/peekapaw-packaging/installer/Russian.nsh`. Windows install, upgrade, uninstall, and
 rollback smoke remain release gates.
 
 Preset models are product resources, not user data. macOS loads them from
 `peekapaw.app/Contents/Resources/models`; Windows packages must place them under
-`resources/models` beside `bongocat-app.exe`. An unpackaged development binary falls back to the
+`resources/models` beside `peekapaw.exe`. An unpackaged development binary falls back to the
 repository resource tree only when that product-relative location is absent.
 
 The application does not expose a runtime environment switch. Both environments use the same
@@ -133,24 +133,24 @@ feature is absent from the default CLI/API and is rejected at compile time for P
 
 ```text
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --all-features --exclude bongocat-app -- -D warnings
-cargo clippy -p bongocat-app --all-targets --features storage-test-injection -- -D warnings
-cargo clippy -p bongocat-app --all-targets --features production -- -D warnings
+cargo clippy --workspace --all-targets --all-features --exclude peekapaw-app -- -D warnings
+cargo clippy -p peekapaw-app --all-targets --features storage-test-injection -- -D warnings
+cargo clippy -p peekapaw-app --all-targets --features production -- -D warnings
 cargo test --workspace
 cargo check --workspace --release
 ```
 
 ## Live2D Diagnostic Preview
 
-`bongocat-overlay` remains a diagnostic executable for selecting presets, injecting deterministic
+`peekapaw-overlay` remains a diagnostic executable for selecting presets, injecting deterministic
 input, and exercising model switching. It is not the product entry. The final positional argument
 is the preview duration in seconds. The interactive and fixed-duration preview is currently
 available on macOS:
 
 ```text
-cargo run -p bongocat-overlay --release -- standard 30
-cargo run -p bongocat-overlay --release -- keyboard 30
-cargo run -p bongocat-overlay --release -- gamepad 30
+cargo run -p peekapaw-overlay --release -- standard 30
+cargo run -p peekapaw-overlay --release -- keyboard 30
+cargo run -p peekapaw-overlay --release -- gamepad 30
 ```
 
 On macOS, the completion line includes `frame_timing=Some(...)`. Its `draw_*_us`
@@ -166,7 +166,7 @@ On Windows or macOS, exercise transactional GPU model replacement with all three
 100 measured standard -> keyboard -> gamepad -> standard cycles (300 reported generations):
 
 ```text
-cargo run -p bongocat-overlay --release -- standard 0 --switch-cycles 100
+cargo run -p peekapaw-overlay --release -- standard 0 --switch-cycles 100
 ```
 
 The switch probe first injects one invalid texture preparation and requires the current CPU model,
@@ -188,7 +188,7 @@ To use the formal macOS listen-only CGEventTap and gilrs/IOHID producers for key
 gamepad input instead, grant Input Monitoring permission to the launching terminal and run:
 
 ```text
-cargo run -p bongocat-overlay --release -- standard 30 --interactive
+cargo run -p peekapaw-overlay --release -- standard 30 --interactive
 ```
 
 The interactive path uses the same typed runtime input state as the deterministic preview and
@@ -202,7 +202,7 @@ runtime/input/render lifecycle on both launch platforms. GPUI settings coexisten
 selection, physical gamepad validation, and remaining lifecycle evidence are separate work items.
 
 Cubism model evaluation and Metal GPU ownership are separated by the platform-independent
-`bongocat-render` contract. The single runtime worker owns the mutable Cubism model and publishes
+`peekapaw-render` contract. The single runtime worker owns the mutable Cubism model and publishes
 immutable resource/frame pairs through its latest-frame transport; the overlay resolves drawables,
 masks, and textures with strong resource IDs and never receives the mutable Cubism model.
 
@@ -239,7 +239,7 @@ The runtime publishes `active_motions` and derives `active_motion` from the late
 surviving start. Each stop and UserData occurrence belongs to one motion identity;
 model commit and shutdown clear all layers. Audio remains one ordered stream.
 
-Accepted motions now publish an ordered side effect to the independent `bongocat-audio` worker.
+Accepted motions now publish an ordered side effect to the independent `peekapaw-audio` worker.
 The worker uses rodio with only playback and FLAC enabled, owns one voice, and resolves no model
 metadata itself. A new motion, explicit stop, disabled audio setting, successful model switch, or
 shutdown stops the old voice. Missing/corrupt audio, output failure, or queue pressure is retained as
@@ -271,7 +271,7 @@ no-op rather than a fallback to the other kind. Automatic behavior and shutdown 
 admission gate: the request records
 shutdown immediately and starts its bounded wait, while an already-admitted action finishes before
 the worker drains shutdown state and later actions are skipped. Runtime event sequences for automatic
-playback are separate from the `bongocat-audio` command sequence allocator; overflow recovery retains
+playback are separate from the `peekapaw-audio` command sequence allocator; overflow recovery retains
 model-preparation commands so accepted audio preparation cannot leave a model commit pending. A
 hidden overlay's non-zero motion fade is considered settled from the injected clock even when no
 frame was delivered. The GPUI Model behavior page exposes the mode dropdown and the whole-second interval
@@ -279,9 +279,9 @@ through the revision-checked settings service; the interval row is disabled whil
 off but keeps its saved value, and the dropdown itself stays operable so the behavior can be turned back
 on.
 
-`bongocat-live2d-playback` owns the SDK-independent motion3/exp3 byte parser and numeric
-curve/blend evaluation. `bongocat-live2d-render` prepares model-package `RenderResources` and
-owns the shared key-image inventory/overlay resolver; `bongocat-live2d` writes the resulting
+`peekapaw-live2d-playback` owns the SDK-independent motion3/exp3 byte parser and numeric
+curve/blend evaluation. `peekapaw-live2d-render` prepares model-package `RenderResources` and
+owns the shared key-image inventory/overlay resolver; `peekapaw-live2d` writes the resulting
 motion/expression values into Core. Runtime remains the sole owner of active playback identity,
 priority, stop/crossfade timing, and model-generation cleanup.
 
@@ -290,7 +290,7 @@ committed under `vendor/cubism/5-r.5` and `resources/models`. Builds do not down
 Their provenance and release gates are documented in
 `docs/adr/0011-progressive-implementation-release-gates.md` and the Phase 0 Cubism records.
 
-Model package parsing is also SDK-independent. `bongocat-model` prepares and validates package
+Model package parsing is also SDK-independent. `peekapaw-model` prepares and validates package
 metadata before a typed command transfers an opaque committed model to the runtime. The runtime
 creates and evaluates Cubism state; GPU resource upload remains a separate renderer stage.
 

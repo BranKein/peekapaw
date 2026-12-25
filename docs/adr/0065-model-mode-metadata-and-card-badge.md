@@ -39,7 +39,7 @@ BongoCatMver 是例外：它有明确的 legacy `standard`、`keyboard`、`gamep
 
 ### 2. 导入时判定普通包模式
 
-`bongocat-model-store` 在普通包复制、键名归一化和第二次 `PreparedModel` 校验之后扫描 staging 树，使用与 runtime 键图读取相同的直接 `.png`/文件名语义：
+`peekapaw-model-store` 在普通包复制、键名归一化和第二次 `PreparedModel` 校验之后扫描 staging 树，使用与 runtime 键图读取相同的直接 `.png`/文件名语义：
 
 1. 任一手存在手柄专用键名 → `gamepad`；
 2. 否则任一手存在 `right-keys` → `keyboard`；
@@ -52,7 +52,7 @@ Mver 转换不重新用上述启发式覆盖 source section，而是把用户选
 
 ### 3. settings snapshot 投影强类型模式
 
-`bongocat-ui-protocol` 独立拥有 `SettingsModelMode`。Application 把 config/model 值穷尽映射为该协议类型，并把它放进 `SettingsModelEntry.input_mode`。正常导入的模型一定有该值；只有手工放入 store 且无法通过包校验的异常目录才会没有模式 Badge。
+`peekapaw-ui-protocol` 独立拥有 `SettingsModelMode`。Application 把 config/model 值穷尽映射为该协议类型，并把它放进 `SettingsModelEntry.input_mode`。正常导入的模型一定有该值；只有手工放入 store 且无法通过包校验的异常目录才会没有模式 Badge。
 
 GPUI 页面只消费 snapshot，不读取 config、不扫描模型目录，也不自行解释 id 或标题。
 

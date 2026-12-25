@@ -13,7 +13,7 @@ motions these cats need (ADR-0102) are reactions to state, not authored clips.
 ## Decision
 
 - A cat is a set of separately drawn parts that code places every frame. The
-  crate `bongocat-layered-cat` owns the parts and turns them into the existing
+  crate `peekapaw-layered-cat` owns the parts and turns them into the existing
   `RenderSnapshot`: one quad per part, or a strip bent along a curve for the legs
   and the tail, all from one texture atlas. The Metal and D3D11
   renderers do not know which kind of model they draw. The one part that is not in the

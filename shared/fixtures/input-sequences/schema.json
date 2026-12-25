@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://bongocat.dev/schemas/fixtures/input-sequence-v1.json",
+  "$id": "urn:me.yeonhyuk.peekapaw:fixtures:input-sequence-v1",
   "title": "peekapaw input sequence fixture",
   "type": "object",
   "additionalProperties": false,

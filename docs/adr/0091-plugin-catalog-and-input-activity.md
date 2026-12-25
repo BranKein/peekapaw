@@ -72,7 +72,7 @@ signed catalog to the dedicated `plugin-catalog` branch.
 release secrets; the publish job uses `GITHUB_TOKEN` with `contents: write`.
 
 `just plugin-build <target>` and
-`bongocat-plugin-packaging catalog assemble|sign|verify` remain the local
+`peekapaw-plugin-packaging catalog assemble|sign|verify` remain the local
 primitives. They assemble distinct per-platform ZIP asset names and sign canonical
 catalog bytes; the production workflow adds the complete-matrix, history,
 non-Latest and download verification gates.

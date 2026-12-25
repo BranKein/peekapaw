@@ -14,9 +14,18 @@ transport that needs no authentication and no port.
 - The running app owns that directory, polls it every 250 ms and removes it on exit.
   Without it the command does nothing. There is no socket and no port. The directory
   is private to the user.
-- There are two kinds: *finished* and *needs attention*. Prompts, messages, paths and
-  session ids are never stored or logged.
-- The bubble names the project under the agent. The command walks up from the payload's
+- There are five kinds. *Finished*, *needs attention* and *failed* are announced, the
+  last two alike; *started* and *stopped* only tell which agents work. Prompts, messages, paths and session ids are
+  never stored or logged. A 64-bit hash of the session id tells sessions apart.
+- `UserPromptSubmit` starts a session's work; `Stop`, `StopFailure`, `Interrupt` and
+  `SessionEnd` end it.
+  The watcher keeps the list, newest first, and gives the runtime the project of each.
+- Work that is silent for two hours is given up. A crash, a power cut or a closed
+  terminal may send nothing, and a turn can well take more than an hour.
+- Nothing says that the user granted a permission. `PostToolUse` would, for a process
+  after every tool call. A session that asked for something therefore keeps counting as
+  working until one of the events above ends it, though it may just wait for the user.
+- The notice names the project first. The command walks up from the payload's
   `cwd` to the nearest `.git` and takes that folder's name, or the main repository's if
   `.git` is a worktree's file, so T3 Code's worktrees show the project. Without a
   repository it is the name of `cwd` itself; the home folder and the root are no
@@ -27,15 +36,26 @@ transport that needs no authentication and no port.
   line-breaking, bidirectional and invisible characters. It is cleaned again when read,
   is never logged, and may be missing.
 - The snapshot carries the name as text, and the overlay has the operating system draw
-  it into a small texture when it changes: Core Text on macOS, GDI on Windows. Both
+  it into a small texture when it or its size changes: Core Text on macOS, GDI on Windows. Both
   find a font for any script, so none is bundled. The plugin HUD's rasterizer has one
   font per platform and lacks Hangul on macOS. Text the system cannot draw is left out.
-- The page tells five states apart: connected, not connected, connected to another
-  copy of the app or only in part, agent never started here, and file unreadable. It
-  reads them again on every visit, on the settings worker. Its test button sends the
-  running cat a *finished* event and touches no file.
+- The set of hooks has a version, `HOOKS_VERSION`, which every installed command carries
+  as an argument, `agent-event claude v2`; without one it is version 1. The command
+  ignores what follows the agent. Hooks need an update when their version is lower, some
+  are missing, or the app they start is gone. Those of a later version, and those of
+  another copy of the app that still exists, are left alone.
+- After a start, once nobody has pressed anything for three seconds, the app opens its
+  settings and asks whether to update such hooks, naming each file. Only a yes changes
+  one. *Later* is remembered as `cat.declined_hooks_version`, so the same version is not
+  asked about again; the page keeps offering it. Asking at every start would nag
+  somebody whose old hooks work. Agents that were never connected are not asked about.
+- The page tells six states apart: connected, not connected, in need of an update,
+  connected to another copy of the app, agent never started here, and file unreadable. It
+  reads them again on every visit, on the settings worker. Its test button has the
+  running cat show one, three and five jobs and then a finished one. It touches no file,
+  and the list of what really runs stays as it is.
 - Input is bounded: 16 MiB streamed for a payload, 512 bytes for an event file, 64
-  waiting files, 30 seconds of age. Symbolic links are not followed.
+  waiting files, 30 seconds of age, 64 sessions. Symbolic links are not followed.
 - The command never fails or talks, and stops after two seconds, since an agent takes
   a hook's output or exit code as an answer.
 - T3 Code starts the same two agents with the user's configuration, so their hooks
@@ -48,10 +68,11 @@ transport that needs no authentication and no port.
 
 ## Consequences
 
-- Codex runs a new hook only after the user trusts it in `/hooks`. The app neither
-  does nor suggests bypassing this.
+- Codex runs a new hook only after the user trusts it in `/hooks`, and a changed one only
+  after they trust it again, because it records a hash of the hook. The app says so when
+  it asks, and neither does nor suggests bypassing it.
+- Claude Code has `Interrupt` since 2.1.335. An older one ignores that hook with a warning
+  when it starts.
 - The hook names the app's path. After moving the app, install again. Development and
   Production share one entry, so the last one installed receives the events.
-- Hooks that are already connected send the name without connecting again, because the
-  command they run did not change.
 - The Windows hook command and the text drawing there have not been run on Windows.

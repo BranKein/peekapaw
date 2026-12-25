@@ -44,12 +44,29 @@
         "batting": {
           "type": "boolean"
         },
+        "declined_hooks_version": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "desk_mouse": {
           "default": true,
           "type": "boolean"
         },
         "icon_forehead_spot": {
           "type": "boolean"
+        },
+        "notice_design": {
+          "$ref": "#/$defs/NoticeDesign",
+          "default": "bubble"
+        },
+        "notice_scale_percent": {
+          "default": 100,
+          "format": "uint16",
+          "maximum": 200,
+          "minimum": 50,
+          "type": "integer"
         },
         "sleep_after_minutes": {
           "format": "uint16",
@@ -59,6 +76,10 @@
             "integer",
             "null"
           ]
+        },
+        "work_display": {
+          "$ref": "#/$defs/WorkDisplay",
+          "default": "mice"
         }
       },
       "required": [
@@ -437,6 +458,15 @@
       },
       "type": "object"
     },
+    "NoticeDesign": {
+      "enum": [
+        "bubble",
+        "pill",
+        "note",
+        "paws"
+      ],
+      "type": "string"
+    },
     "OverlayConfig": {
       "additionalProperties": false,
       "properties": {
@@ -662,6 +692,15 @@
         "check_interval_hours"
       ],
       "type": "object"
+    },
+    "WorkDisplay": {
+      "enum": [
+        "mice",
+        "paper",
+        "yarn",
+        "none"
+      ],
+      "type": "string"
     }
   },
   "$id": "urn:me.yeonhyuk.peekapaw:config-v1",
@@ -675,9 +714,13 @@
       "$ref": "#/$defs/CatConfig",
       "default": {
         "batting": true,
+        "declined_hooks_version": 0,
         "desk_mouse": true,
         "icon_forehead_spot": true,
-        "sleep_after_minutes": 1
+        "notice_design": "bubble",
+        "notice_scale_percent": 100,
+        "sleep_after_minutes": 1,
+        "work_display": "mice"
       }
     },
     "input": {

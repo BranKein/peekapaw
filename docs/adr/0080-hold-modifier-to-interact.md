@@ -28,25 +28,25 @@ Issue #970 报告：开启「鼠标穿透」和「鼠标悬停时隐藏」之后
 键收尾」工作（`shortcut_from_capture` 对只有修饰键的组合直接返回 `None`，测试固定了这一点），而这里
 要的恰恰是「只有一个修饰键」。
 
-唯一知道物理键的地方是应用自己的输入管线。`bongocat-platform` 的 scan code 表与 macOS
-`modifier_device_bit` 早就把左右分开映射到 HID `0xE0..=0xE7`，`bongocat_input::PhysicalKey` 是那条
+唯一知道物理键的地方是应用自己的输入管线。`peekapaw-platform` 的 scan code 表与 macOS
+`modifier_device_bit` 早就把左右分开映射到 HID `0xE0..=0xE7`，`peekapaw_input::PhysicalKey` 是那条
 通道的类型，runtime 的 `InputState` 持有按下集合并由 release、reconcile、reset 三条路径清理。因此
 **录入与运行判定都必须读 runtime 的 pressed set，不能读 UI 事件**。
 
 ## 决策
 
-### 1. `ModifierKey` 是八个修饰键的闭合词汇表，落在 `bongocat-input`
+### 1. `ModifierKey` 是八个修饰键的闭合词汇表，落在 `peekapaw-input`
 
-`bongocat_input::ModifierKey` 是 `LeftControl | LeftShift | LeftAlt | LeftMeta` 与对应 `Right*`，
+`peekapaw_input::ModifierKey` 是 `LeftControl | LeftShift | LeftAlt | LeftMeta` 与对应 `Right*`，
 由一张 `(ModifierKey, u16)` 表同时给出 `ALL` 与 `hid_usage()`，因此「顺序」与「usage」不可能各走
 各的。`PressedModifiers` 是 pressed set 在这张表上的位投影。
 
-放在 `bongocat-input` 而不是配置 crate，是因为四层必须说同一件事：落盘文档、runtime 的
+放在 `peekapaw-input` 而不是配置 crate，是因为四层必须说同一件事：落盘文档、runtime 的
 `OverlaySettings`、设置协议与 overlay 自己的 `OverlaySessionOptions`。任何一层再写一份拼写，它就
-可以与平台上报的 usage 悄悄分叉。这也让 `bongocat-config` 与 `bongocat-ui-protocol` 各自多了一条
-指向 `bongocat-input` 的依赖边——这是本决策显式接受的代价。
+可以与平台上报的 usage 悄悄分叉。这也让 `peekapaw-config` 与 `peekapaw-ui-protocol` 各自多了一条
+指向 `peekapaw-input` 的依赖边——这是本决策显式接受的代价。
 
-因此 `bongocat-input` 新增 `serde` 与 `schemars` 两个依赖。这是序列化格式而不是子系统，替代方案是
+因此 `peekapaw-input` 新增 `serde` 与 `schemars` 两个依赖。这是序列化格式而不是子系统，替代方案是
 在配置 crate 里为同八个键再写一份 `snake_case` 枚举，而它与 usage 表之间没有任何编译期约束。
 `ModifierKey::name()` 的测试同时固定「拼写即变体的 snake_case」，所以重命名变体会让该测试失败，
 而不是留下一份指向旧键的旧文档。
@@ -177,22 +177,22 @@ issue 与维护者的确认都只点了这两项。无操作隐藏期间用户�
 
 ## 验证
 
-- `bongocat-input`：`every_modifier_names_one_distinct_left_and_right_hid_usage`、
+- `peekapaw-input`：`every_modifier_names_one_distinct_left_and_right_hid_usage`、
   `the_two_sides_of_a_modifier_are_separate_configuration_values`、
   `a_stored_token_round_trips_and_anything_else_is_refused`、
   `the_pressed_set_projection_answers_per_modifier_and_keeps_the_sides_apart`。
-- `bongocat-config`：`the_hold_modifier_stores_one_physical_key_and_defaults_to_none`、
+- `peekapaw-config`：`the_hold_modifier_stores_one_physical_key_and_defaults_to_none`、
   `the_hold_modifier_defaults_when_missing_from_older_data`、
   `an_unknown_hold_modifier_is_refused_by_the_strict_parse`，以及
   `shared/config/fixtures` 的 `hold-modifier-to-interact` / `-unknown` 一对。
-- `bongocat-runtime`：`the_pressed_modifier_projection_keeps_the_two_sides_apart`、
+- `peekapaw-runtime`：`the_pressed_modifier_projection_keeps_the_two_sides_apart`、
   `a_reset_clears_the_pressed_modifier_projection`、
   `a_reconciled_release_ends_the_modifier_hold`。
-- `bongocat-overlay`：`the_hold_modifier_answers_for_the_configured_physical_key_only`、
+- `peekapaw-overlay`：`the_hold_modifier_answers_for_the_configured_physical_key_only`、
   `recalling_the_hold_modifier_never_replaces_the_window`、
   `a_hold_restores_the_overlay_and_letting_go_starts_a_fresh_delay`。
-- `bongocat-app`：`the_pressed_modifier_read_reports_the_physical_key_and_moves_no_revision`。
-- `bongocat-ui`：`a_held_modifier_is_recorded_as_the_physical_key_it_is`、
+- `peekapaw-app`：`the_pressed_modifier_read_reports_the_physical_key_and_moves_no_revision`。
+- `peekapaw-ui`：`a_held_modifier_is_recorded_as_the_physical_key_it_is`、
   `two_held_modifiers_resolve_to_the_same_key_every_time`、
   `a_cancelled_recording_writes_nothing_even_if_a_key_is_held_afterwards`、
   `the_recorder_frame_arms_the_recording_and_the_clear_control_does_not`、

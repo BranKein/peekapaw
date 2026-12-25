@@ -70,7 +70,7 @@ Windows GUID、菜单顺序、左键打开设置和右键菜单等产品行为�
 
 ## 决策
 
-- macOS 与 Windows 状态图标统一由 `bongocat-platform` 私有 `system_menu_native` adapter 管理：
+- macOS 与 Windows 状态图标统一由 `peekapaw-platform` 私有 `system_menu_native` adapter 管理：
   `tray-icon 0.26.1` 是托盘/菜单栏图标的 native owner，直接依赖的 `muda 0.21.2` 是共用 popup 根
   和菜单事件的 owner；旧 `system_menu_macos.rs`、`system_menu_windows.rs` 与 `tray-windows.ico` 退役。
 - adapter 是 `SystemMenu` 的唯一 owner，长期持有 `TrayIcon`、一个托盘/模型窗口共用菜单根、模型窗口
@@ -87,13 +87,13 @@ Windows GUID、菜单顺序、左键打开设置和右键菜单等产品行为�
 - overlay 右键由 adapter 的 `show_context_menu_for_window` 从 overlay session 获取真实 Windows
   HWND 或 macOS content `NSView`，再调用对应的 `muda::ContextMenu`；不得继续借用托盘隐藏 HWND，
   也不得由 overlay 自己创建第二个 owner。
-- 第三方 `tray_icon`/`muda` 类型、platform handle、错误和回调不得进入 `bongocat-runtime`、
-  `bongocat-ui` 或公共协议；adapter 只暴露项目自有的 `SystemMenu`、`SystemMenuAction`、
+- 第三方 `tray_icon`/`muda` 类型、platform handle、错误和回调不得进入 `peekapaw-runtime`、
+  `peekapaw-ui` 或公共协议；adapter 只暴露项目自有的 `SystemMenu`、`SystemMenuAction`、
   `SystemMenuError` 和 `SystemMenuPresentation`。
 - 新依赖精确固定为 `tray-icon = "=0.26.1"` 与 `muda = "=0.21.2"`，两者都关闭默认 features，
   只在 macOS/Windows target 声明。直接 `muda` 必须与 `tray-icon` 实际依赖的版本解析为同一
   package，避免菜单类型来自两个版本；升级时以 `cargo tree` 复核。
-- PNG 格式契约由 `bongocat-app` build script 与 `product_icon_contract` 测试固定：PNG 签名、
+- PNG 格式契约由 `peekapaw-app` build script 与 `product_icon_contract` 测试固定：PNG 签名、
   IHDR、尺寸、通道位深、RGBA、压缩/过滤方法和隔行字段，不把 `image` 类型暴露为产品 API。ADR
   记录字节 hash 作为来源与变更审计证据，不把 hash 写成运行时业务校验。
 - `SystemMenuPresentation::title` 保留为兼容输入，但迁移后不映射到 native 菜单标题；菜单中的
@@ -161,7 +161,7 @@ Windows GUID、菜单顺序、左键打开设置和右键菜单等产品行为�
 
 ## 替换边界
 
-替换点只有 `bongocat-platform` 私有 `system_menu_native` adapter 和 overlay 的
+替换点只有 `peekapaw-platform` 私有 `system_menu_native` adapter 和 overlay 的
 `HasWindowHandle` 实现。升级或替换 `tray-icon`/`muda` 时必须复验：两者仍解析到同一 `muda`
 package、托盘与 overlay 共用 popup 根的 action 投影与层级、菜单项/根的析构顺序、Windows 固定 GUID、
 GUID 注册下的 `set_tooltip` 是否已修复、左键/右键行为、macOS template image 与主线程约束、overlay

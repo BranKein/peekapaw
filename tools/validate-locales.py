@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCALE_DIR = ROOT / "crates" / "bongocat-i18n" / "locales"
+LOCALE_DIR = ROOT / "crates" / "peekapaw-i18n" / "locales"
 EXPECTED_LOCALES = ("en-US", "zh-CN", "zh-TW", "ar-SA", "vi-VN", "pt-BR", "ko-KR", "fr-FR", "ru-RU")
 PLACEHOLDER = re.compile(r"%\{([A-Za-z][A-Za-z0-9_]*)\}")
 # The copy convention for an ellipsis is a single `…` (U+2026), which reads as
@@ -77,7 +77,7 @@ def main() -> int:
     if actual_files != expected_files:
         missing = sorted(expected_files - actual_files)
         extra = sorted(actual_files - expected_files)
-        raise ValueError(f"crates/bongocat-i18n/locales: locale file mismatch; missing={missing}, extra={extra}")
+        raise ValueError(f"crates/peekapaw-i18n/locales: locale file mismatch; missing={missing}, extra={extra}")
 
     flattened = {
         locale: flatten(load_locale(LOCALE_DIR / f"{locale}.json"), "", LOCALE_DIR / f"{locale}.json")

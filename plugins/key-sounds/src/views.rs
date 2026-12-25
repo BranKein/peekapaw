@@ -66,7 +66,7 @@ impl KeySounds {
         PluginOutput {
             errors: self
                 .error
-                .map(|error| bongocat_plugin_sdk::PluginError {
+                .map(|error| peekapaw_plugin_sdk::PluginError {
                     id: match error {
                         AudioError::Decode => "audio_decode",
                         AudioError::Output => "audio_output",

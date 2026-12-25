@@ -6,7 +6,7 @@ Accepted (2026-12-24).
 
 ## Decision
 
-One motion state in `bongocat-layered-cat` picks one pose. The highest wins:
+One motion state in `peekapaw-layered-cat` picks one pose. The highest wins:
 
 | Pose | Trigger | Ends |
 | --- | --- | --- |
@@ -43,6 +43,23 @@ The eyes and the head follow the pointer in every pose with open eyes.
 
 An agent's bubble stays visible while the eyes are covered. Up to four events
 wait; one that needs attention replaces a finished one on screen.
+
+**Agents at work.** While coding agents work (ADR-0103), one thing for each job stands
+to the right of the keyboard: a mouse in a wheel, a bundle of papers or a ball of yarn,
+as `cat.work_display` says, or nothing. More than five look like five; the notice has
+the number. They are drawn into the cat's own canvas, where that place is free, so they
+need no window of their own and clicks beside them pass (ADR-0106).
+
+- Two or three jobs bring out a drop of sweat and make the resting eyes wander. From four
+  on the ears droop, the lids hang, the cat sighs, and for three seconds in every thirty
+  its eyes spin. This is a mood under the poses in which nobody does anything to the cat,
+  not a pose: typing, looking, petting and sleeping go on, and every reaction comes first.
+- The notice names the project of a single job, or the number and the newest project. It
+  shows for five seconds when the number changes and while the pointer is on the things,
+  after any event. With no display there is neither notice nor mood.
+- The cat does not lie down or play with yarn meanwhile, which needs the same place.
+- Work can go on for hours. The things alone never ask for more than ten frames a second,
+  and everything about them is slow enough to look right at that.
 
 **Password entry.** macOS reports `IsSecureEventInputEnabled`, one flag for the
 whole session. It says nothing about the application or the keys, and nothing about
@@ -85,7 +102,8 @@ them.
 **Clicks and petting** are observed, never consumed. The overlay session already
 knows the pointer and the button from the input service. It publishes both with
 whether the window takes pointer events; when it does not, the cat only looks.
-Dragging (ADR-0080), the context menu and click-through therefore behave as before. A
+Dragging (ADR-0080), the context menu and click-through therefore behave as before,
+except that clicks beside the drawn cat pass to what is behind (ADR-0106). A
 press that lasts over 400 ms or moves over 12 points on the desktop is a drag, and a
 plugin's control keeps its own clicks. In click-through the cat does not react to a
 click, because the click belongs to what is beneath it.

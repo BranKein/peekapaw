@@ -12,7 +12,7 @@ ADR-0049 要求"键位事件、键名、资源名称、图片回退、BongoCat �
 
 1. **漂移是程序化 diff 找出来的，不是肉眼看到的。** 正则抽出 `mver::legacy_virtual_key_name` 与
    `live2d::key_name_candidates`（含 `KEY_LETTERS`、`KEY_NUMBERS`、`KEYPAD_DIGIT_NAMES`、
-   `bongocat-render::FUNCTION_KEY_NAMES`）里所有 `"名字"` 字面量求差集：**114 个转换输出名里恰好一个
+   `peekapaw-render::FUNCTION_KEY_NAMES`）里所有 `"名字"` 字面量求差集：**114 个转换输出名里恰好一个
    漏网——`Backslash`。**
 2. **漏网的那个是死键。** `mver.rs` 的 `0xDC => Some("Backslash")` 照抄参考工具
    `BongoCat-Converter/src/utils/keyMap.ts` 的 `220: "Backslash"`，而产品词表是
@@ -48,9 +48,9 @@ canonical 在前。已经安装过、不会被重新归一化的包（无迁移�
 
 ### 4. 把"转换能安装的名字"做成可遍历契约，并同时断言两件事
 
-- `bongocat_model::legacy_keyboard_key_image_names()`：遍历两种键盘模式的全部虚拟键码，返回去重排序后的
+- `peekapaw_model::legacy_keyboard_key_image_names()`：遍历两种键盘模式的全部虚拟键码，返回去重排序后的
   输出名集合。手柄按钮名**不在**其中（它们是 gamepad 模型的美术名，不进入键位图，ADR-0037）。
-- `bongocat-live2d::every_key_image_name_the_conversion_can_install_resolves_to_a_key`：对每个输出名断言
+- `peekapaw-live2d::every_key_image_name_the_conversion_can_install_resolves_to_a_key`：对每个输出名断言
   **既能解析、又是 canonical 名**（即某个可达 usage 的候选列表第一项）。只查前者不够（事实 4）。
   `Shift` 与 `Control` 是**有意**的非 canonical 名（旧表给两侧同一个码，ADR-0038 决策 4），用显式例外
   列表记录，并断言这两个例外仍然必要，避免列表变成死代码。
@@ -81,11 +81,11 @@ canonical 在前。已经安装过、不会被重新归一化的包（无迁移�
   报出 `no key resolves these conversion outputs: ["Backslash"]`；修复后绿。
 - **变异验证（关键）**：把 `0xDC` 改回 `Backslash` 后该测试变红（exit 101），证明断言有牙齿；同时确认
   了"只断言能解析"的初版**不会**变红，因此把断言加强为"同时是 canonical 名"。
-- `bongocat-model-store` 新增 `the_conversion_emits_the_product_spelling_for_every_key_image`：对
+- `peekapaw-model-store` 新增 `the_conversion_emits_the_product_spelling_for_every_key_image`：对
   `BackSlash`/`Backspace`/`Enter`/`AltLeft`/`AltRight` 成对断言"新拼写出现、旧拼写不出现"，并断言输出名
   都是合法资源主干。
-- `bongocat-model-store` 新增 `a_case_only_legacy_stem_keeps_its_artwork_under_the_canonical_name`：断言
+- `peekapaw-model-store` 新增 `a_case_only_legacy_stem_keeps_its_artwork_under_the_canonical_name`：断言
   canonical 名可读到该美术（**不断言旧名消失**——在大小写不敏感的文件系统上它本来就不会消失）。
-- `cargo test --locked -p bongocat-model-store -p bongocat-live2d` 全绿。
+- `cargo test --locked -p peekapaw-model-store -p peekapaw-live2d` 全绿。
 
 **未运行**：真实 Mver 样本回归（样本键位表不含 `0xDC`）、Windows 实机归一化路径。

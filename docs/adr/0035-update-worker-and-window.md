@@ -12,7 +12,7 @@ ADR-0034 交付了更新链路与信任模型，并在「后续边界」中明�
 
 - 设置页有一个「自动检查更新」开关，它只把 `updates.check_automatically` 写进配置，
   **没有任何代码读取它**——打开它不会有任何行为。
-- 系统菜单有一个「检查更新」入口，由 `bongocat_app::update_check_available()` 决定是否显示，
+- 系统菜单有一个「检查更新」入口，由 `peekapaw_app::update_check_available()` 决定是否显示，
   但它的处理分支是 `SystemMenuAction::CheckForUpdates => Ok(true)`，即**点下去什么都不发生**。
 
 也就是说：更新管线是完整且被测试覆盖的，但**没有任何调用方**。本 ADR 记录把这条链路接成
@@ -22,7 +22,7 @@ ADR-0034 交付了更新链路与信任模型，并在「后续边界」中明�
 
 ### 1. 更新 worker 与设置 worker 分开，各自一条线程
 
-新增 `bongocat-app::ApplicationUpdateService`：一条名为 `bongocat-update-service` 的线程独占
+新增 `peekapaw-app::ApplicationUpdateService`：一条名为 `peekapaw-update-service` 的线程独占
 `UpdateRuntime`，是**唯一**触碰网络、下载和安装的组件。
 
 不复用 `ApplicationSettingsService` 的命令循环。设置循环是串行阻塞的：把 check/download/install
@@ -44,16 +44,16 @@ worker 把当前阶段写入 `UpdateStateHandle`（`Arc<Mutex<UpdateSnapshot>>` 
 
 ### 3. UI protocol 拥有跨层 contract，app 负责适配
 
-`bongocat-ui-protocol` 定义 `UpdateSnapshot` / `UpdatePhase` / `UpdateClient` 等全部更新面
-类型，`bongocat-ui` 只负责 GPUI view 和展示策略。`bongocat-ui-protocol` 与 `bongocat-ui` 都不
-依赖 `bongocat-update`。`bongocat-app` 做映射，且映射是穷尽 `match`：
+`peekapaw-ui-protocol` 定义 `UpdateSnapshot` / `UpdatePhase` / `UpdateClient` 等全部更新面
+类型，`peekapaw-ui` 只负责 GPUI view 和展示策略。`peekapaw-ui-protocol` 与 `peekapaw-ui` 都不
+依赖 `peekapaw-update`。`peekapaw-app` 做映射，且映射是穷尽 `match`：
 
 - `UpdateStage` → `UpdateFailureStage`
 - 14 个 `UpdateErrorCode` → UI 的同名目录
 
-新增一个 stage 或 code 会让 `bongocat-app` 编译失败，直到它被赋予用户可见的含义。这沿用了
+新增一个 stage 或 code 会让 `peekapaw-app` 编译失败，直到它被赋予用户可见的含义。这沿用了
 `SettingsRuntimeErrorCode` 等既有做法，也让 `cargo-packager-updater` 的类型不越过应用边界。
-代价是两份字符串目录，由 `bongocat-app` 的测试逐项比对锁定。
+代价是两份字符串目录，由 `peekapaw-app` 的测试逐项比对锁定。
 
 ### 4. 三个阶段可观测，靠拆分库调用实现
 
@@ -112,7 +112,7 @@ install(bytes)                           写入安装位置
 
 ### 7. 发布说明随 manifest 一起走
 
-`crates/bongocat-packaging` 的 `--merge-manifests` 增加 `--release-notes <file>`，把说明写进共享
+`crates/peekapaw-packaging` 的 `--merge-manifests` 增加 `--release-notes <file>`，把说明写进共享
 `latest.json` 的顶层 `notes`；runtime 把它透传为 `UpdateRelease.notes`，窗口在「更新内容」区域
 渲染，并另给一个指向 `releases/tag/v<version>` 的链接。
 
@@ -123,7 +123,7 @@ install(bytes)                           写入安装位置
   - 补充（2026-09-16）：**这一条已被取代**。`generate-notes` 给的是两次 tag 之间的提交摘要（PR 与
     commit 列表），而本项目对外发布的是手写的双语 changelog；两者内容不同，让发布页显示提交摘要
     就等于放弃了 `CHANGELOG.md` / `CHANGELOG.zh-CN.md` 作为事实来源。现在由
-    `bongocat-packaging --extract-release-notes <file>`（`just release-notes`）按产品版本号从两份
+    `peekapaw-packaging --extract-release-notes <file>`（`just release-notes`）按产品版本号从两份
     changelog 中各取同一条目，按「英文正文 → `---` → 中文正文」合成一份文件，同一份文件仍同时喂给
     manifest 与 `gh release create --notes-file`。"一次请求拿到"与"发布页和客户端不分叉"两条结论不变，
     变的只是说明从哪来：不再是 GitHub 的提交摘要，而是仓库里那份 changelog。该步骤因此也不再需要
@@ -140,7 +140,7 @@ install(bytes)                           写入安装位置
     条目，块末尾追加一节**生成**的下载链接、模型库和赞助。补标题的理由是层次：条目自己只写
     `###`，生成块三节都是 `##`，不补的话条目会顶着文档开头，读者分不清哪一半是人写的。
     "一次请求拿到"
-    这条结论因此多了一个必须一起成立的约束：生成块只能引用 `bongocat-update` **不**需要的资源。
+    这条结论因此多了一个必须一起成立的约束：生成块只能引用 `peekapaw-update` **不**需要的资源。
     所以只链接人工安装用的产物（Windows 安装包、两个 macOS 磁盘镜像），不链接签名更新载荷
     `*.app.tar.gz`——它由 updater 从 manifest 取，对读者是同一份程序的第二份下载。链接目标一律
     `https`，因为更新窗口只把 `https` 渲染成可点击控件；生成块不含图片和内联 HTML，
@@ -251,21 +251,21 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 已完成（2026-09-15，本机 macOS 26.5 / aarch64）：
 
 - `cargo fmt --all --check` 通过。
-- `cargo clippy --locked --workspace --all-targets --all-features --exclude bongocat-app -- -D warnings`
-  零警告；`bongocat-app` 的 `storage-test-injection` 与 `production` 两种 feature 组合各自
+- `cargo clippy --locked --workspace --all-targets --all-features --exclude peekapaw-app -- -D warnings`
+  零警告；`peekapaw-app` 的 `storage-test-injection` 与 `production` 两种 feature 组合各自
   `--all-targets -D warnings` 通过。
 - `cargo test --locked --workspace` 全部通过。
-- `bongocat-update`：27 个单元测试 + 10 个 `release_manifest_capability` 测试通过，新增 stage 归属、
+- `peekapaw-update`：27 个单元测试 + 10 个 `release_manifest_capability` 测试通过，新增 stage 归属、
   `UpdateEvent`、`unavailability()`、传输上限、发布页 URL，以及"取不到 manifest"与"manifest 读不懂"
   分成两个码的定向测试；能力测试另在 loopback 上固定了两种失败形态（无 manifest →
   `ReleaseNotFound`；旧 Tauri 文档 → `Serialization`，并用只补 `format` 的对照实验证明原因）。
-- `bongocat-app::update`：26 个测试通过，其中 11 个用脚本化 engine 在**真实 worker 线程**上驱动
+- `peekapaw-app::update`：26 个测试通过，其中 11 个用脚本化 engine 在**真实 worker 线程**上驱动
   状态机，覆盖 check 的三种结果、失败的 stage/code 归属、安装的四步顺序、无 release 时 install
   不改状态、不可用构建不进入管线、重启请求只被消费一次，以及 drop 会停止线程。
-- `bongocat-app`（bin）：新增 `restart_delay_elapsed` 的边界测试（未到延时、刚好到、以及单调时钟
+- `peekapaw-app`（bin）：新增 `restart_delay_elapsed` 的边界测试（未到延时、刚好到、以及单调时钟
   回退时不得提前重启）。
-- `bongocat-ui` 的**无头渲染测试**（`update_window::render_tests`，7 个）：这是本项目第一批真正
-  渲染窗口的测试。`bongocat-ui` 的 dev-dependency 里给 `gpui-kit` 打开 `test-support`，GPUI 因此
+- `peekapaw-ui` 的**无头渲染测试**（`update_window::render_tests`，7 个）：这是本项目第一批真正
+  渲染窗口的测试。`peekapaw-ui` 的 dev-dependency 里给 `gpui-kit` 打开 `test-support`，GPUI 因此
   使用测试平台，可以在没有显示器的情况下开窗、布局、绘制，并对注册过的元素做查询与点击。
   覆盖：18 个阶段逐一绘制且 footer 只提供该阶段允许的动作（`render` 是否真的遵守 `offers_*`
   以及每个变体能否活着画完，只有这里能看出来）、检查按钮文案随阶段区分、更新内容区跟随
@@ -275,16 +275,16 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 - 临时模拟面板（`update_simulation.rs`，为人工逐一切换查看每种状态而临时加入）已于 2026-09-15
   整体删除：全部 `SIMULATION-HOOK` 标记清除，默认窗口高度恢复 460，面板自身 6 个测试与 3 个
   依赖面板的渲染测试一并移除，`render_tests` 只保留不依赖面板的永久用例。
-- `bongocat-ui::update` / `update_window`：13 个测试覆盖错误码目录唯一性、stage 往返、阶段可用动作、
+- `peekapaw-ui::update` / `update_window`：13 个测试覆盖错误码目录唯一性、stage 往返、阶段可用动作、
   revision 语义、客户端与共享状态的一致性，以及"每个错误码都能解析出文案而不是解析出它自己的
   key"。后者用删除 key 的方式双向反证过：两个语言都删则它失败，只删 `zh-CN` 则它通过而
-  `bongocat-i18n` 的跨语言一致性测试失败——`rust_i18n` 的 `en-US` fallback 意味着"某个语言缺
+  `peekapaw-i18n` 的跨语言一致性测试失败——`rust_i18n` 的 `en-US` fallback 意味着"某个语言缺
   文案"由那条既有测试守卫，本测试只负责"所有语言都缺"这一种。
-- `bongocat-packaging`：16 个测试通过，新增发布说明写入、空说明不写入、超长按字符边界截断。
+- `peekapaw-packaging`：16 个测试通过，新增发布说明写入、空说明不写入、超长按字符边界截断。
 - `python3 -m unittest discover -s tools/tests` 全部通过（57 项）。
 - 端到端冒烟：用三份 fragment 跑 `just release-manifest`，产出的 `latest.json` 含 `version`、
   `notes` 与三个 `platforms` 键，Windows 条目为 `nsis`、macOS 条目为 `app`。
-- 产品启动冒烟：`target/release/bongocat-app --run-seconds 12` 退出码 0、无 stderr 输出。12 秒跨越
+- 产品启动冒烟：`target/release/peekapaw-app --run-seconds 12` 退出码 0、无 stderr 输出。12 秒跨越
   了 10 秒的自动检查起点，因此同时验证了更新服务能启动、自动检查在 Development 构建上被
   `unavailability()` 拦下而不发请求、以及退出序列能 join 更新 worker 而不记录失败。
 - 真实端点首次运行（2026-09-15）：在真实安装产物上点击检查更新，窗口正确显示"当前版本"、真的
@@ -294,7 +294,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
   走查；无头渲染测试证明的是"每个阶段都画得出来、该有的动作都在、文案正确"，不是"看起来好看"。
   按 §11 的 800x600 / 125-200% 缩放条件核对仍待人工完成。下载与安装仍未在真实 release 上跑通
   （线上尚无可用的新流程 release）。
-- **依赖面变化**：本次给 `bongocat-ui` 增加了一个 **dev-dependency**（`gpui-kit` 的
+- **依赖面变化**：本次给 `peekapaw-ui` 增加了一个 **dev-dependency**（`gpui-kit` 的
   `test-support` feature），只影响测试构建。它把 `proptest` 及其传递依赖（`bit-set`、`bit-vec`、
   `rusty-fork`、`wait-timeout`、`quick-error`、`convert_case`、`proptest-macro`）带入 lock；
   `proptest` 本就在 workspace 依赖里，因此没有引入新的依赖家族。按 §9 跑了完整 `cargo update`，
@@ -306,7 +306,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 
 已完成（2026-09-16，说明来源改为 changelog 提取，本机 macOS / aarch64）：
 
-- `bongocat-packaging`：23 个测试通过（原 16 个 + 新增 7 个）。新增覆盖：
+- `peekapaw-packaging`：23 个测试通过（原 16 个 + 新增 7 个）。新增覆盖：
   条目按二级标题匹配（正文提及的版本、`###` 子标题、围栏代码块里的标题都不参与）、两种标题写法
   与"版本必须是完整 token"（`<version>-rc.1`、`<version>.1`、`11.1.0`、`##1.1.0` 都不匹配）、
   CRLF 归一、缺失条目的错误信息含该文件实际记录的版本、`--extract-release-notes` 与构建/合并选项
@@ -319,7 +319,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
   -s tools/tests` 共 63 项。
 - **既有失败（非本次引入）**：`test_product_version_contract.py` 的
   `test_runtime_and_ui_use_the_compiled_product_version` 失败——该测试要求当前工作区版本
-  字面量不出现在指定源文件里，而 `crates/bongocat-update/src/runtime.rs` 的测试夹具 URL 里有三处
+  字面量不出现在指定源文件里，而 `crates/peekapaw-update/src/runtime.rs` 的测试夹具 URL 里有三处
   `v1.1.0`（1144、1149、1172 行，`HEAD` 版本即如此，本次未改动该文件）。夹具用哪个版本号不影响它
   要固定的形状，但修与不修属于该测试自己的取舍，未在本次改动范围内。本次新增的测试数据因此一律
   使用合成版本号（`9.9.9` 一类），避免新写死一个"当前版本"。
@@ -328,7 +328,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 
 当前修订验证（2026-09-25）：
 
-- `bongocat-config`、`bongocat-ui-protocol`、`bongocat-ui` 的定向/全量单元测试，独立
+- `peekapaw-config`、`peekapaw-ui-protocol`、`peekapaw-ui` 的定向/全量单元测试，独立
   `config-store` contract（含两个恢复测试），Draft 2020-12 schema、locale 校验、定向 Clippy 和
   `cargo check --workspace --release` 通过。
 - 调度器纯函数测试覆盖 `1` 小时、默认 `24` 小时、自定义 `48` 小时、最大 `8760` 小时、从实际派发
@@ -381,10 +381,10 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 
 ### 验证（2026-09-26，本机 macOS 26.5 / aarch64）
 
-- `cargo fmt --all -- --check`、`cargo clippy -p bongocat-ui --all-targets --all-features -D warnings`、
+- `cargo fmt --all -- --check`、`cargo clippy -p peekapaw-ui --all-targets --all-features -D warnings`、
   `cargo test --workspace`、`cargo check --workspace --release`、`python3 -m unittest discover -s
   tools/tests` 全部通过。
-- `bongocat-ui::update_window` 的无头渲染测试从 7 个增加到 13 个。新增的 6 个分别固定：窗口高度落在
+- `peekapaw-ui::update_window` 的无头渲染测试从 7 个增加到 13 个。新增的 6 个分别固定：窗口高度落在
   自身区间内、单行状态塌缩而长说明撑开、同一内容从上下两个起点收敛到同一高度、每个状态都放得下动作、
   超预算的说明滚动而不是撑高窗口、用户拖动后不再被内容改动。另加 2 个纯函数测试（帧高度算术与夹取
   规则）和 1 个内边距对称性测试。
@@ -408,7 +408,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 
 ### 做了什么，以及为什么现在删掉
 
-`bongocat-ui::update_state_browser` 开一个开发专用窗口，每个按钮往**共享更新状态**里发布一个状态，
+`peekapaw-ui::update_state_browser` 开一个开发专用窗口，每个按钮往**共享更新状态**里发布一个状态，
 并请求应用把更新窗口叫起来。20 个按钮按「紧凑 / 更新内容 / 已安装 / 失败」分组——分组是重点：哪些
 状态高，从状态名上看不出来，而分组把「过一遍」变成一次检查。驱动的是**真实窗口**而不是副本：副本就
 不是要发布的那份代码了。
@@ -416,7 +416,7 @@ check → download → verify → install → 按 §5.3 顺序 shutdown → 以�
 它是定高这项工作的脚手架，不是产品的一部分。定高与闪烁都改完、无头渲染测试已经逐个状态覆盖之后，
 它唯一剩下的用途是人工过一遍十个状态——这件事无头测试在做，而且做得更多（每个状态都断言动作、
 高度、内容）。留着一个 700 行的开发窗口、CLI 开关和 9 个只为它存在的测试，等于让发布构建多带一个
-没人维护的界面。所以删除，`bongocat-ui` 与 `bongocat-app` 随之回到没有它的样子。
+没人维护的界面。所以删除，`peekapaw-ui` 与 `peekapaw-app` 随之回到没有它的样子。
 
 ### 当时的验证（2026-09-26，本机 macOS 26.5 / aarch64）
 
@@ -486,12 +486,12 @@ trace 里平台把请求的 410.5 变成 411，下一帧量到 410.5、又问一
   **上限 460 从未成为目标高度。**
 - 实机辅助功能读数：更新窗口 560x219（含标题栏，即内容 187），`AXZoomButton` 为 `missing value`
   （对照组：同一次运行里的其它窗口有 zoom 按钮）——不可缩放在 macOS 上确实生效。
-- `bongocat-ui::update_window` 的无头渲染测试 13 -> 20 个。删掉 1 个（用户拖动接管），新增 3 个纯
+- `peekapaw-ui::update_window` 的无头渲染测试 13 -> 20 个。删掉 1 个（用户拖动接管），新增 3 个纯
   函数断言（过矮时测量仍准确、目标高度夹取、半像素容差），新增 1 个渲染测试固定「窗口被显示时那一帧
   是按它最终落定的高度画出来的」（从上限高度和从下限高度两个起点各验一次）。该测试在去掉
   `bounds_changed` 时确实失败，不是空转。
 - 15 秒长跑：trace 行数不增长，无 resize 循环。
-- `cargo fmt --all -- --check`、`cargo clippy`（workspace 去 `bongocat-app`，另加 `bongocat-app` 的
+- `cargo fmt --all -- --check`、`cargo clippy`（workspace 去 `peekapaw-app`，另加 `peekapaw-app` 的
   `storage-test-injection` 与 `production` 两种 feature）、`cargo test --workspace`（44 个 target）、
   `cargo check --workspace --release`、11 个 `tools/tests` 脚本与 `tools/validate-locales.py` 全通过。
 
@@ -548,18 +548,18 @@ trace 里平台把请求的 410.5 变成 411，下一帧量到 410.5、又问一
 
 ### 验证（2026-09-26，本机 Windows）
 
-- `bongocat-ui::update_window` 新增 5 个测试：2 个纯函数（`a_requested_check_renders_instead_of_the_previous_result`
+- `peekapaw-ui::update_window` 新增 5 个测试：2 个纯函数（`a_requested_check_renders_instead_of_the_previous_result`
   固定 revision 语义、`a_check_is_only_asked_for_when_one_would_start` 固定三个准入条件），3 个无头
   渲染（`a_window_opened_for_a_check_paints_that_check_from_its_first_frame` 固定第一帧与轮询都不把
   上一次结果放回来，`a_check_asked_over_an_unpolled_result_is_not_overwritten_by_it` 固定锚点取的是
   请求那一刻的 revision 而非上次轮询的，`a_window_opened_onto_the_published_state_offers_to_check`
-  固定 `Current` 语义未被这次改动带偏）。渲染测试总数 20 -> 23，`bongocat-ui` 170 项通过。
+  固定 `Current` 语义未被这次改动带偏）。渲染测试总数 20 -> 23，`peekapaw-ui` 170 项通过。
 - 反向验证：新渲染测试在去掉「构造期发请求」时失败（报 `a window opened for a check opened onto the
   result of the last one`），在去掉「轮询不采用未前进的 revision」时失败（报 `the result of the last
   check came back over the check being asked for`），在把锚点改回窗口上次轮询的 revision 时也失败（报
   `a result this window had not polled replaced the check it just asked for`）——三块改动各自承重，
   不是空转。
-- `cargo fmt --all -- --check`、`cargo clippy`（workspace 去 `bongocat-app`，另加 `bongocat-app` 的
+- `cargo fmt --all -- --check`、`cargo clippy`（workspace 去 `peekapaw-app`，另加 `peekapaw-app` 的
   `storage-test-injection` 与 `production` 两种 feature）、`cargo test --workspace`（44 个 target）、
   `cargo check --workspace --release` 通过。`tools/tests` 中 symlink 权限与路径分隔符两项为既有
   Windows 环境失败，与本改动无关。

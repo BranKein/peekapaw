@@ -52,16 +52,16 @@
 
 ## 验证
 
-- `bongocat-config` fixture 覆盖默认关闭 + 两个 `null` 目标、可移植 id 的接受与拒绝，
+- `peekapaw-config` fixture 覆盖默认关闭 + 两个 `null` 目标、可移植 id 的接受与拒绝，
   JSON Schema 与 Draft 2020-12 fixture validator 同步。
-- `bongocat-app` 覆盖两条链：`the_gamepad_auto_switch_follows_the_last_used_model_of_each_family`
+- `peekapaw-app` 覆盖两条链：`the_gamepad_auto_switch_follows_the_last_used_model_of_each_family`
   验证门禁关闭不动模型、启用后按族记忆、显式目标优先、切换被持久化；
   `a_gamepad_connection_notice_switches_the_model_the_settings_service_owns` 走完
   「frame source 通知 → settings service 读取 runtime 答案 → 模型落定」并断言
   `selected_model` 与诊断计数。
-- `bongocat-app` 单元测试固定 frame source 的过渡检测与重试，以及删除模型后两个配置
+- `peekapaw-app` 单元测试固定 frame source 的过渡检测与重试，以及删除模型后两个配置
   目标被清除、内置同 id 模型不受影响。
-- `bongocat-ui` 覆盖两个下拉的模式过滤、只列 `Ready`、`null` 恒为首项、悬空目标可见
+- `peekapaw-ui` 覆盖两个下拉的模式过滤、只列 `Ready`、`null` 恒为首项、悬空目标可见
   且不重复、空目录仍提供默认项；settings smoke 断言新增双语 key 非空。
 - 变异验证：把 `connected_gamepad_count > 0` 改成 `>= 0`、把 `enabled` 门禁反向读取、
   或让下拉列出全部模式，都会让上述测试变红。

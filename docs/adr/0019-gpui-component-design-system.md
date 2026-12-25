@@ -35,7 +35,7 @@
   Settings 分组使用官方 `GroupBoxVariant::Outline`，模型管理和诊断等复杂内容通过官方
   `SettingField::element` 嵌入，不另建设置框架。
 - 第三方类型不进入 runtime、config 或 model 公共 API。停止维护或 GPUI 版本不兼容时，替换
-  边界保持在 `bongocat-ui` 和窗口初始化代码内。
+  边界保持在 `peekapaw-ui` 和窗口初始化代码内。
 
 ## 影响
 

@@ -163,7 +163,7 @@ def rust_sound_list(category: str, pack_id: str, names: list[str]) -> str:
 
 def main() -> None:
     manifest = json.loads(fetch(REGISTRY_MANIFEST))
-    work = Path(tempfile.mkdtemp(prefix="bongocat-key-sounds-"))
+    work = Path(tempfile.mkdtemp(prefix="peekapaw-key-sounds-"))
     try:
         staged: list[Staged] = []
         skipped: list[str] = []

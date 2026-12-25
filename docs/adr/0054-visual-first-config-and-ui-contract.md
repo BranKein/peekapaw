@@ -57,7 +57,7 @@ Tauri/Pinia、开发中间版本或未知未来版本增加转换器、alias、f
 ### 4. 设置 UI 的辅助技术范围
 
 - 设置 UI 是 visual-first：项目只定义并绘制用户可见、可操作的内容。
-- `bongocat-ui` 和 `bongocat-platform` 不维护项目自有的 AccessKit tree、Accessibility adapter、
+- `peekapaw-ui` 和 `peekapaw-platform` 不维护项目自有的 AccessKit tree、Accessibility adapter、
   native view bridge、辅助技术 action channel、隐藏标签或 only-for-assistive-technologies 文案。
 - 除 `gpui-kit` 的传递实现外，workspace 不直接依赖 `accesskit`、`accesskit_macos` 或
   `accesskit_windows`。
@@ -105,8 +105,8 @@ Tauri/Pinia、开发中间版本或未知未来版本增加转换器、alias、f
 
 ## 验证
 
-- `bongocat-config`：有效当前配置、有效备份优先、无有效备份回落默认值。
-- `bongocat-app` / `bongocat-ui`：无 recovery-only window、无配置恢复 command/snapshot 字段。
+- `peekapaw-config`：有效当前配置、有效备份优先、无有效备份回落默认值。
+- `peekapaw-app` / `peekapaw-ui`：无 recovery-only window、无配置恢复 command/snapshot 字段。
 - Development、Production、smoke 的 Settings window 查看同一页面与更新入口组成。
 - workspace 与 `spikes/` 都不再出现项目自有 `accessibility`、`accesskit` 模块、节点或直接依赖。
   `spikes/gpui-settings` 原本自建的 AccessKit bridge、action channel 与隐藏 `Status`

@@ -22,7 +22,7 @@
 
 - 使用 crates.io 当日最新稳定版 `rodio 0.23.0`，精确 pin，只启用 `playback` 与 `flac`。
   不启用录音、MP3、MP4、Vorbis、WAV、dither 或其它未使用 feature。
-- `bongocat-audio` 是独立 Rust owner。它持有固定容量 16 的有序 command queue、专用
+- `peekapaw-audio` 是独立 Rust owner。它持有固定容量 16 的有序 command queue、专用
   worker、decoder、output stream 和唯一 voice；runtime 只非阻塞发布强类型
   `Play`/`Stop`，不执行文件、解码或设备工作。
 - motion request 只有在 runtime priority 与 Live2D resource 校验均接受后才触发音效。
@@ -49,7 +49,7 @@
 支持 Windows/macOS 系统输出。rodio 0.23.0 把 `cpal` 升到 `0.18.2`，lockfile 因此解析为
 `0.18.2`；项目不直接依赖或 fork CPAL 来伪造版本升级。
 
-rodio/CPAL 类型不离开 `bongocat-audio` 私有 backend。替换其它音频库时只需保持
+rodio/CPAL 类型不离开 `peekapaw-audio` 私有 backend。替换其它音频库时只需保持
 `MotionAudioClient`、强类型 command、诊断和 shutdown contract，不修改 runtime、模型
 或 UI 公共协议。Linux 首发后评估时再启用对应 output target；当前 Linux contract build
 不链接 ALSA，也不把 Linux 音频变成 Windows/macOS 首发阻塞。

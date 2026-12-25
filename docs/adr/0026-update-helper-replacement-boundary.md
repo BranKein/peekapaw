@@ -23,7 +23,7 @@ ADR-0021 至 ADR-0025 已将 manifest、artifact URL、下载和 staging 限制�
 
 ## 决策
 
-- update helper 是独立、平台限定的 Rust owner，不属于 bongocat-update、runtime 或 GPUI。它只在
+- update helper 是独立、平台限定的 Rust owner，不属于 peekapaw-update、runtime 或 GPUI。它只在
   app 完成 shutdown coordinator 的停止 frame tick、输入、runtime、config flush、audio/renderer/overlay
   release 后启动；app 必须等待 helper acknowledgement 或将本次更新报告为未安装。helper 不接受裸
   URL、manifest、target、版本、安装目录或 shell command-line replacement request。

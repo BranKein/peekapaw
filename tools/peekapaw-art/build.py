@@ -3,15 +3,16 @@
 
 The cats share every shape formula; `CATS` holds what differs. Coordinates are
 those of the 640x620 canvas the cat is shown on, so a part's place on the cat is
-where it is drawn. The motion lives in `crates/bongocat-layered-cat`.
+where it is drawn. The motion lives in `crates/peekapaw-layered-cat`.
 
     uv run --with resvg-py==0.6.0 --with pillow==13.0.0 tools/peekapaw-art/build.py
 
 A cover is a frame of the real renderer. Capture each into the model's
-`resources/cover.png` with `bongocat-overlay capture-cover <id> <file>`, then run
+`resources/cover.png` with `peekapaw-overlay capture-cover <id> <file>`, then run
 this script with `covers` to fit them to the model library's card.
 """
 
+import math
 import io
 import json
 import sys
@@ -25,6 +26,7 @@ MODELS = ROOT / "resources/models"
 CANVAS = (640, 620)
 SCALE = 2
 ATLAS = 2048
+TALLEST = 2304
 GAP = 4
 
 INK = "#2b2430"
@@ -105,9 +107,29 @@ def fade(name, color, top, bottom):
 HEART = "M420 96c-9 -20 -36 -10 -28 11c5 12 19 18 28 27c9 -9 23 -15 28 -27c8 -21 -19 -31 -28 -11z"
 
 
-def label(text):
-    # Outlined by the rasterizer from a system font; plain text, not a logo.
-    return f'<text x="540" y="66" text-anchor="middle" font-family="Arial Rounded MT Bold" font-size="31" fill="{INK}">{text}</text>'
+YARNS = {
+    "yarn": ("#ee6b78", "#c94354", "#ffb0b6"),
+    "yarn_blue": ("#6fa8ea", "#4a7fc0", "#bcdcff"),
+    "yarn_gold": ("#f4b942", "#cf9420", "#ffe2a0"),
+    "yarn_green": ("#7cc49a", "#4f9a6e", "#c6ecd4"),
+    "yarn_violet": ("#b48ae0", "#8a5fba", "#e0ccf7"),
+}
+
+
+def yarn(ball, thread, light):
+    return (f'<g transform="translate(300 300)"><circle r="34" fill="{ball}"/><g fill="none" stroke="{thread}" stroke-width="3.6" stroke-linecap="round">'
+            '<path d="M-31 -10 C-12 -26 14 -26 30 -12 M-33 3 C-12 -12 14 -12 33 1 M-29 16 C-10 2 12 2 28 17"/>'
+            f'<path d="M-6 33 C8 18 14 4 12 -10 M8 32 C22 20 27 8 26 -2" stroke="{light}"/></g></g>')
+
+
+def spiral(color):
+    at = lambda i: (300 + math.cos(i * .36) * i * .48, 300 + math.sin(i * .36) * i * .48)
+    return '<path fill="none" stroke="%s" stroke-width="4.6" stroke-linecap="round" d="M%s"/>' % (color, " L".join("%.1f %.1f" % at(i) for i in range(45)))
+
+
+def noticed(outline, fill):
+    """A notice with its shadow."""
+    return f'<path d="{outline}" fill="#1c2340" opacity=".14" transform="translate(0 5)"/><path d="{outline}" fill="{fill}"/>'
 
 
 def parts(cat):
@@ -315,7 +337,19 @@ def parts(cat):
         "shade_lie_hug": shade_lie(200, 388, 8),
         "arm": strip(100, (t, 43), (c, 37)),
         "paw_lie": ((268, 280, 64, 42), paw_lie()),
-        "yarn": ((264, 264, 72, 72), '<g transform="translate(300 300)"><circle r="34" fill="#ee6b78"/><g fill="none" stroke="#c94354" stroke-width="3.6" stroke-linecap="round"><path d="M-31 -10 C-12 -26 14 -26 30 -12 M-33 3 C-12 -12 14 -12 33 1 M-29 16 C-10 2 12 2 28 17"/><path d="M-6 33 C8 18 14 4 12 -10 M8 32 C22 20 27 8 26 -2" stroke="#ffb0b6"/></g></g>'),
+        **{name: ((264, 264, 72, 72), yarn(*colors)) for name, colors in YARNS.items()},
+        # For the jobs beside the keyboard. White is colored by the rig.
+        "wheel_stand": ((258, 292, 84, 86), '<path d="M267 370.500 L300 300 L333 370.500" fill="none" stroke="#8d7f9d" stroke-width="7.500" stroke-linecap="round" stroke-linejoin="round"/>'),
+        "wheel": ((234, 234, 132, 132), '<g fill="none" stroke="#a897c2"><circle cx="300" cy="300" r="60" stroke-width="7.500"/>' + "".join(
+            f'<path d="M240 300 H360" stroke-width="2.700" opacity=".55" transform="rotate({a} 300 300)"/>' for a in (0, 45, 90, 135)) + "</g>"),
+        "mouse_run": ((268, 276, 82, 46), '<g transform="translate(300 300)"><path d="M20 4 q24 0 26 -16" fill="none" stroke="#e8a5a0" stroke-width="4" stroke-linecap="round"/><ellipse cy="2" rx="26" ry="16" fill="#fff"/><circle cx="-8" cy="-13" r="8" fill="#fff"/><circle cx="-8" cy="-13" r="4.5" fill="#f0b5b0"/><circle cx="-18" cy="-1" r="2.8" fill="#2b2430"/><circle cx="-27" cy="4" r="3" fill="#e8867f"/></g>'),
+        "mouse_leg": ((294, 294, 12, 22), '<path d="M300 300 v10" stroke="#e8a5a0" stroke-width="5" stroke-linecap="round"/>'),
+        "paper": ((234, 272, 132, 50), '<rect x="238" y="278" width="124" height="36" rx="5" fill="#1c2340" opacity=".12" transform="translate(0 4)"/>' + "".join(
+            f'<rect x="{238 + j}" y="{306 - j * 11}" width="122" height="10" rx="3" fill="{("#fff", "#f1ece2")[j % 2]}"/>' for j in range(3)) + '<rect x="248" y="276" width="42" height="8" fill="#f3f3f8"/>'),
+        "paper_cover": ((234, 270, 132, 20), '<path fill="#fff" fill-rule="evenodd" d="M242 274 H358 a5 5 0 0 1 5 5 V281 a5 5 0 0 1 -5 5 H242 a5 5 0 0 1 -5 -5 V279 a5 5 0 0 1 5 -5Z M253 277 a3 3 0 0 0 0 6 H285 a3 3 0 0 0 0 -6Z"/>'),
+        "drop": ((284, 296, 32, 38), '<path d="M300 300 c10.500 15.750 12.600 28.350 0 29.400 c-12.600 -1 -10.500 -13.650 0 -29.400Z" fill="#6fb6ea"/>'),
+        "sigh": ((276, 280, 48, 50), '<g transform="translate(140 18)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M176 270 q-26 4 -34 22 M168 294 q-14 4 -18 14"/></g>'),
+        "spiral": ((274, 274, 52, 52), spiral(lash)),
         "thread": strip(110, ("#d8505f", 5)),
         "mark_angry": ((266, 266, 68, 68), '<path transform="translate(300 300)" fill="none" stroke="#e5484d" stroke-width="8" stroke-linecap="round" d="M-22 -8 Q-7 -7 -8 -22 M8 -22 Q7 -7 22 -8 M22 8 Q7 7 8 22 M-8 22 Q-7 7 -22 8"/>'),
         "mark_surprise": ((270, 256, 60, 88), '<g transform="rotate(12 300 300)" fill="#e5484d"><path d="M291 269 Q291 262 300 262 Q309 262 309 269 L305.500 309 Q305 313 300 313 Q295 313 294.500 309Z"/><circle cx="300" cy="328" r="8"/></g>'),
@@ -330,14 +364,19 @@ def parts(cat):
         # Drawn with a light edge so it reads on a dark desktop as well.
         "z": ((276, 276, 48, 48), f'<path d="M286 286H313L287 314H314" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>'
                                   f'<path d="M286 286H313L287 314H314" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'),
-        "bubble": ((388, 8, 250, 126), "".join(
-            f'<path transform="translate(0 {dy})" d="M424 14H606C622 14 632 24 632 40V70C632 86 622 96 606 96H444C434 110 418 122 396 126C406 116 411 106 412 95C402 91 398 82 398 70V40C398 24 408 14 424 14Z" {style}/>'
-            for dy, style in ((4, 'fill="#000" opacity=".13"'), (0, f'fill="#fff"')))),
-        "badge_finished": ((408, 32, 46, 46), f'{ellipse(431, 55, 20, 20, "#4dbb8b")}<path d="M422 56L428.500 62.500L441 49" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>'),
-        "badge_attention": ((408, 32, 46, 46), f'{ellipse(431, 55, 20, 20, "#f0913a")}<path d="M431 44V57" stroke="#fff" stroke-width="6" stroke-linecap="round"/>{ellipse(431, 66, 3.6, 3.6, "#fff")}'),
-        "label_claude": ((460, 34, 164, 46), label("Claude")),
-        "label_codex": ((460, 34, 164, 46), label("Codex")),
-        "label_t3": ((460, 34, 164, 46), label("T3 Code")),
+        # The notices stand where they belong beside the head. All writing is the system's.
+        "notice_round": ((394, 6, 306, 156), noticed("M430 12H664a30 30 0 0 1 30 30V84a30 30 0 0 1 -30 30H462C446 132 424 146 402 150C416 138 422 124 422 108a30 30 0 0 1 -22 -28V42a30 30 0 0 1 30 -30Z", "#fff")),
+        "notice_pill": ((378, 30, 328, 110), noticed("M425 34H671a29 29 0 0 1 0 58H425a29 29 0 0 1 0 -58Z", "#2b2733") + ellipse(402, 112, 8, 8, "#2b2733") + ellipse(388, 130, 4.5, 4.5, "#2b2733")),
+        # The rig colors it by what it says; the tape keeps its own color.
+        "notice_note": ((410, 20, 240, 142), '<path d="M414 24H640V128L618 150H414Z" fill="#1c2340" opacity=".13" transform="translate(4 6)"/>'
+                                             '<path d="M414 24H640V128L618 150H414Z" fill="#fff"/><path d="M640 128H618V150Z" opacity=".12"/>'),
+        "note_tape": ((486, 6, 82, 34), '<rect x="490" y="10" width="74" height="26" rx="3" fill="#ff9d8c" opacity=".75"/>'),
+        "notice_card": ((380, 6, 294, 146), noticed("M422 12H644a24 24 0 0 1 24 24V104a24 24 0 0 1 -24 24H424L384 142L398 104V36a24 24 0 0 1 24 -24Z", "#fff")),
+        "badge_finished": ((276, 276, 48, 48), f'{ellipse(X, X, 21, 21, "#3fb27f")}<path d="M291.2 300.8l6.3 6.700l11.800 -13.400" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
+        "badge_attention": ((276, 276, 48, 48), f'{ellipse(X, X, 21, 21, "#f0913a")}<path d="M300 289.500V301" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/>{ellipse(X, 310, 3.2, 3.2, "#fff")}'),
+        "badge_track": ((276, 276, 48, 48), '<circle cx="300" cy="300" r="18" fill="none" stroke="#fff" stroke-width="6" opacity=".25"/>'),
+        "badge_arc": ((276, 276, 48, 48), '<path d="M300 282 a18 18 0 0 1 18 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'),
+        "print": ((280, 280, 40, 40), ellipse(X, 305, 9, 7.5, "#fff") + "".join(ellipse(X + x, X + y, r, r, "#fff") for x, y, r in ((-10, -4, 4), (-3.6, -9, 4.2), (3.6, -9, 4.2), (10, -4, 4)))),
     }, {"head": [hw, hh], "ear": cat["eh"], "body": bw, "eye": ex, **EYES[cat["eye"]]}
 
 
@@ -375,21 +414,23 @@ def build(name, cat):
             rect[:] = [rect[0] + left, rect[1] + top, right - left, bottom - top]
             image = image.crop([edge * SCALE for edge in (left, top, right, bottom)])
         images[part] = image
-    # Shelf packing, tallest first.
-    atlas = Image.new("RGBA", (ATLAS, ATLAS))
-    x = y = GAP
-    shelf = 0
+    # Shelf packing, tallest first, each on the first shelf with room for it.
+    atlas = Image.new("RGBA", (ATLAS, TALLEST))
+    shelves = []
+    height = GAP
     places = {}
     for part in sorted(images, key=lambda n: (-images[n].height, n)):
         image = images[part]
-        if x + image.width + GAP > ATLAS:
-            x, y, shelf = GAP, y + shelf + GAP, 0
+        shelf = next((shelf for shelf in shelves if shelf[0] + image.width + GAP <= ATLAS), None)
+        if shelf is None:
+            shelf = [GAP, height]
+            shelves.append(shelf)
+            height += image.height + GAP
+            assert height <= TALLEST, height
+        x, y = shelf
         atlas.paste(image, (x, y))
         places[part] = {"rect": art[part][0], "atlas": [x, y, image.width, image.height]}
-        x += image.width + GAP
-        shelf = max(shelf, image.height)
-    height = y + shelf + GAP
-    assert height <= ATLAS, height
+        shelf[0] += image.width + GAP
     output = MODELS / name
     output.mkdir(parents=True, exist_ok=True)
     bleed(atlas.crop((0, 0, ATLAS, height))).save(output / "texture.png", optimize=True)

@@ -31,15 +31,15 @@
 - 该变更直接进入当前 v1，不提供迁移、旧 command 探测或 fallback。一份仍持有这三个
   绑定的 v1 文档按损坏处理，走既有的「最新有效备份 → 默认配置」。默认
   `command_bindings` 是空列表，所以全新配置从未依赖过它们。
-- 快捷键页的窗口作用域随之只渲染这五行；`bongocat-ui` 的
+- 快捷键页的窗口作用域随之只渲染这五行；`peekapaw-ui` 的
   `WINDOW_SHORTCUT_COMMANDS`、本地化 label 映射和
   `shortcuts.command_names.*` 的三个 key 同步删除，而不是留下永远渲染不到的行。
 
 ## 验证
 
-- `bongocat-config` 覆盖剩余五个 command 双向拼写仍闭合、被移除的拼写不再被解析。
-- `bongocat-ui` 覆盖窗口作用域恰好五行、tab 序号在缩短后的行序上仍不重叠、只有模型
-  行为行携带 play 控件；`bongocat-i18n` 双向 key 守门确认三个文案 key 与它们的引用
+- `peekapaw-config` 覆盖剩余五个 command 双向拼写仍闭合、被移除的拼写不再被解析。
+- `peekapaw-ui` 覆盖窗口作用域恰好五行、tab 序号在缩短后的行序上仍不重叠、只有模型
+  行为行携带 play 控件；`peekapaw-i18n` 双向 key 守门确认三个文案 key 与它们的引用
   同时消失。
 - `cargo fmt`、三段 `cargo clippy -D warnings`、`cargo test --workspace`、
   `cargo check --workspace --release` 与 `tools/validate-locales.py` 全部通过。

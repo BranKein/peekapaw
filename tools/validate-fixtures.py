@@ -435,7 +435,7 @@ def validate_model_fixtures() -> int:
             if not any(any(ord(char) > 127 for char in name) for name in names) or not any(" " in name for name in names):
                 fail(source_dir, "non-ascii path case must include non-ASCII and space characters")
 
-        with tempfile.TemporaryDirectory(prefix="bongocat-model-fixture-") as temp_dir:
+        with tempfile.TemporaryDirectory(prefix="peekapaw-model-fixture-") as temp_dir:
             package_dir = Path(temp_dir) / "package"
             materialize_model_case(case, source_dir, package_dir)
             actual = inspect_model_case(package_dir, source_dir, maximum_dimension)

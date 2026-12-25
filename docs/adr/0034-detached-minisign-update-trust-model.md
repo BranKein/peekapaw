@@ -14,7 +14,7 @@ ADR-0029 把更新栈换成 `self_update 1.3.0`，信任模型为 zipsign ed2551
    一旦 `verifying_keys` 非空，**Windows 必然验签失败**；不配置密钥则等于不验签。
 2. **`self_update` 的替换语义不适用于系统安装器。** 上游 `src/lib.rs:302` 明确：
    `.deb` / `.msi` 这类系统安装器不在 replace-and-verify 语义内，需要调用方自己交给
-   `dpkg -i` / `msiexec /i`。NSIS `.exe` 同理——用安装器去替换 `bongocat-app.exe` 在语义上
+   `dpkg -i` / `msiexec /i`。NSIS `.exe` 同理——用安装器去替换 `peekapaw.exe` 在语义上
    就是把应用本体换成一个安装器。走 zipsign 就意味着 Windows 必须自研
    「下载 → 验签 → 静默运行安装器 → 重启」这条编排。
 
@@ -52,10 +52,10 @@ ADR-0029 把更新栈换成 `self_update 1.3.0`，信任模型为 zipsign ed2551
 
 ## 决策
 
-### 1. 以 `cargo-packager-updater` 取代 `self_update`，保留 `bongocat-update` 的对外契约
+### 1. 以 `cargo-packager-updater` 取代 `self_update`，保留 `peekapaw-update` 的对外契约
 
 采用 `cargo-packager-updater =0.2.3`（`default-features = false`，仅 `rustls-tls`）。
-`bongocat-update` 的公开面不变：`ReleaseConfiguration`、`ReleaseChannel`、
+`peekapaw-update` 的公开面不变：`ReleaseConfiguration`、`ReleaseChannel`、
 `UpdateTargetTriple`、`UpdateRuntime::{check, install, restart}`、`UpdateError`、
 `UpdateOutcome`、14 个稳定错误码与 10 项匿名计数。（错误码目录于 2026-09-15 增至 14 个：`ReleaseFetchFailed` 原本兼任「取不到发布信息」与「取到了但读不懂」，ADR-0035 把这两件事拆成两个码。新增码向后兼容，见该 ADR 的「真实端点首次运行的结果」。）
 
@@ -82,7 +82,7 @@ ADR-0029 把更新栈换成 `self_update 1.3.0`，信任模型为 zipsign ed2551
 runtime 请求 `releases/latest/download/latest.json`，manifest 是库的 **static** 形状：顶层
 `version` 加一个 `platforms` 映射，键为 `<os>-<arch>`，每个条目含 `url`、`signature`、`format`。
 
-`crates/bongocat-packaging` 仍然**每个 target 写一份 fragment**（`<os>-<arch>.json`），因为每个构建
+`crates/peekapaw-packaging` 仍然**每个 target 写一份 fragment**（`<os>-<arch>.json`），因为每个构建
 job 只能声明自己产出的载荷；发布前由同一个工具用 `--merge-manifests` 把 fragment 合并成
 `latest.json`。合并放在打包工具而不是 CI 里，理由与打包本身一致：manifest 的形状与资产名必须由
 一处拥有，工作流只负责调用工具。
@@ -104,7 +104,7 @@ job 只能声明自己产出的载荷；发布前由同一个工具用 `--merge-
 | `aarch64-apple-darwin` / `x86_64-apple-darwin` | `BongoCat-<version>-<arch>.app.tar.gz`（`aarch64` / `x64`），归档根为 `BongoCat.app/` | `.app.tar.gz.sig` |
 | `x86_64-pc-windows-msvc` | 已发布的 NSIS 安装器 `BongoCat_<version>_x64.exe` | `.exe.sig` |
 
-macOS 的归档由 `crates/bongocat-packaging` 用 `tar` + `flate2` 从已完成的 `.app` 生成，
+macOS 的归档由 `crates/peekapaw-packaging` 用 `tar` + `flate2` 从已完成的 `.app` 生成，
 `follow_symlinks(false)` 保留 bundle 内部链接。库在 `UpdateFormat::App` 下丢弃归档的根条目
 再把其余内容装到 bundle 路径，所以归档根**必须**是 `BongoCat.app/`。
 
@@ -117,13 +117,13 @@ macOS 的归档由 `crates/bongocat-packaging` 用 `tar` + `flate2` 从已完成
 
 `.dmg` **不是**更新载荷：它是人工安装路径（拖入 `/Applications`），库没有安装它的能力。
 
-### 5. 签名在 `crates/bongocat-packaging` 内完成，且是最后一步
+### 5. 签名在 `crates/peekapaw-packaging` 内完成，且是最后一步
 
 签名密钥通过 `SIGNING_PRIVATE_KEY` / `SIGNING_PRIVATE_KEY_PASSWORD`
-注入，与既有的 `BONGOCAT_MACOS_SIGNING_IDENTITY` 同一形状——**凭据注入点，不是隐藏构建步骤**。
+注入，与既有的 `PEEKAPAW_MACOS_SIGNING_IDENTITY` 同一形状——**凭据注入点，不是隐藏构建步骤**。
 未设置即跳过签名，本地构建因此只产出 bundle 与安装器，不产出更新资产。
 
-密钥对由**同一个入口**一次性生成：`just keygen <file>`（`crates/bongocat-packaging` 的
+密钥对由**同一个入口**一次性生成：`just keygen <file>`（`crates/peekapaw-packaging` 的
 `--generate-signing-key`）。它用同一份精确 pin 的 `cargo-packager` 调 `generate_key` /
 `save_keypair`，因此不需要任何全局 `cargo install`；生成后显式把私钥收紧到 `0600`，并打印公钥
 那一行供写入 `release-trust/app.pub`。生成是离线的运维动作，不在 CI 中执行。
@@ -146,7 +146,7 @@ release workflow 反过来**断言**发布构建一定签过名：未配置 secr
 运行的验签器）**放在一起跑，覆盖：共享 manifest 与它的 `<os>-<arch>` 平台键查找、被篡改的载荷、
 由未知密钥签名的载荷、空公钥、以及（macOS）整包替换。
 
-manifest 形状的跨 crate 一致性不靠正则匹配源码，而是由 `crates/bongocat-packaging` 的合并测试
+manifest 形状的跨 crate 一致性不靠正则匹配源码，而是由 `crates/peekapaw-packaging` 的合并测试
 把**自己写出的 `latest.json` 喂给更新库自己的读取类型**（`cargo-packager-updater` 作为 dev 依赖），
 因此形状不匹配会在这里失败而不是在用户机器上。`tools/tests/test_update_release_contract.py`
 覆盖另一半——资产名与平台键必须与 runtime 声明的一致。
@@ -226,7 +226,7 @@ ADR-0021 / ADR-0022 / ADR-0025 / ADR-0026 的退役能力沿用 ADR-0029 的记�
   （`0600`）与轮换流程仍是运维职责，不是代码保证。
 - **签名/验签从未在真实发布上执行过。** 全部证据来自 loopback fixture 与源码阅读。
 - **manifest 合并是本项目新增的自有步骤。** 更新库只消费一份 manifest，不提供合并；共享
-  `latest.json` 由 `crates/bongocat-packaging --merge-manifests` 生成。它是本项目代码，因此它的
+  `latest.json` 由 `crates/peekapaw-packaging --merge-manifests` 生成。它是本项目代码，因此它的
   正确性（版本一致性、平台键合法性、重复键拒绝）由本项目测试保证，不由上游保证。
 
 ## 验证
@@ -235,9 +235,9 @@ ADR-0021 / ADR-0022 / ADR-0025 / ADR-0026 的退役能力沿用 ADR-0029 的记�
 
 - `cargo fmt --all --check` 通过。
 - `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` 零警告。
-- `cargo test --locked -p bongocat-update`：17 个单元测试 + 8 个 `release_manifest_capability`
+- `cargo test --locked -p peekapaw-update`：17 个单元测试 + 8 个 `release_manifest_capability`
   测试通过，含共享 manifest 的名称、平台键查找与 target 无关的 endpoint 断言。
-- `cargo test --locked -p bongocat-packaging`：12 个单元测试通过，含合并产物被更新库自身读取
+- `cargo test --locked -p peekapaw-packaging`：12 个单元测试通过，含合并产物被更新库自身读取
   类型反序列化成功、版本不一致/非法平台键/空输入被拒绝。
 - `python3 -m unittest discover -s tools/tests` 全部通过，含 manifest 资产名一致性契约与
   依赖策略目标一致性契约。

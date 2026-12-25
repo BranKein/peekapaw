@@ -187,7 +187,7 @@ fn native_icons_badges_long_names_and_published_frames_are_bounded() {
         assert!(
             matches!(&output.model.nodes[0], UiNode::IconText { text, .. } if !text.contains('\n') && text.len() <= 512)
         );
-        bongocat_plugin_sdk::write_frame(&mut Vec::new(), &output).unwrap();
+        peekapaw_plugin_sdk::write_frame(&mut Vec::new(), &output).unwrap();
     }
     plugin.observe(Ok(InputSource {
         id: "bad".into(),
@@ -239,7 +239,7 @@ fn an_unusable_label_falls_back_to_the_name_badge() {
 #[test]
 fn manifest_identity_and_locale_fallback_match_the_binary() {
     let manifest: serde_json::Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
-    let metadata: bongocat_plugin_sdk::PluginMetadata =
+    let metadata: peekapaw_plugin_sdk::PluginMetadata =
         serde_json::from_value(manifest["metadata"].clone()).unwrap();
     assert_eq!(metadata.id, InputSourceIndicator::default().id());
     assert_eq!(metadata.entry, env!("CARGO_PKG_NAME"));

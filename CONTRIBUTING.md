@@ -56,6 +56,18 @@ on Live2D Cubism Core, whose Windows distribution is only available in MSVC form
 is mandatory on Windows. Use `rustup show` to check the active toolchain. If it is not MSVC, switch
 to it with `rustup override set`.
 
+A clean Windows x64 machine needs Git, Rust, `just`, and the Visual Studio C++ build tools with the
+Windows SDK, whose shader and resource compilers the build uses:
+
+```powershell
+winget install Git.Git Rustlang.Rustup Casey.Just
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Open a new terminal afterwards. `just build` then writes the unsigned installer
+`target/package/peekapaw_<version>_x64.exe`; the first run also downloads the NSIS toolchain.
+`just dev` additionally needs Python 3 available as `python3`.
+
 Building on macOS also needs an Xcode Swift toolchain, because the guided Input Monitoring flow
 links a Swift static library (ADR-0078). SwiftPM refuses to load a package whose manifest declares a
 newer tools version than the installed toolchain, and that package asks for 6.1. The Rust toolchain

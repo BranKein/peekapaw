@@ -16,7 +16,7 @@
 的既有布局）。
 
 BongoCat 的输入层从 HID usage 出发，左右修饰键是可区分的 canonical 名
-（`shared/behavior/input-semantics.md`：`AltLeft`/`AltRight`）。`bongocat-live2d` 因此按
+（`shared/behavior/input-semantics.md`：`AltLeft`/`AltRight`）。`peekapaw-live2d` 因此按
 `AltLeft`、`AltRight` 去查资源，而预置模型里既没有 `AltLeft.png`，`AltGr.png` 也不在任何候选
 列表里，于是：
 
@@ -53,7 +53,7 @@ AltGr.png → AltRight.png
 
 ### 2. 运行时优先精确名，`AltGr` 是唯一的旧名遗留
 
-`bongocat-live2d::key_name_candidates` 的候选顺序：
+`peekapaw-live2d::key_name_candidates` 的候选顺序：
 
 ```text
 0xe2 (左 Alt) → AltLeft, Alt
@@ -75,7 +75,7 @@ AltGr.png → AltRight.png
 
 ### 3. 包导入时归一化，且在 store 自己的 staging 上做
 
-`bongocat-model-store` 持有 `key_names` 模块：把 staging 树里 `resources/{left-,right-}keys/` 下的
+`peekapaw-model-store` 持有 `key_names` 模块：把 staging 树里 `resources/{left-,right-}keys/` 下的
 `Alt.png`、`AltGr.png` 改名为 canonical 名。调用点在目录复制**之后**、共用的
 `commit_installed_staging` **之前**，因此：
 
@@ -96,7 +96,7 @@ Mver 转换路径**不做**这层归一化：转换输出已经是产品词汇�
 | 控制码 | 输出 | 依据 |
 | --- | --- | --- |
 | `0x12` `VK_MENU`（教程图的 `18`） | `AltLeft` + `AltRight` | 旧表把两侧都记为该码，转换把同一张合成图同时装到两侧，既不丢行为也不再用共用的 `Alt` 名 |
-| `0xA4` `VK_LMENU` | `AltLeft` | 手写键位表可以点名一侧；与该码在产品 Windows 输入层（`bongocat-platform`）的含义一致 |
+| `0xA4` `VK_LMENU` | `AltLeft` | 手写键位表可以点名一侧；与该码在产品 Windows 输入层（`peekapaw-platform`）的含义一致 |
 | `0xA5` `VK_RMENU` | `AltRight` | 同上 |
 
 一个绑定因此可以产出多于一个目标名；重复目标仍按"先到者胜"去重，且同一次绑定的合成图只做一次
@@ -136,16 +136,16 @@ Mver 转换路径**不做**这层归一化：转换输出已经是产品词汇�
 
 已完成（2026-09-17，本机 macOS / aarch64）：
 
-- `bongocat-live2d` 45 测试（新增 2）。`alt_keys_resolve_their_own_image_and_keep_the_legacy_alias`
+- `peekapaw-live2d` 45 测试（新增 2）。`alt_keys_resolve_their_own_image_and_keep_the_legacy_alias`
   固定三组候选与命中结果（新名、旧名、共用图）；
   `shipped_keyboard_models_draw_both_alt_keys_with_their_own_artwork` 用真实预置模型断言左 Alt 命中
   `resources/left-keys/AltLeft.png`、右 Alt 命中 `.../AltRight.png`、两者字节不同，且预置模型里
   不再存在 `Alt.png`/`AltGr.png`。
-- `bongocat-model-store` 92 测试（新增 6）：`key_names` 3 个（两侧目录改名、冲突保留 canonical、缺目录/
+- `peekapaw-model-store` 92 测试（新增 6）：`key_names` 3 个（两侧目录改名、冲突保留 canonical、缺目录/
   非 PNG 名不动）、`store` 3 个（目录来源不修改源、归档来源同样生效、两侧同存时 canonical 优先）、
   `mver` 2 个（`0x12`/`0xA4`/`0xA5` 的展开；一次绑定产出两侧同名同图且都落盘）。
 - **真实社区模型验证**（新增 env 门禁用例 `imports_the_bongo_cat_sample_named_by_the_environment`，
-  由 `BONGOCAT_PACKAGE_SAMPLE` 指定，未设置时直接返回）：逐个跑通本机 `~/Downloads` 与
+  由 `PEEKAPAW_PACKAGE_SAMPLE` 指定，未设置时直接返回）：逐个跑通本机 `~/Downloads` 与
   `~/Documents/BongoCat` 下的真实模型，目录与 `.zip` 两种来源各跑一遍：
 
   | 样本 | left-keys | 旧名 | 结果 |
@@ -156,7 +156,7 @@ Mver 转换路径**不做**这层归一化：转换输出已经是产品词汇�
 
   用例同时断言：导入后 `resources/{left-,right}-keys` 的**完整文件集合与逐文件字节**等于"源集合
   按规则改名后的期望"，且**重新读取源得到的快照与导入前完全一致**（目录不被改写、归档条目不变）。
-- **真实 Mver 样本回归**：`cargo run -p bongocat-model-store --example model_conversion_smoke -- --source
+- **真实 Mver 样本回归**：`cargo run -p peekapaw-model-store --example model_conversion_smoke -- --source
   /Users/ayang/Downloads/bongo_cat_mver_0.1.6_64` 逐模式输出与 ADR-0037 记录的完全一致
   （`standard` 15 张键位图 / 31 文件 / 1 081 672 字节；`keyboard` 23 文件 / 1 015 987 字节且
   `left-keys{Control, KeyR, Shift}`；`gamepad` 28 文件 / 1 082 753 字节），说明展开改动没有改变
@@ -165,11 +165,11 @@ Mver 转换路径**不做**这层归一化：转换输出已经是产品词汇�
   `preset-model3-index.json` **逐字段相等**（工作树里未跟踪的 `resources/models/standard/resources/.DS_Store`
   需排除，否则会多出一个 `package_file_count` 与一个 unreferenced 文件）。
 - `cargo fmt --all --check`、三组 clippy（workspace `--all-targets --all-features --exclude
-  bongocat-app`、`bongocat-app` 的 `storage-test-injection` 与 `production`，均 `-D warnings`）、
-  `cargo test --locked --workspace`（全部测试二进制全绿：`bongocat-app` 126、`bongocat-ui` 115、
-  `bongocat-model-store` 92、`bongocat-runtime` 73+2、`bongocat-platform` 50、`bongocat-live2d` 45、
-  `bongocat-update` 36+10、`bongocat-render` 15、`bongocat-overlay` 28、`bongocat-packaging` 23、
-  `bongocat-config` 51、`bongocat-audio` 10、`bongocat-i18n` 4、`bongocat-log` 3）、
+  peekapaw-app`、`peekapaw-app` 的 `storage-test-injection` 与 `production`，均 `-D warnings`）、
+  `cargo test --locked --workspace`（全部测试二进制全绿：`peekapaw-app` 126、`peekapaw-ui` 115、
+  `peekapaw-model-store` 92、`peekapaw-runtime` 73+2、`peekapaw-platform` 50、`peekapaw-live2d` 45、
+  `peekapaw-update` 36+10、`peekapaw-render` 15、`peekapaw-overlay` 28、`peekapaw-packaging` 23、
+  `peekapaw-config` 51、`peekapaw-audio` 10、`peekapaw-i18n` 4、`peekapaw-log` 3）、
   `cargo check --locked --workspace --release` 均以退出码 0 通过（仅剩与本次无关的
   `block v0.1.6` future-incompatibility 警告）。
 

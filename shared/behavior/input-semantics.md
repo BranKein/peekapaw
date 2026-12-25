@@ -76,8 +76,8 @@ Runtime 使用布局无关的稳定物理键名。左右修饰键必须区分，
 
 - `PhysicalKey`：是布局无关的稳定物理键 identity（承载 `u16` HID usage）。**同一个物理键有两套互不通用的名字**，改任何一处之前先确认改的是哪一套：
 
-  - **键位图名**：模型美术的文件主干，事实来源是 `bongocat-live2d::key_name_candidates`。模型作者按这套名字把图片放进 `resources/<side>-keys/<名>.png`。例：`KeyA`、`Num1`、`Enter`、`Escape`、`Space`、`Tab`、`Backspace`、`ShiftLeft`/`ShiftRight`、`ControlLeft`/`ControlRight`、`AltLeft`/`AltRight`、`MetaLeft`/`MetaRight`、`UpArrow`/`DownArrow`/`LeftArrow`/`RightArrow`、`LeftBracket`、`RightBracket`、`BackQuote`、`SemiColon`、`BackSlash`、`Dot`、`PrintScreen`、`Pause`。Apple 地球键的键位图名是 `Globe`（见下一条）。
-  - **快捷键名**：设置页热键文本，事实来源是 `bongocat-config::NAMED_SHORTCUT_KEYS`，沿用 DOM `KeyboardEvent.code` 风格。例：`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`、`BracketLeft`、`BracketRight`、`Backquote`、`Semicolon`、`Backslash`、`Period`；数字的 canonical 形式是 `1`，`Digit1` 只是被接受的别名。
+  - **键位图名**：模型美术的文件主干，事实来源是 `peekapaw-live2d::key_name_candidates`。模型作者按这套名字把图片放进 `resources/<side>-keys/<名>.png`。例：`KeyA`、`Num1`、`Enter`、`Escape`、`Space`、`Tab`、`Backspace`、`ShiftLeft`/`ShiftRight`、`ControlLeft`/`ControlRight`、`AltLeft`/`AltRight`、`MetaLeft`/`MetaRight`、`UpArrow`/`DownArrow`/`LeftArrow`/`RightArrow`、`LeftBracket`、`RightBracket`、`BackQuote`、`SemiColon`、`BackSlash`、`Dot`、`PrintScreen`、`Pause`。Apple 地球键的键位图名是 `Globe`（见下一条）。
+  - **快捷键名**：设置页热键文本，事实来源是 `peekapaw-config::NAMED_SHORTCUT_KEYS`，沿用 DOM `KeyboardEvent.code` 风格。例：`ArrowUp`/`ArrowDown`/`ArrowLeft`/`ArrowRight`、`BracketLeft`、`BracketRight`、`Backquote`、`Semicolon`、`Backslash`、`Period`；数字的 canonical 形式是 `1`，`Digit1` 只是被接受的别名。
 
   ⚠️ **只有键位图名能解析到图片**。照快捷键名做出 `Digit1.png` 或 `ArrowUp.png` 不会被任何键画出来：同一物理键在两套名字下的拼写可能只差大小写（`BackQuote` vs `Backquote`）或词序（`UpArrow` vs `ArrowUp`）。无法识别的平台码保留 `Unknown(<platform-code>)` 诊断值，不得映射成字符。
 - 唯一不在 HID Keyboard/Keypad 页（`0x07`）的物理键是 Apple 地球键（Fn 键）：它是厂商页 `0xFF` 的 usage `0x03`（`KeyboardFn`）折叠成 `0xff00 | usage` = `0xff03`，协议名 `Globe`。**键位图名是 `Globe`，不是 `Fn`**：`Fn` 是模型可为 F1–F24 提供的共享回退图名，一个图片名只能有一个语义（ADR-0049）。该键的旧名 `Function` 只作为末位候选别名，用于兼容未经导入归一化的包。Windows 的 Fn 键由键盘固件处理、Raw Input 从不报告它，因此没有 Windows 映射。
@@ -100,7 +100,7 @@ connection 再只投影它的六个值。多个手柄同时连接时，后动的
 （`Keyboard(hid_usage)` 或 `Gamepad(GamepadButton)`），不是裸 usage。手柄按钮没有 HID usage，两族
 不折叠进一个数字空间。
 
-- 键盘键的图片名由 HID usage 解析（`bongocat-live2d-render::key_name_candidates`），键盘旧名
+- 键盘键的图片名由 HID usage 解析（`peekapaw-live2d-render::key_name_candidates`），键盘旧名
   （`AltGr`、`Return`、`Function`、`Backslash`）作为末位候选。
 - 手柄按钮的图片名等于 `GamepadButton` 变体名本身（`GamepadButton::key_image_name`）：`South`、
   `East`、`West`、`North`、`LeftShoulder`、`RightShoulder`、`LeftTrigger`、`RightTrigger`、
@@ -166,7 +166,7 @@ hand 归属：
   也不会影响同一只手仍在按住的其它图。
 
 两种模式下手部参数完全一致，所以叠放模式只是让一次快速连击可辨认，并不改变爪子对单个按键的反应。
-按键层容量固定为 `bongocat_render::KeyPressSet::CAPACITY`；设备报告的按键数超过它时丢最早按下的
+按键层容量固定为 `peekapaw_render::KeyPressSet::CAPACITY`；设备报告的按键数超过它时丢最早按下的
 那几个（堆叠底部是历史），释放路径不变。完整通路见 ADR-0079。
 
 ## Reset 原因

@@ -16,7 +16,7 @@
 - 首发平台是 Windows 10 1903+ 与 macOS 12+；Linux 只作首发后评估，不阻塞首发。
 - Windows 只支持 `x86_64-pc-windows-msvc`，不得新增 i686 或 `aarch64-pc-windows-msvc` 的构建、测试或安装包；Windows on ARM 走 x64 仿真。
 - “纯 Rust”指自有应用代码全部用 Rust；官方 Cubism Core 平台二进制是唯一允许的厂商 FFI 例外，业务逻辑不得放进 SDK bridge。
-- 产品名 `peekapaw`，Bundle ID 固定 `me.yeonhyuk.peekapaw`（ADR-0104）；内部 crate 与可执行文件名保留 `bongocat-*`。不得读取、写入、锁住或迁移原 BongoCat 的数据，也不得向其仓库请求更新或插件 catalog。Development 与 Production 共用数据结构、使用不同存储根；开发构建不得读取、写入或锁住生产数据。
+- 产品名 `peekapaw`，Bundle ID 固定 `me.yeonhyuk.peekapaw`（ADR-0104）；可执行文件名为 `peekapaw`，内部 crate 名为 `peekapaw-*`。不得读取、写入、锁住或迁移原 BongoCat 的数据，也不得向其仓库请求更新或插件 catalog。Development 与 Production 共用数据结构、使用不同存储根；开发构建不得读取、写入或锁住生产数据。
 - 不引入 Tauri、WebView、Node.js、JavaScript 或第二套 UI framework。
 
 ### 1.1 单仓库插件开发与发布
@@ -119,7 +119,7 @@
 
 ### 4.4 平台模块
 
-- 共享业务 crate 不导入 Win32、Objective-C、GPUI 或 GPU handle；平台 API 封装在 `bongocat-platform` 或明确的平台子模块，返回稳定的项目类型和 error code，不泄漏裸指针或平台消息结构。
+- 共享业务 crate 不导入 Win32、Objective-C、GPUI 或 GPU handle；平台 API 封装在 `peekapaw-platform` 或明确的平台子模块，返回稳定的项目类型和 error code，不泄漏裸指针或平台消息结构。
 - 主线程限定、COM apartment、run loop 和 callback 生命周期写入 wrapper 的安全不变量。
 - 不靠 cfg fallback 让 Linux 编译，也禁止 `#[cfg(any(target_os = "macos", target_os = "windows"))]` 及其反向用法；共享桌面代码用直接 cfg、`test` 或单一平台条件，由 `tools/tests/test_supported_platform_cfg.py` 强制。
 
@@ -146,10 +146,10 @@ Issue #47 的“按下后无释放”必须从架构处理，不能只增加动�
 
 ### 6.1 手柄后端（`ayangweb/gilrs`）
 
-- 手柄 driver、mapping 与 backend 生命周期修复**直接推送到该 fork 的 `master`**（可审计的 commit、线性历史、`--ff-only` 合入），`bongocat-platform` 只保留强类型 adapter；不得用 `[patch]` 或 path 依赖在本仓库长期改第三方代码。临时克隆放在项目目录内（`~/Downloads` 受 macOS TCC 保护，非交互 shell 通常无权进入），验证完即删除。
+- 手柄 driver、mapping 与 backend 生命周期修复**直接推送到该 fork 的 `master`**（可审计的 commit、线性历史、`--ff-only` 合入），`peekapaw-platform` 只保留强类型 adapter；不得用 `[patch]` 或 path 依赖在本仓库长期改第三方代码。临时克隆放在项目目录内（`~/Downloads` 受 macOS TCC 保护，非交互 shell 通常无权进入），验证完即删除。
 - 固定 commit 以 `Cargo.toml` 和 ADR-0066 为准。完成定义：上游已推送、本仓库重新精确 pin、`Cargo.lock` 同步、`cargo deny check sources` 通过，并复测**空闲 CPU** 与控制路径延迟（`reset` ack、`shutdown` join 是否仍在既有超时预算内）。只看事件是否到达不算完成。
 - 评估手柄改动必须包含空闲 CPU 复测：macOS IOHID worker 曾把 null mode 传给 `CFRunLoopRunInMode`，CoreFoundation 立即返回而不等待，使空闲 backend 占满一个 CPU 核；回归测试是 `gilrs-core` 的 `idle_backend_does_not_spin`。
-- 更新固定 commit 后核对 `cargo tree --target x86_64-pc-windows-msvc -p bongocat-platform` 只出现 `Cargo.lock` 里的单一 `windows` 版本，必要时在 lock 中把 `gilrs-core` 的依赖指回该版本，并用 `cargo metadata --locked` 确认 lock 无需重解析。
+- 更新固定 commit 后核对 `cargo tree --target x86_64-pc-windows-msvc -p peekapaw-platform` 只出现 `Cargo.lock` 里的单一 `windows` 版本，必要时在 lock 中把 `gilrs-core` 的依赖指回该版本，并用 `cargo metadata --locked` 确认 lock 无需重解析。
 
 ## 7. 配置、文件安全与更新
 
@@ -188,11 +188,11 @@ just check          # fmt + clippy（全 target/feature 组合）+ workspace 测
 just test           # 仅 workspace 测试
 ```
 
-`just check` 覆盖 `cargo fmt --all -- --check`、`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`（`bongocat-app` 按 feature 分组单独跑）、`cargo test --locked --workspace` 与 `cargo check --locked --workspace --release`。平台功能必须在对应平台跑 smoke test（`just dev-smoke`、`just preview` 等），不得用 macOS 编译推断 Windows Raw Input/D3D11，也不得反向推断 macOS CGEventTap/Metal；无法运行的测试必须在最终报告说明原因和残余风险。
+`just check` 覆盖 `cargo fmt --all -- --check`、`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`（`peekapaw-app` 按 feature 分组单独跑）、`cargo test --locked --workspace` 与 `cargo check --locked --workspace --release`。平台功能必须在对应平台跑 smoke test（`just dev-smoke`、`just preview` 等），不得用 macOS 编译推断 Windows Raw Input/D3D11，也不得反向推断 macOS CGEventTap/Metal；无法运行的测试必须在最终报告说明原因和残余风险。
 
 ### 9.2 构建与打包
 
-`just` 是唯一构建入口，`build` recipe 只把参数转发给 `crates/bongocat-packaging`；该 crate 是产品构建、打包和发布的唯一事实来源。
+`just` 是唯一构建入口，`build` recipe 只把参数转发给 `crates/peekapaw-packaging`；该 crate 是产品构建、打包和发布的唯一事实来源。
 
 ```text
 just build                                              # Production，本机 target，全部产物
@@ -200,13 +200,13 @@ just build --target x86_64-apple-darwin                 # 指定 target
 just build --environment development --formats app      # 只要 Development .app
 just manifest target/package target/package/*.json      # 合并 per-target manifest fragment
 just release-notes release-notes.md                    # 从两份 changelog 合成发布说明
-just keygen ~/.bongocat/release.key                    # 一次性生成更新签名密钥对
+just keygen ~/.peekapaw/release.key                    # 一次性生成更新签名密钥对
 just version                                            # 唯一产品版本号来源
 just schema                                             # 从 Rust 类型生成当前 JSON Schema
 ```
 
 - 不在 `Justfile`、CI 或文档中重实现平台判断、目录复制、`Info.plist` 注入、`.app`/`.dmg`/NSIS 组装或版本解析；不重新引入 `scripts/` 或自维护 `.nsi`。
-- 版本号只来自 `[workspace.package].version`；平台与产物集合由 `crates/bongocat-packaging` 声明，并与 `tools/tests/test_packaging_contract.py`、`deny.toml`、`bongocat-update::UpdateTargetTriple` 保持一致。
+- 版本号只来自 `[workspace.package].version`；平台与产物集合由 `crates/peekapaw-packaging` 声明，并与 `tools/tests/test_packaging_contract.py`、`deny.toml`、`peekapaw-update::UpdateTargetTriple` 保持一致。
 - 更新载荷组装与签名属于该 crate，`SIGNING_PRIVATE_KEY` 与 `SIGNING_PRIVATE_KEY_PASSWORD` 是唯一注入点；未设置则跳过签名，release workflow 断言发布构建已签名。签名必须是最后一步，签名后不得改名、重压缩或 strip；私钥不得进入源码、产物或日志。应用与插件公钥分别以 `release-trust/app.pub`、`release-trust/plugin.pub` 为版本化事实来源，并在编译期嵌入对应常量，不得在运行时从可配置路径读取。
 - 每次 `just build` 只写当前 target 的 fragment（`<os>-<arch>.json`），运行时只请求共享 `latest.json`，多 target 发布必须先执行 `just manifest`；不在 CI 或脚本里拼 manifest JSON。
 - 细节与退出条件见 ADR-0033、ADR-0034 与 `docs/update-signing-guide.md`。

@@ -1,6 +1,6 @@
 """Pin what the packaging pipeline guarantees and `cargo-packager` cannot vouch for.
 
-The build and packaging entry point is `crates/bongocat-packaging`, which drives
+The build and packaging entry point is `crates/peekapaw-packaging`, which drives
 `cargo-packager` (see `docs/adr/0033-build-packaging-and-release-toolchain.md`).
 `cargo-packager` owns bundle layout, `Info.plist` generation and the NSIS
 installer, so this file no longer asserts their internals. What it keeps is the
@@ -23,21 +23,21 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGER = ROOT / "crates" / "bongocat-packaging" / "src" / "main.rs"
-FINDER_STORE = ROOT / "crates" / "bongocat-packaging" / "src" / "finder_store.rs"
-PACKAGER_MANIFEST = ROOT / "crates" / "bongocat-packaging" / "Cargo.toml"
-I18N_LOCALES = ROOT / "crates" / "bongocat-i18n" / "locales"
+PACKAGER = ROOT / "crates" / "peekapaw-packaging" / "src" / "main.rs"
+FINDER_STORE = ROOT / "crates" / "peekapaw-packaging" / "src" / "finder_store.rs"
+PACKAGER_MANIFEST = ROOT / "crates" / "peekapaw-packaging" / "Cargo.toml"
+I18N_LOCALES = ROOT / "crates" / "peekapaw-i18n" / "locales"
 VIETNAMESE_INSTALLER_STRINGS = (
-    ROOT / "crates" / "bongocat-packaging" / "installer" / "Vietnamese.nsh"
+    ROOT / "crates" / "peekapaw-packaging" / "installer" / "Vietnamese.nsh"
 )
 RUSSIAN_INSTALLER_STRINGS = (
-    ROOT / "crates" / "bongocat-packaging" / "installer" / "Russian.nsh"
+    ROOT / "crates" / "peekapaw-packaging" / "installer" / "Russian.nsh"
 )
 JUSTFILE = ROOT / "justfile"
 MACOS_INFO = ROOT / "macos" / "Info.plist"
-APP_PRESET_ROOT = ROOT / "crates" / "bongocat-app" / "src" / "preset_root.rs"
-WINDOWS_RESOURCE = ROOT / "crates" / "bongocat-app" / "windows" / "bongocat-app.rc"
-UPDATE_RELEASE = ROOT / "crates" / "bongocat-update" / "src" / "release.rs"
+APP_PRESET_ROOT = ROOT / "crates" / "peekapaw-app" / "src" / "preset_root.rs"
+WINDOWS_RESOURCE = ROOT / "crates" / "peekapaw-app" / "windows" / "peekapaw-app.rc"
+UPDATE_RELEASE = ROOT / "crates" / "peekapaw-update" / "src" / "release.rs"
 DEPENDENCY_POLICY = ROOT / "deny.toml"
 WORKFLOW_DIRECTORY = ROOT / ".github" / "workflows"
 RELEASE_WORKFLOW = WORKFLOW_DIRECTORY / "app-release.yml"
@@ -86,7 +86,7 @@ class PackagingTargetTests(unittest.TestCase):
         self.assertIn("PackageFormat::App", apple)
         self.assertIn("PackageFormat::Dmg", apple)
         self.assertIn("PackageFormat::Nsis", windows)
-        self.assertNotIn("PackageFormat::Wix", body.group(1), "MSI is not a BongoCat artifact")
+        self.assertNotIn("PackageFormat::Wix", body.group(1), "MSI is not a peekapaw artifact")
 
     def test_windows_installer_stays_per_user(self):
         source = read(PACKAGER)
@@ -564,7 +564,7 @@ class MacosBundleTests(unittest.TestCase):
 class BuildEntryPointTests(unittest.TestCase):
     def test_just_stays_a_thin_entry_point(self):
         source = read(JUSTFILE)
-        self.assertIn("cargo run --locked -p bongocat-packaging", source)
+        self.assertIn("cargo run --locked -p peekapaw-packaging", source)
 
         lowered = source.lower()
         for build_logic in (
@@ -598,10 +598,10 @@ class BuildEntryPointTests(unittest.TestCase):
         self.assertIn('"-p",', source)
 
     def test_app_uses_a_single_production_feature(self):
-        manifest = read(ROOT / "crates" / "bongocat-app" / "Cargo.toml")
+        manifest = read(ROOT / "crates" / "peekapaw-app" / "Cargo.toml")
         self.assertIn("production = []", manifest)
         self.assertIn("storage-test-injection = []", manifest)
-        self.assertNotIn("BONGOCAT_BUILD_ENV", read(PACKAGER))
+        self.assertNotIn("PEEKAPAW_BUILD_ENV", read(PACKAGER))
 
     def test_no_self_built_packaging_script_remains(self):
         self.assertFalse((ROOT / "scripts").exists(), "scripts/ must be deleted")
@@ -653,7 +653,7 @@ class ReleaseMatrixTests(unittest.TestCase):
 
     def test_packaging_targets_match_the_update_runtime(self):
         # Both lists must stay in step; the packaging tool deliberately does not
-        # depend on bongocat-update to keep its dependency tree small.
+        # depend on peekapaw-update to keep its dependency tree small.
         self.assertEqual(sorted(self.triples()), self.update_targets())
 
 

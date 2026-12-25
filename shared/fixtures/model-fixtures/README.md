@@ -1,6 +1,6 @@
 # Model Package Fixtures
 
-These fully synthetic fixtures define BongoCat model-import preflight
+These fully synthetic fixtures define peekapaw model-import preflight
 behavior. They contain no Cubism Core data and must not be presented as
 renderable Live2D models.
 
@@ -37,13 +37,13 @@ Run the repository validator with:
 
 ```text
 python3 tools/validate-fixtures.py
-cargo test --manifest-path Cargo.toml -p bongocat-model shared_custom_model_fixtures
-cargo test --manifest-path Cargo.toml -p bongocat-model-store every_registered_fixture_preserves_the_store_contract
+cargo test --manifest-path Cargo.toml -p peekapaw-model shared_custom_model_fixtures
+cargo test --manifest-path Cargo.toml -p peekapaw-model-store every_registered_fixture_preserves_the_store_contract
 ```
 
-The formal `bongocat-model` test strictly deserializes this manifest, materializes
+The formal `peekapaw-model` test strictly deserializes this manifest, materializes
 every registered case in an isolated directory, and runs the product parser.
-The companion `bongocat-model-store` test runs the transactional `ModelStore`
+The companion `peekapaw-model-store` test runs the transactional `ModelStore`
 import for every case. Together they compare the exact stable diagnostic,
 require every case directory to be registered, and prove that rejection leaves
 no staging/destination entry and does not modify the source package.

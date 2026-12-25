@@ -70,18 +70,18 @@ TODO 的验收门禁，不被本 ADR 的 Accepted 状态掩盖。
 已完成的自动化验证：
 
 - `cargo fmt --all -- --check`；
-- `cargo clippy -p bongocat-overlay --all-targets --all-features --locked -- -D warnings`；
-- `cargo test -p bongocat-overlay --locked`（当前 72 项通过）；
-- `cargo test -p bongocat-render --locked`（16 项通过）与
-  `cargo test -p bongocat-live2d-render --locked`（3 项通过）；
-- `cargo check -p bongocat-overlay --target x86_64-apple-darwin --locked`；
+- `cargo clippy -p peekapaw-overlay --all-targets --all-features --locked -- -D warnings`；
+- `cargo test -p peekapaw-overlay --locked`（当前 72 项通过）；
+- `cargo test -p peekapaw-render --locked`（16 项通过）与
+  `cargo test -p peekapaw-live2d-render --locked`（3 项通过）；
+- `cargo check -p peekapaw-overlay --target x86_64-apple-darwin --locked`；
 - `cargo check --workspace --release --locked`；
-- Windows `bongocat-overlay` model-switch preview（包含 D3D11/DirectComposition visual
+- Windows `peekapaw-overlay` model-switch preview（包含 D3D11/DirectComposition visual
   opacity effect 的创建、提交和资源切换）通过；这只是 renderer lifecycle smoke，不是 Mver
   像素验收；
 - 共享 culling decision、blend-factor contract 和两端 format contract 单元测试。
 
-完整 `cargo test --workspace --locked` 当前在 `bongocat-app` 测试二进制中报告 136 passed、1 failed：
+完整 `cargo test --workspace --locked` 当前在 `peekapaw-app` 测试二进制中报告 136 passed、1 failed：
 `settings::tests::service_renames_and_covers_a_model_of_either_origin` 的 Windows 路径分隔/前缀断言；
 命令随后停止，不能把它写成整个 workspace 已通过。`cargo clippy --workspace --all-targets
 --all-features` 还会触发仓库现有的 `storage-test-injection` 与 Production 互斥 feature

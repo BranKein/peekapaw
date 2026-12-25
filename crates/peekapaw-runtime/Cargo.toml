@@ -1,0 +1,28 @@
+[package]
+name = "peekapaw-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+peekapaw-agent-events.workspace = true
+peekapaw-audio.workspace = true
+peekapaw-input.workspace = true
+peekapaw-layered-cat.workspace = true
+peekapaw-live2d-playback.workspace = true
+peekapaw-live2d-render.workspace = true
+peekapaw-model.workspace = true
+peekapaw-render.workspace = true
+peekapaw-live2d.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+peekapaw-model-store.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

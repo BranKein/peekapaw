@@ -71,7 +71,7 @@ void sleep(Time duration)
 ```
 
 即工作耗时超过一帧预算时就不睡、不追赶、不突发补帧，呈现节奏退化为「能跑多快跑多快」。
-这与本产品的 `bongocat_runtime::FramePacer`（截止时间网格、超时重锚不补发）是同一套语义，
+这与本产品的 `peekapaw_runtime::FramePacer`（截止时间网格、超时重锚不补发）是同一套语义，
 差别只在锚点：SFML 存的是「相对上次呈现的余额」，`FramePacer` 存的是绝对 `deadline`；稳态周期一致。
 
 ## 3. 动画时间源：与帧率彻底解耦
@@ -150,7 +150,7 @@ expression 淡出瞬间结束、motion UserData 跨过的每个时间戳仍按�
 改成按上限推进的累加时间后，同一墙钟时刻的 alpha 会随是否发生过卡顿而不同，而且 1 s 的 clip 在
 卡顿时会播超过 1 s。
 
-**代价可测**：`bongocat-runtime/src/lib.rs` 的回归用 `clock.set(...)` 的大步长驱动动画到达某个时刻——
+**代价可测**：`peekapaw-runtime/src/lib.rs` 的回归用 `clock.set(...)` 的大步长驱动动画到达某个时刻——
 `from_secs(2)` 与 `from_secs(10)` 两次一次性 motion 完成、1 s 淡出用 1.5 s 跳步完成，另有 6 处在
 400–1000 ms 之间取中间帧。改为按上限推进后，这些用例必须全部重写成多步序列，否则断言会失去原意。
 
@@ -178,4 +178,4 @@ expression 淡出瞬间结束、motion UserData 跨过的每个时间戳仍按�
 - **本轮已采纳**：`maximum_fps` 的配置契约补上值域与语义说明（`shared/config/contract.md`），
   对齐参考实现把帧率的含义与代价写进随产品发布的配置文档这一做法。
 - **上一轮已等价**：差额睡眠 / 超时不追赶 / 单一节流语义 / 动画用绝对时间差，见
-  `bongocat_runtime::FramePacer`。
+  `peekapaw_runtime::FramePacer`。

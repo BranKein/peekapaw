@@ -18,8 +18,8 @@ BongoCat 之前的构建体系是自己维护的：
 这套体系的问题不是"实现得不好"，而是它同时承担了三件事：编译、打包、发布。
 平台判断、架构判断、目录布局、`Info.plist` 注入、图标校验、provenance、NSIS 调用
 全部由项目自己实现，任何一个平台细节变化都要改项目代码。Windows 侧还要求发布机器
-预置 `nsis-3.11-setup.exe` 与 `makensis.exe` 并通过 `BONGOCAT_NSIS_SETUP_PATH` /
-`BONGOCAT_MAKENSIS_PATH` 注入——这是"依赖个人机器状态"的构建，不是项目级构建。
+预置 `nsis-3.11-setup.exe` 与 `makensis.exe` 并通过 `PEEKAPAW_NSIS_SETUP_PATH` /
+`PEEKAPAW_MAKENSIS_PATH` 注入——这是"依赖个人机器状态"的构建，不是项目级构建。
 
 本次重构的目标由用户明确给出：三个发布目标、项目级配置、成熟开源工具、薄 `just`
 入口、删除 `scripts/`、本地与 CI 同一套体系、版本号唯一来源。用户同时明确：现有 ADR
@@ -40,7 +40,7 @@ ARM64 目标只增加成本和发布风险。ADR-0010 的 ARM64 结论作废。
 ### 1. `cargo-packager` 作为唯一打包工具，并以库形式集成
 
 采用 `cargo-packager =0.11.8`（`default-features = false`，仅启用 `rustls-tls`，
-Apache-2.0 OR MIT），由 workspace 成员 `crates/bongocat-packaging` 以**库**方式调用
+Apache-2.0 OR MIT），由 workspace 成员 `crates/peekapaw-packaging` 以**库**方式调用
 `cargo_packager::package()`。
 
 - 打包配置是仓库内的 Rust 源码，编译期检查，不存在弱类型配置文件。
@@ -68,12 +68,12 @@ Apache-2.0 OR MIT），由 workspace 成员 `crates/bongocat-packaging` 以**库
   `install-mode` 配置取代）。
 - `justfile` 只保留统一入口，不含平台判断、复制、打包或版本处理逻辑：
   `just build [--target ...] [--environment ...] [--formats ...]`。
-- `BONGOCAT_NSIS_SETUP_PATH` / `BONGOCAT_MAKENSIS_PATH` 与 NSIS 3.11 的 MD5 固定
+- `PEEKAPAW_NSIS_SETUP_PATH` / `PEEKAPAW_MAKENSIS_PATH` 与 NSIS 3.11 的 MD5 固定
   要求一并作废：NSIS toolchain 由 `cargo-packager` 自动获取并缓存。
 
 ### 3. 版本号唯一来源
 
-`[workspace.package].version` 是唯一来源。`bongocat-packaging` 继承该版本，
+`[workspace.package].version` 是唯一来源。`peekapaw-packaging` 继承该版本，
 因此 Cargo 在打包进程启动前就解析完成；`--print-version` 把同一个值暴露给发布流水线，
 release workflow 用它校验 tag 与版本一致，不再出现"脚本一个版本、CI 一个版本"的局面。
 
@@ -102,7 +102,7 @@ hdiutil attach ... | grep -E '^/dev/' | sed 1q | awk '{print $1}'
 其 `main` 分支仍然固定同一个 revision，因此没有"换一个受支持的版本"这条路。
 
 最终做法：`.app` 仍然由 `cargo-packager` 产出（bundle 布局、`Info.plist`、资源、
-图标、签名全部不变），随后由 `bongocat-packaging` 用 macOS 自带工具把它封装成
+图标、签名全部不变），随后由 `peekapaw-packaging` 用 macOS 自带工具把它封装成
 DMG：`ditto` 暂存 bundle、加入 `/Applications` 拖放入口、`hdiutil create -format ULMO`
 压缩、`codesign` 签名。这恰好是 `create-dmg` 自己封装的东西，只少了它的脚本层。
 
@@ -155,16 +155,16 @@ DMG 压缩格式选 `ULMO`（LZFSE）而不是默认的 `UDZO`（zlib）。`UDZO
   不存在需要迁移的已安装实例。
 - `cargo-packager` 硬编码 Windows 安装器文件名为
   `{主二进制名}_{version}_{arch}-setup.exe`，且没有可配置项。发布资产名是产品决策，
-  因此 `bongocat-packaging` 在打包完成后把已产出的安装器重命名为
+  因此 `peekapaw-packaging` 在打包完成后把已产出的安装器重命名为
   `BongoCat_<version>_x64.exe`（`<version>` 取自 `CARGO_PKG_VERSION`，架构取自
   `ReleaseTarget::architecture`，两者都随构建参数自动解析）。重命名只作用于文件本身，
   安装器内容、`Info.plist` 与 bundle 布局仍完全由 `cargo-packager` 拥有。
 - 不再有 NSIS 许可证页面与 DMG EULA 页面（未配置 `license-file`）。
 - **本 ADR 接受时没有**产出可更新资产：当时的 `self_update` 方案需要按 target triple 命名、
-  macOS 根为 `BongoCat.app/`、Windows 根为 `bongocat-app.exe` 的归档，且
+  macOS 根为 `BongoCat.app/`、Windows 根为 `peekapaw.exe` 的归档，且
   `RELEASE_SIGNING_KEY` 仍为 `None`（fail-closed）。这是本 ADR 的历史状态，不是当前实现。
   更新方案随后由 ADR-0034 取代为 `cargo-packager-updater` + detached minisign，并由
-  `crates/bongocat-packaging` 产出、签名更新载荷；真实发布链路仍是未完成的发布门禁。
+  `crates/peekapaw-packaging` 产出、签名更新载荷；真实发布链路仍是未完成的发布门禁。
 
 ## 已接受的残余风险
 
@@ -192,7 +192,7 @@ DMG 压缩格式选 `ULMO`（LZFSE）而不是默认的 `UDZO`（zlib）。`UDZO
   `Contents/Resources/build-provenance.json`。
 - `just build --target x86_64-apple-darwin` 产出 x86_64 的 `.app` 与 `.dmg`。
 - `tools/tests/` 下的契约测试改为断言新的打包配置：target 集合、产物集合、
-  Windows 安装器发布名、bundle id、最低系统版本、版本号来源、与 `bongocat-update` 的
+  Windows 安装器发布名、bundle id、最低系统版本、版本号来源、与 `peekapaw-update` 的
   target/命名一致性。
 - release workflow 用 `just version` 校验 tag。
 

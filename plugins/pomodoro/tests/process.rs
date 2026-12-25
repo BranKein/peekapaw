@@ -1,5 +1,5 @@
 //! End-to-end: the real binary, over real pipes, with the real framing.
-use bongocat_plugin_sdk::{
+use peekapaw_plugin_sdk::{
     ActionIcon, HostMessage, PROTOCOL_VERSION, Request, Response, UiNode, read_frame, write_frame,
 };
 use std::io::{BufReader, BufWriter};
@@ -17,7 +17,7 @@ fn exchange(
 
 #[test]
 fn pomodoro_binary_completes_a_full_session() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_bongocat-pomodoro"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_peekapaw-pomodoro"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -32,7 +32,7 @@ fn pomodoro_binary_completes_a_full_session() {
         1,
         HostMessage::Handshake {
             protocol_version: PROTOCOL_VERSION,
-            id: "com.bongocat.pomodoro".into(),
+            id: "me.yeonhyuk.peekapaw.pomodoro".into(),
         },
     );
     assert!(handshake.result.is_ok());
@@ -44,7 +44,7 @@ fn pomodoro_binary_completes_a_full_session() {
         HostMessage::Start {
             config: [(
                 "minutes".into(),
-                bongocat_plugin_sdk::ConfigValue::Integer(1),
+                peekapaw_plugin_sdk::ConfigValue::Integer(1),
             )]
             .into(),
             state: Vec::new(),
@@ -71,7 +71,7 @@ fn pomodoro_binary_completes_a_full_session() {
     .unwrap();
     assert!(toggled.model.nodes.iter().any(|node| matches!(
         node,
-        bongocat_plugin_sdk::UiNode::Button { id, .. } if id == "toggle"
+        peekapaw_plugin_sdk::UiNode::Button { id, .. } if id == "toggle"
     )));
     assert_button(&toggled, "toggle", "Pause", ActionIcon::Pause);
 
@@ -89,7 +89,7 @@ fn pomodoro_binary_completes_a_full_session() {
 }
 
 fn assert_button(
-    output: &bongocat_plugin_sdk::PluginOutput,
+    output: &peekapaw_plugin_sdk::PluginOutput,
     action: &str,
     expected_label: &str,
     expected_icon: ActionIcon,
@@ -111,7 +111,7 @@ fn assert_button(
 
 #[test]
 fn card_tooltips_and_icons_follow_locale_and_timer_state_over_real_pipes() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_bongocat-pomodoro"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_peekapaw-pomodoro"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -128,7 +128,7 @@ fn card_tooltips_and_icons_follow_locale_and_timer_state_over_real_pipes() {
     };
     send(HostMessage::Handshake {
         protocol_version: PROTOCOL_VERSION,
-        id: "com.bongocat.pomodoro".into(),
+        id: "me.yeonhyuk.peekapaw.pomodoro".into(),
     });
     send(HostMessage::Start {
         config: Default::default(),

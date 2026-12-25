@@ -11,7 +11,7 @@ Scope: Issue #1130, ADR-0089; Windows only.
 - `just dev-smoke`: passed settings close/reopen and runtime continuity.
   The system-menu product smoke separately verifies taskbar state and switching
   into/out of window mode through the settings service.
-- `cargo test --locked -p bongocat-overlay window_mode -- --nocapture`: passed
+- `cargo test --locked -p peekapaw-overlay window_mode -- --nocapture`: passed
   real HWND styles, client bounds, user32 resize aspect constraints, frame
   metrics at 120/144/192 DPI, minimize/resize/restore, hidden-window restoration,
   opaque D3D11 readback and BitBlt capture. Switching among all three presets and
@@ -64,7 +64,7 @@ Scope: Issue #1130, ADR-0089; Windows only.
   and DPI suggestions now use the same unrounded canvas sizing policy. Native
   caption minimum enforcement previously enlarged width alone; coupled client
   limits prevent that change. Top-right resize also retains the opposite corner.
-- `cargo test --locked -p bongocat-overlay windows::tests -- --nocapture`:
+- `cargo test --locked -p peekapaw-overlay windows::tests -- --nocapture`:
   all 23 Windows tests passed. The real runtime/HWND/D3D11 regression covers
   numeric 25/50/100/101/125%, minimized numeric changes, combined mode/scale
   changes and all three preset switches, including a minimized model switch.

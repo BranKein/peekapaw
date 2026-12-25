@@ -20,10 +20,10 @@ Windows Raw Input / macOS CGEventTap 把按键边沿映射为 HID usage 后喂�
 
 ## Decision
 
-- 引入 `global-hotkey = "=0.8.0"`，仅作为 `bongocat-platform` 的
+- 引入 `global-hotkey = "=0.8.0"`，仅作为 `peekapaw-platform` 的
   macOS/Windows 目标依赖。组合键解析（`ShortcutChord`）留在
-  `bongocat-config`，平台 token → `keyboard_types::Code` 映射与注册管理
-  在 `bongocat-platform/src/shortcut.rs`。
+  `peekapaw-config`，平台 token → `keyboard_types::Code` 映射与注册管理
+  在 `peekapaw-platform/src/shortcut.rs`。
 - 新增 `GlobalShortcutService`：单一 owner 线程持有
   `GlobalHotKeyManager`，以 50ms 轮询共享 `ShortcutTable` 并做增量
   register/unregister，消费 `GlobalHotKeyEvent::receiver()` 后把目标交给

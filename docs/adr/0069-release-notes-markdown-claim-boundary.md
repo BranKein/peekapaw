@@ -7,7 +7,7 @@
 
 ## Context
 
-`bongocat-ui` rendered the update window's release notes with a hand-written
+`peekapaw-ui` rendered the update window's release notes with a hand-written
 intermediate representation and a hand-written element tree. The changelog arrives in
 the release manifest, so it is untrusted input and the only text the product renders
 that it did not author. That made the module a security boundary, and it had grown to
@@ -21,7 +21,7 @@ inline layout, and is the same renderer every other part of the settings UI uses
 The obstacle was that `TextView` cannot be handed untrusted Markdown unchanged.
 Checked against the pinned `gpui-kit` (`=0.7.3`, previously `=0.7.1`, `=0.7.0` and
 upstream revision `500852f`; the observation below holds for all of them, and the
-precedence `crates/bongocat-ui/src/update_markdown/tests/mod.rs` pins still passes on
+precedence `crates/peekapaw-ui/src/update_markdown/tests/mod.rs` pins still passes on
 `0.7.3`):
 
 - `TextView` renders `![alt](url)` by handing `url` to GPUI's resource loader, which
@@ -37,7 +37,7 @@ the policy". The question this ADR records is how that policy is expressed.
 
 ## Decision
 
-`crates/bongocat-ui/src/update_markdown.rs` keeps three rules and no renderer. It
+`crates/peekapaw-ui/src/update_markdown.rs` keeps three rules and no renderer. It
 hands `TextView` the notes, plus a `MarkdownExtensions` registry built from four
 plugins:
 
@@ -76,7 +76,7 @@ something rendered.
 ## Consequences
 
 - The module drops from a parser plus renderer to a policy layer; `pulldown-cmark` is
-  no longer a direct dependency of `bongocat-ui`, since `TextView` owns parsing.
+  no longer a direct dependency of `peekapaw-ui`, since `TextView` owns parsing.
 - GFM tables and task lists now render, because `TextView` enables them. The update
   window's changelog is styled by `TextViewStyle::from_theme`, so it follows the theme
   instead of a local token set.

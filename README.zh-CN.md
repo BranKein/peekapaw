@@ -34,10 +34,12 @@ peekapaw 基于 [ayangweb](https://github.com/ayangweb) 的 [BongoCat](https://g
 - 连接会在 `~/.claude/settings.json` 或 `~/.codex/hooks.json` 中添加几个 hook，并保留你已有的内容。点击“断开连接”即可移除。
 - Codex 会忽略未信任的新 hook：启动 `codex`，打开 `/hooks`，信任 `agent-event` 相关 hook。
 - T3 Code 运行的是同样的 agent，无需额外设置。
-- 重启已打开的会话。移动应用后请重新连接。
-- 也可以在命令行使用应用自带的程序：`bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`。
+- 重启已打开的会话。
+- 应用更新后需要不同的 hook，或你移动了应用时，它会先询问再修改。之后请在 Codex 中重新信任。
+- agent 工作时，每个任务都会让一只小老鼠在小猫旁边的跑轮里奔跑，任务太多时小猫会累坏。也可以在同一页面换成文件、毛线球或不显示，并从四种提醒样式中选择。
+- 也可以在命令行使用应用自带的程序：`peekapaw agent-hooks <install|uninstall|status> <claude|codex>`。
 
-小猫会显示 agent 和项目文件夹的名称。它只会收到这些信息以及 agent 是已完成还是需要你处理，且仅限你的电脑本地。
+小猫会显示 agent 和项目文件夹的名称。它只会收到这些信息、agent 是在工作、已完成还是需要你处理，以及用于区分会话的代码，且仅限你的电脑本地。
 
 ## 更多模型
 

@@ -105,8 +105,8 @@ reinstall a plugin the user uninstalled (ADR-0091). App bundles still contain no
 are not accepted; Production and Development always use their respective storage
 roots. Discovery runs on the background executor and distinguishes loading,
 failure/retry and an empty list. The example's display name is Pomodoro and its
-source package is `plugins/pomodoro`, with the matching `com.bongocat.pomodoro`
-ID and `bongocat-pomodoro` binary. The plugin system is unreleased, so no
+source package is `plugins/pomodoro`, with the matching `me.yeonhyuk.peekapaw.pomodoro`
+ID and `peekapaw-pomodoro` binary. The plugin system is unreleased, so no
 persisted identity depends on the earlier `countdown` naming and it needed no
 migration path. It is a focus timer, not yet an automatic work/break-cycle
 implementation, and its model view is the countdown panel that the plugin keeps
@@ -122,7 +122,7 @@ extracts into staging, validates the manifest, preserves Unix executable bits an
 atomically renames into place before switching `current`; uninstall removes the
 executable but preserves data until an explicit reset.
 
-`bongocat-plugin-service` owns every plugin for the whole application lifetime.
+`peekapaw-plugin-service` owns every plugin for the whole application lifetime.
 The settings window is only a client: closing it does not stop plugins, stop
 ticks or stop the model-window layer. The service drains commands, advances
 plugin ticks on a fixed interval and republishes the composed HUD layer only when
@@ -131,7 +131,7 @@ the viewport or the plugin frames actually change.
 Install/update prepare a versioned directory, verify signed bytes, then atomically
 switch the selected manifest; old running artifacts are stopped before switch.
 Failures leave the selected installed version unchanged. GitHub proxy prefixes and
-fallback order come from bongocat-update. Shutdown stops plugin admission and asks
+fallback order come from peekapaw-update. Shutdown stops plugin admission and asks
 for state, then waits within a deadline; forced process termination is a reported
 fault containment fallback, not a successful graceful shutdown.
 

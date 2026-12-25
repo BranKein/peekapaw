@@ -35,7 +35,7 @@
 `csmGetLatestMocVersion()` 返回 `6`。外部生成的 arm64 binding 随后完成三个预置
 Moc 各 100 次 revive/model/update/array/drop，并由 `leaks` 得到 0-byte leak；详见
 `core-r5-probe.md`。维护者之后批准把产品开发所需的最小 Core/header 子集和
-真实 target bindings 固定到 `vendor/cubism/5-r.5` 与 `bongocat-live2d`；
+真实 target bindings 固定到 `vendor/cubism/5-r.5` 与 `peekapaw-live2d`；
 完整 ZIP、Framework 源码、临时 universal dylib 和 inspector JSON 仍不进入仓库。
 Windows 原生 ABI、macOS Intel 原生验证和第二机器复核仍保持未完成。
 
@@ -102,7 +102,7 @@ Proprietary Software License 将“通过增加或组合文件/数据，使用�
 4. 首次验证记录 ZIP SHA-256、Core version、每个目标文件的路径/大小/hash，并由另一位维护者或独立机器复核。
 5. 维护者从已验证 ZIP 选择产品所需的最小 Core/header 子集，保持原始文件 bytes，
    使用 inspector 报告中的 header SHA-256 运行 `tools/cubism-bindgen`；经维护者批准的
-   bindings 固定到 `bongocat-live2d/src/sys`，不在 build 时重新生成。
+   bindings 固定到 `peekapaw-live2d/src/sys`，不在 build 时重新生成。
 6. 第二位维护者使用记录的 bindgen/libclang/target 配置独立生成并比较 output/config hash，再执行对应 Core 的 compile/link/ABI smoke；详见 `binding-generation.md`。
 7. 当前 expected SHA-256 已写入本文；后续运行使用 `--expected-sha256` 拒绝漂移，第二人或第二机器复核仍待完成。
 8. 发布阶段再设计安装包中的 Core 复制、notice 生成和签名流程；构建与 CI 默认保持离线。

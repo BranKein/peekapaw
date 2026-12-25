@@ -38,7 +38,7 @@ which devices it covers, not how it configures them, because the card's settings
 surface already shows that.
 
 The directory is `plugins/key-sounds`, the Cargo package and executable are
-`bongocat-key-sounds`, the plugin ID is `com.bongocat.key-sounds`, and the Rust owner
+`peekapaw-key-sounds`, the plugin ID is `me.yeonhyuk.peekapaw.key-sounds`, and the Rust owner
 is `KeySounds`. This is a pre-release identity change across source, package
 discovery, catalog entries and storage namespaces, not just display copy. No old
 ID aliases, directory fallback or data migration are provided. Configuration
@@ -214,7 +214,7 @@ is a WAV; the MP3 decoder ADR-0091 enabled for the temporary evaluation asset is
 no longer needed, and that asset is removed. The `zip` dependency the first draft
 of this plugin used to unpack downloaded soundpacks is removed as well: the
 recordings are now committed as files and embedded directly, which is what makes
-the plugin offline-capable and what keeps `cargo build -p bongocat-key-sounds`
+the plugin offline-capable and what keeps `cargo build -p peekapaw-key-sounds`
 from depending on a zlib backend.
 
 Only soundpacks whose license permits redistribution carry audio: 22 MIT sets,
@@ -293,7 +293,7 @@ device: rapid preview replacement/device reuse/input recovery, and
 preview/activity over real pipes.
 These are automated audio-output checks, not a manual listening or physical-input
 acceptance record. The current invocation is
-`cargo test --locked -p bongocat-key-sounds -- --ignored`.
+`cargo test --locked -p peekapaw-key-sounds -- --ignored`.
 
 ## Remaining Work
 

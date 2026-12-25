@@ -1,5 +1,5 @@
 //! Exercise the actual plugin main thread, native observer lifetime and framing.
-use bongocat_plugin_sdk::{
+use peekapaw_plugin_sdk::{
     ConfigValue, HostMessage, Request, Response, UiNode, read_frame, write_frame,
 };
 use std::{
@@ -9,7 +9,7 @@ use std::{
 
 #[test]
 fn real_process_supports_modes_locale_errors_reset_and_clean_shutdown() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_bongocat-input-source"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_peekapaw-input-source"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -48,7 +48,7 @@ fn real_process_supports_modes_locale_errors_reset_and_clean_shutdown() {
     };
     send(HostMessage::Handshake {
         protocol_version: 1,
-        id: "com.bongocat.input-source".into(),
+        id: "me.yeonhyuk.peekapaw.input-source".into(),
     })
     .unwrap();
     let started = send(HostMessage::Start {

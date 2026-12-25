@@ -16,7 +16,7 @@
    present 之前就被读回。原生窗口只能在拥有它的线程上创建：macOS 是 AppKit 主线程，Windows 是创建 HWND
    的线程；本产品里两者都是 GPUI 线程（overlay 也由它 tick）。
 4. **导入发生在 settings service worker 线程上。** 该 worker 执行 import command，不能建窗口，因此
-   「把模型渲染成封面」必须跨线程交接。而 `bongocat-ui` 不依赖 runtime / render / Live2D（ADR-0002 与
+   「把模型渲染成封面」必须跨线程交接。而 `peekapaw-ui` 不依赖 runtime / render / Live2D（ADR-0002 与
    Technical Design 的 crate 边界），协议层不能携带模型类型，交接只能走 app 自己拥有、两个线程共享的队列。
 5. **ADR-0047 的「明确不做」里写着「不让 renderer 或 runtime 参与封面」。** 本条明确推翻它：封面从此是
    渲染产物，而不是被原样搬运的源文件。ADR-0047 的其余决策（封面位置契约、PNG 契约、原子替换、
@@ -36,7 +36,7 @@ settings 协议里的身份（`SettingsModelKey`，origin 恒为 installed）入
 
 新的 GPUI 任务每 `COVER_CAPTURE_POLL_INTERVAL_MS = 50` 毫秒取空队列，对每个请求：
 
-1. 用 `bongocat_overlay::ModelCoverCaptureSession` 逐帧截取（隐藏窗口 + GPU 读回，见决策 3 与
+1. 用 `peekapaw_overlay::ModelCoverCaptureSession` 逐帧截取（隐藏窗口 + GPU 读回，见决策 3 与
    2026-09-22 修订：每步只画一帧，帧间让出主线程，不整段阻塞）；
 2. 用 `SettingsCommand::ReplaceModelCover`（bytes 载荷）把结果交回 settings worker 落盘；
 3. 让设置窗口 `finish_model_cover_capture` 丢掉该模型的图像缓存，并解除该次导入的显示门禁。
@@ -53,7 +53,7 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
 
 ### 3. 两个平台后端共用一份「帧 → 封面」逻辑
 
-`bongocat-overlay/src/cover.rs` 承担与 GPU 无关的一半，因此能在任何平台上被普通单元测试覆盖：把一帧
+`peekapaw-overlay/src/cover.rs` 承担与 GPU 无关的一半，因此能在任何平台上被普通单元测试覆盖：把一帧
 预乘 BGRA 读回转成直通 alpha RGBA、按可见像素裁掉空白边、把最长边降到 640、编码 PNG。
 `macos.rs` 与 `windows.rs` 各自只负责产生那一帧：
 
@@ -83,7 +83,7 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
 
 ### 6. `capture-cover` 子命令作为可复现证据
 
-`bongocat-overlay capture-cover <standard|keyboard|gamepad> <out.png>` 让整条链路（隐藏窗口、GPU 读回、
+`peekapaw-overlay capture-cover <standard|keyboard|gamepad> <out.png>` 让整条链路（隐藏窗口、GPU 读回、
 裁切、编码）脱离导入流程单独执行，因此平台 backend 可以在没有 UI 的情况下被检查与回归。
 
 ## 修订（2026-09-22，当日）
@@ -93,7 +93,7 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
 
 - 原因与决策 2、3 相同：截取窗口只能建在拥有产品窗口的线程上（macOS 主线程 / Windows 的
   overlay 所在线程），而整段同步的截取让该线程在约 30 帧内无法回到自己的事件循环。
-- 新增 `bongocat_overlay::ModelCoverCaptureSession`（`macos.rs` / `windows.rs` 各有
+- 新增 `peekapaw_overlay::ModelCoverCaptureSession`（`macos.rs` / `windows.rs` 各有
   `CoverCaptureSession` 后端）：`start` 完成私有 runtime、隐藏窗口与首帧 smoke 校验，`step` 每次
   只泵一次事件、同步最新帧并画一帧，`finish` 关闭 runtime 并编码 PNG。帧数（`COVER_CAPTURE_FRAMES`）、
   超时（`COVER_CAPTURE_TIMEOUT`）、首帧校验、读回/裁切/编码与「失败不改任何东西」的语义全部不变。
@@ -135,7 +135,7 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
   feature。
 - **不为已存在的模型回填封面**：本次只覆盖导入路径（含 MVer 三模式各自的导入），不扫描历史模型，
   也不新增「重新生成封面」入口。
-- **不让 `bongocat-ui` 依赖 runtime / render / Live2D**：协议只携带 `Vec<u8>`，交接走 app 侧共享队列。
+- **不让 `peekapaw-ui` 依赖 runtime / render / Live2D**：协议只携带 `Vec<u8>`，交接走 app 侧共享队列。
 - **不改预置模型的包**：预置包仍是 product files，永远不被写入。用户给预置换的封面存在用户侧
   （见 ADR-0047 决策 2 修订），本决策的截取路径只服务导入模型，不参与预置封面。
 
@@ -164,12 +164,12 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
 
 已完成（2026-09-22，本机 macOS arm64）：
 
-- 新增单元测试：`cover.rs` 覆盖预乘 BGRA 转换、行 pitch 校验、内容裁切、缩放与 PNG 编码（`bongocat-overlay`
-  52 测试，此前 43）；`bongocat-app` 新增
+- 新增单元测试：`cover.rs` 覆盖预乘 BGRA 转换、行 pitch 校验、内容裁切、缩放与 PNG 编码（`peekapaw-overlay`
+  52 测试，此前 43）；`peekapaw-app` 新增
   `service_queues_a_cover_capture_per_imported_model_and_installs_the_result`，走完整服务链路断言导入后队列里
   恰好一个请求、其 id 与快照里 installed 条目的 id 一致、`ReplaceModelCover` 的字节落到
   `<包根>/resources/cover.png` 并出现在快照 `cover` 字段、非 PNG 被拒绝且原封面不变（app lib 139 测试）。
-- 端到端证据：`cargo run --locked -p bongocat-overlay -- capture-cover keyboard /tmp/cover-check.png`
+- 端到端证据：`cargo run --locked -p peekapaw-overlay -- capture-cover keyboard /tmp/cover-check.png`
   → 186,091 bytes / 640×352 PNG，与常量搬迁前的同一命令输出逐字节相同；standard / keyboard / gamepad
   三个预置模型各自产出不同构图的封面（此前三个模式共用一张占位图）。
 - `just check` 的六道门全过：`cargo fmt --all -- --check`；三组严格 Clippy（workspace 排除 app、app
@@ -180,21 +180,21 @@ settings 协议。导入成功通知在本次导入最后一次封面回调到�
 `cargo test --locked --workspace` 全绿（34 目标 / 0 failed）；`cargo check --locked --workspace --release`
 通过；`capture-cover keyboard` 经新会话路径产出 186,091 bytes / 640×352，与修订前逐字节相同。
 
-修订验证（2026-09-23，本机 macOS arm64）：`cargo test -p bongocat-ui --lib` 158 通过——
+修订验证（2026-09-23，本机 macOS arm64）：`cargo test -p peekapaw-ui --lib` 158 通过——
 `model_import_success_waits_for_every_queued_cover_capture` 改用成功截取表达原意，新增
 `a_failed_cover_capture_abandons_the_import`（变异验证：去掉 `model_import_failed_pending` 赋值即报
 「the failed capture must be reported to the user」）；`cargo check --workspace --all-targets` 通过；
 `tools/validate-locales.py` 2 locale × 243 键通过；`just check` 六道门全过。真实模型证据（本机 Metal）：
-把两个源各用 `bongocat-model-store --example model_conversion_smoke` 转成包后跑 `capture_model_cover`，修复
+把两个源各用 `peekapaw-model-store --example model_conversion_smoke` 转成包后跑 `capture_model_cover`，修复
 渲染快照 preflight 前报 `drawable geometry is empty`；修复后两个模型都截出封面——`芙宁娜(无气泡)`
 384423 B / 625×640（2.10 s）、`芙宁娜(按键气泡）` 384116 B / 625×640（1.94 s）。`GpuModel::prepare`
 （含 2 张 2048² 模型纹理与 76 张 1200×1040 键位图上传）实测 395 ms，远在 runtime 的 2 s 激活超时
 之内——这也排除了「截取失败其实是超时」这一替代解释。
 **这条真实模型证据来自一次性探针，探针没有留在仓库里**；留在仓库里的是上面两项自动化测试。
 
-Windows 侧（2026-09-23）：`bongocat-overlay` 整体无法交叉编译到 `x86_64-pc-windows-msvc`
-（`bongocat-model-store` 拉进 `libdeflate-sys`，其 C 构建需要 Windows SDK），因此按
-`bongocat-rust-ci-triage` §5.1 的手法搭隔离 crate，把 `GpuModel::prepare` 的缓冲创建与
+Windows 侧（2026-09-23）：`peekapaw-overlay` 整体无法交叉编译到 `x86_64-pc-windows-msvc`
+（`peekapaw-model-store` 拉进 `libdeflate-sys`，其 C 构建需要 Windows SDK），因此按
+`peekapaw-rust-ci-triage` §5.1 的手法搭隔离 crate，把 `GpuModel::prepare` 的缓冲创建与
 `sync_snapshot` 的顶点上传守卫逐字抄入后 `cargo check --target x86_64-pc-windows-msvc` 通过，
 并用 `compile_error!` 探针与一次 `E0308` 变异确认该检查真的在编译、也真的能抓住类型错误。
 **这只是类型证据，Windows 实机截取与启用仍未验证。**

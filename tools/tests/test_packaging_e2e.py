@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BIN = ROOT / "target" / "debug" / "bongocat-plugin-packaging"
+BIN = ROOT / "target" / "debug" / "peekapaw-plugin-packaging"
 HOST_TRIPLES = {
     ("darwin", "arm64"): "aarch64-apple-darwin",
     ("darwin", "x86_64"): "x86_64-apple-darwin",
@@ -73,7 +73,7 @@ class PackagingEndToEndTests(unittest.TestCase):
                 "build",
                 "--locked",
                 "-p",
-                "bongocat-plugin-packaging",
+                "peekapaw-plugin-packaging",
             ],
             cwd=ROOT,
             check=True,
@@ -84,7 +84,7 @@ class PackagingEndToEndTests(unittest.TestCase):
                 "run",
                 "--locked",
                 "-p",
-                "bongocat-plugin-packaging",
+                "peekapaw-plugin-packaging",
                 "--",
                 "build",
                 "--root",
@@ -191,7 +191,7 @@ class PackagingEndToEndTests(unittest.TestCase):
             self.assertIn("input-source-1.0.0-windows-x86_64.zip", assets)
             self.assertIn("key-sounds-1.0.0-macos-aarch64.zip", assets)
             self.assertIn("pomodoro-1.0.0.png", assets)
-            self.assertFalse(any(value.startswith("com.bongocat.") for value in assets))
+            self.assertFalse(any(value.startswith("me.yeonhyuk.peekapaw.") for value in assets))
 
             # Same source and version must reuse the exact historical package
             # bytes even when a runner produces different ZIP metadata.
@@ -365,7 +365,7 @@ class PackagingEndToEndTests(unittest.TestCase):
                                     ).encode()
                                 info = zipfile.ZipInfo(name)
                                 info.external_attr = (
-                                    (0o100755 if name == "bongocat-pomodoro" else 0o100644)
+                                    (0o100755 if name == "peekapaw-pomodoro" else 0o100644)
                                     << 16
                                 )
                                 archive.writestr(info, contents)
@@ -404,12 +404,12 @@ class PackagingEndToEndTests(unittest.TestCase):
                 baseline_plugin = next(
                     plugin
                     for plugin in baseline["plugins"]
-                    if plugin["id"] == "com.bongocat.pomodoro"
+                    if plugin["id"] == "me.yeonhyuk.peekapaw.pomodoro"
                 )
                 changed_plugin = next(
                     plugin
                     for plugin in changed["plugins"]
-                    if plugin["id"] == "com.bongocat.pomodoro"
+                    if plugin["id"] == "me.yeonhyuk.peekapaw.pomodoro"
                 )
                 self.assertNotEqual(
                     baseline_plugin["source_sha256"], changed_plugin["source_sha256"]
@@ -447,7 +447,7 @@ class PackagingEndToEndTests(unittest.TestCase):
                 state_plugin = next(
                     plugin
                     for plugin in state["plugins"]
-                    if plugin["id"] == "com.bongocat.pomodoro"
+                    if plugin["id"] == "me.yeonhyuk.peekapaw.pomodoro"
                 )
                 self.assertEqual(state_plugin["source_sha256"], baseline_plugin["source_sha256"])
                 result = subprocess.run(

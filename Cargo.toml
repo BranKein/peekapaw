@@ -1,33 +1,33 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/bongocat-agent-events",
-    "crates/bongocat-app",
-    "crates/bongocat-audio",
-    "crates/bongocat-i18n",
-    "crates/bongocat-input",
-    "crates/bongocat-ui-protocol",
-    "crates/bongocat-live2d-playback",
-    "crates/bongocat-live2d-render",
-    "crates/bongocat-model-store",
-    "crates/bongocat-config",
-    "crates/bongocat-layered-cat",
-    "crates/bongocat-live2d",
-    "crates/bongocat-log",
-    "crates/bongocat-model",
-    "crates/bongocat-overlay",
-    "crates/bongocat-packaging",
-    "crates/bongocat-platform",
-    "crates/bongocat-plugin-manager",
-    "crates/bongocat-plugin-hud",
-    "crates/bongocat-plugin-packaging",
-    "crates/bongocat-plugin-sdk",
-    "crates/bongocat-plugin-service",
-    "crates/bongocat-render",
-    "crates/bongocat-runtime",
-    "crates/bongocat-storage",
-    "crates/bongocat-ui",
-    "crates/bongocat-update",
+    "crates/peekapaw-agent-events",
+    "crates/peekapaw-app",
+    "crates/peekapaw-audio",
+    "crates/peekapaw-i18n",
+    "crates/peekapaw-input",
+    "crates/peekapaw-ui-protocol",
+    "crates/peekapaw-live2d-playback",
+    "crates/peekapaw-live2d-render",
+    "crates/peekapaw-model-store",
+    "crates/peekapaw-config",
+    "crates/peekapaw-layered-cat",
+    "crates/peekapaw-live2d",
+    "crates/peekapaw-log",
+    "crates/peekapaw-model",
+    "crates/peekapaw-overlay",
+    "crates/peekapaw-packaging",
+    "crates/peekapaw-platform",
+    "crates/peekapaw-plugin-manager",
+    "crates/peekapaw-plugin-hud",
+    "crates/peekapaw-plugin-packaging",
+    "crates/peekapaw-plugin-sdk",
+    "crates/peekapaw-plugin-service",
+    "crates/peekapaw-render",
+    "crates/peekapaw-runtime",
+    "crates/peekapaw-storage",
+    "crates/peekapaw-ui",
+    "crates/peekapaw-update",
     "plugins/input-source",
     "plugins/key-sounds",
     "plugins/pomodoro",
@@ -90,31 +90,31 @@ walkdir = "=2.5.0"
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Environment", "Win32_System_Registry", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_TextServices", "Win32_UI_WindowsAndMessaging"] }
 zip = { version = "=9.0.2", default-features = false, features = ["deflate-flate2"] }
 
-bongocat-agent-events = { path = "crates/bongocat-agent-events" }
-bongocat-config = { path = "crates/bongocat-config" }
-bongocat-input = { path = "crates/bongocat-input" }
-bongocat-ui-protocol = { path = "crates/bongocat-ui-protocol" }
-bongocat-live2d-playback = { path = "crates/bongocat-live2d-playback" }
-bongocat-live2d-render = { path = "crates/bongocat-live2d-render" }
-bongocat-model-store = { path = "crates/bongocat-model-store" }
-bongocat-audio = { path = "crates/bongocat-audio" }
-bongocat-i18n = { path = "crates/bongocat-i18n" }
-bongocat-layered-cat = { path = "crates/bongocat-layered-cat" }
-bongocat-live2d = { path = "crates/bongocat-live2d" }
-bongocat-log = { path = "crates/bongocat-log" }
-bongocat-model = { path = "crates/bongocat-model" }
-bongocat-overlay = { path = "crates/bongocat-overlay" }
-bongocat-platform = { path = "crates/bongocat-platform" }
-bongocat-plugin-sdk = { path = "crates/bongocat-plugin-sdk" }
-bongocat-plugin-manager = { path = "crates/bongocat-plugin-manager" }
-bongocat-plugin-hud = { path = "crates/bongocat-plugin-hud" }
-bongocat-plugin-packaging = { path = "crates/bongocat-plugin-packaging" }
-bongocat-plugin-service = { path = "crates/bongocat-plugin-service" }
-bongocat-render = { path = "crates/bongocat-render" }
-bongocat-runtime = { path = "crates/bongocat-runtime" }
-bongocat-storage = { path = "crates/bongocat-storage" }
-bongocat-ui = { path = "crates/bongocat-ui" }
-bongocat-update = { path = "crates/bongocat-update" }
+peekapaw-agent-events = { path = "crates/peekapaw-agent-events" }
+peekapaw-config = { path = "crates/peekapaw-config" }
+peekapaw-input = { path = "crates/peekapaw-input" }
+peekapaw-ui-protocol = { path = "crates/peekapaw-ui-protocol" }
+peekapaw-live2d-playback = { path = "crates/peekapaw-live2d-playback" }
+peekapaw-live2d-render = { path = "crates/peekapaw-live2d-render" }
+peekapaw-model-store = { path = "crates/peekapaw-model-store" }
+peekapaw-audio = { path = "crates/peekapaw-audio" }
+peekapaw-i18n = { path = "crates/peekapaw-i18n" }
+peekapaw-layered-cat = { path = "crates/peekapaw-layered-cat" }
+peekapaw-live2d = { path = "crates/peekapaw-live2d" }
+peekapaw-log = { path = "crates/peekapaw-log" }
+peekapaw-model = { path = "crates/peekapaw-model" }
+peekapaw-overlay = { path = "crates/peekapaw-overlay" }
+peekapaw-platform = { path = "crates/peekapaw-platform" }
+peekapaw-plugin-sdk = { path = "crates/peekapaw-plugin-sdk" }
+peekapaw-plugin-manager = { path = "crates/peekapaw-plugin-manager" }
+peekapaw-plugin-hud = { path = "crates/peekapaw-plugin-hud" }
+peekapaw-plugin-packaging = { path = "crates/peekapaw-plugin-packaging" }
+peekapaw-plugin-service = { path = "crates/peekapaw-plugin-service" }
+peekapaw-render = { path = "crates/peekapaw-render" }
+peekapaw-runtime = { path = "crates/peekapaw-runtime" }
+peekapaw-storage = { path = "crates/peekapaw-storage" }
+peekapaw-ui = { path = "crates/peekapaw-ui" }
+peekapaw-update = { path = "crates/peekapaw-update" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

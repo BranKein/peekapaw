@@ -1,10 +1,10 @@
 //! The main thread waits for either protocol input or a distributed notification.
 use crate::InputSourceIndicator;
-use bongocat_plugin_sdk::{
-    HostMessage, PROTOCOL_VERSION, Plugin, PluginOutput, Request, Response, read_frame, write_frame,
-};
 use objc2_core_foundation::{
     CFRunLoop, CFRunLoopSource, CFRunLoopSourceContext, kCFRunLoopDefaultMode,
+};
+use peekapaw_plugin_sdk::{
+    HostMessage, PROTOCOL_VERSION, Plugin, PluginOutput, Request, Response, read_frame, write_frame,
 };
 use std::{ffi::c_void, io, ptr, sync::mpsc, thread};
 

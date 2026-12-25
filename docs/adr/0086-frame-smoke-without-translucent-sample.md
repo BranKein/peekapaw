@@ -18,7 +18,7 @@
 - 模型本身能启用：实测该模型 `drawables=300`、`masked_drawables=106`、`textures=1`，封面（导入时走
   **同一条** `GpuModel::prepare` + 首帧校验路径，见 ADR-0055）截取成功，所以「模型损坏」这个解释不成立。
 
-根因在 `bongocat-overlay::frame::validate_frame_smoke`。它在 drawable 上按 17×17 固定网格采样，
+根因在 `peekapaw-overlay::frame::validate_frame_smoke`。它在 drawable 上按 17×17 固定网格采样，
 原先要求 5 件事同时成立，其中一条是 `translucent_pixels > 0`——**采样点里必须至少有一个 `0 < alpha < 255`
 的像素**。这条判据把「有没有抗锯齿」当成了「这一帧是不是一张真的图」，而抗锯齿是美术和网格落点的属性，
 不是渲染正确性的属性：一张只有单张 8192² 纹理、alpha 边缘偏硬、在画布中占比较小的模型，合成后每个采样
@@ -61,7 +61,7 @@ ADR-0055 残余风险 5 已经把「失败」当作正确信号；无限重试�
 - 与该模型同类的模型（单张大纹理、硬 alpha 边缘、画布留白多）现在第一次启用即可成功，不再需要连点。
 - 预置模型与既有行为不变：仍要通过同三条判据，`just` 的预览与封面截取路径不受影响。
 - 自动化契约：
-  - `bongocat-overlay` 新增 `frame_smoke_accepts_a_frame_without_a_semi_transparent_sample`
+  - `peekapaw-overlay` 新增 `frame_smoke_accepts_a_frame_without_a_semi_transparent_sample`
     （只有透明 + 不透明采样时通过，钉住本 ADR），原拒绝用例改为钉住三条判据各自的消息；
   - `frame_smoke_requires_transparent_and_antialiased_model_coverage` 保留，半透明采样仍然算作合法采样。
 - `Renderer readback` 的读回与统计口径不变，双后端（Metal / D3D11）共用同一个函数，Windows 侧同步生效。
@@ -80,7 +80,7 @@ ADR-0055 残余风险 5 已经把「失败」当作正确信号；无限重试�
 1. **该模型的显存占用偏高且未被本次改动影响**：`drawables=300`、`masked_drawables=106`，每张 mask
    纹理按 drawable 尺寸分配；实测 `device.currentAllocatedSize()` 单次约 620 MiB，切换期间新旧两份并存。
    本机（Apple Silicon 统一内存）没有失败，低显存机器与 Windows 侧未验证。
-2. **产品 UI 路径未实机点击验证**：复现走的是 `bongocat-overlay --switch-cycles` 的切换预览
+2. **产品 UI 路径未实机点击验证**：复现走的是 `peekapaw-overlay --switch-cycles` 的切换预览
    （`sync_frame` + `draw(true)`），失败信息来自与产品相同的 `validate_frame_smoke`。产品
    `ProductOverlaySession` 走 `create_overlay` + `reject_model_commit`，两处的差别是错误处理方式而不是
    判据，但「设置页点启用后不再报错」这一点仍需要一次实机确认。
@@ -94,12 +94,12 @@ ADR-0055 残余风险 5 已经把「失败」当作正确信号；无限重试�
 
 已完成（2026-10-07，本机 macOS arm64，真实 Metal 设备）：
 
-- 复现与回归证据都来自同一个一次性探针（`bongocat-overlay` 的 `examples/switch_probe`，用完已删除），
+- 复现与回归证据都来自同一个一次性探针（`peekapaw-overlay` 的 `examples/switch_probe`，用完已删除），
   它把两个已安装模型放进一个模型目录并调用公开的 `run_model_switch_preview`：
   - 修复前 3/3 次在第一次切换失败，错误为
     `Metal renderer readback found no translucent alpha coverage`；
   - 修复后 3/3 次**全部 6 次切换提交成功**（只有上面残余风险 4 的断言报错，而该断言在循环之后才执行，
     因此它报错本身就证明每次切换都已提交）；同一探针对仓库预置模型仍通过。
-- `cargo fmt --all -- --check` 通过；`cargo clippy --locked -p bongocat-overlay --all-targets --all-features
-  -- -D warnings` 通过；`cargo test -p bongocat-overlay --locked` 全绿（78 项）。
+- `cargo fmt --all -- --check` 通过；`cargo clippy --locked -p peekapaw-overlay --all-targets --all-features
+  -- -D warnings` 通过；`cargo test -p peekapaw-overlay --locked` 全绿（78 项）。
 - **未运行**：Windows 实机、设置页实机点击启用、低显存机器、`--settings-window-smoke`。

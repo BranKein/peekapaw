@@ -99,7 +99,7 @@ class ReleaseTargetTests(unittest.TestCase):
         """
         source = DEPENDENCY_POLICY.read_text(encoding="utf-8")
         self.assertIn(
-            "--package bongocat-app",
+            "--package peekapaw-app",
             source,
             "the release dependency audit must inspect the shipped application, not packaging tools",
         )

@@ -1,7 +1,7 @@
 """Contract for single-repository plugin development and publication.
 
 The plugin SDK, official plugins, packaging, signing and plugin Release all
-live in BongoCat.
+live in peekapaw.
 """
 
 import base64
@@ -13,10 +13,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE = ROOT / "Cargo.toml"
 RELEASE_IDENTITY = (
-    ROOT / "crates" / "bongocat-update" / "src" / "runtime" / "release_identity.rs"
+    ROOT / "crates" / "peekapaw-update" / "src" / "runtime" / "release_identity.rs"
 )
-RUNTIME_MOD = ROOT / "crates" / "bongocat-update" / "src" / "runtime" / "mod.rs"
-APP_SOURCE = ROOT / "crates" / "bongocat-app" / "src" / "dev_plugins.rs"
+RUNTIME_MOD = ROOT / "crates" / "peekapaw-update" / "src" / "runtime" / "mod.rs"
+APP_SOURCE = ROOT / "crates" / "peekapaw-app" / "src" / "dev_plugins.rs"
 DEV_PLUGINS = ROOT / "tools" / "dev_plugins.py"
 WORKFLOWS = ROOT / ".github" / "workflows"
 JUSTFILE = ROOT / "justfile"
@@ -52,15 +52,15 @@ class PluginDistributionContractTests(unittest.TestCase):
     def test_the_sdk_and_official_plugins_are_workspace_members(self):
         source = read(WORKSPACE)
         dependency = re.search(
-            r'^bongocat-plugin-sdk\s*=\s*\{([^}]*)\}\s*$',
+            r'^peekapaw-plugin-sdk\s*=\s*\{([^}]*)\}\s*$',
             source,
             re.MULTILINE,
         )
         self.assertIsNotNone(dependency, "the workspace must depend on the plugin SDK")
-        self.assertIn('path = "crates/bongocat-plugin-sdk"', dependency.group(0))
+        self.assertIn('path = "crates/peekapaw-plugin-sdk"', dependency.group(0))
         for path in [
-            "crates/bongocat-plugin-sdk",
-            "crates/bongocat-plugin-packaging",
+            "crates/peekapaw-plugin-sdk",
+            "crates/peekapaw-plugin-packaging",
             "plugins/input-source",
             "plugins/key-sounds",
             "plugins/pomodoro",
@@ -137,8 +137,8 @@ class PluginDistributionContractTests(unittest.TestCase):
         self.assertIn("BuildEnvironment::Production => PluginSource::InstalledOnly", source)
         self.assertNotIn("PLUGIN_REPOSITORY_OWNER", source)
         self.assertNotIn("PLUGIN_REPOSITORY_NAME", source)
-        self.assertIn("BONGOCAT_PLUGIN_DEV_DIRECTORY", source)
-        catalog = read(ROOT / "crates/bongocat-plugin-manager/src/catalog.rs")
+        self.assertIn("PEEKAPAW_PLUGIN_DEV_DIRECTORY", source)
+        catalog = read(ROOT / "crates/peekapaw-plugin-manager/src/catalog.rs")
         self.assertIn("validate_remote_assets", catalog)
         self.assertIn('starts_with("https://")', catalog)
         self.assertIn("raw.githubusercontent.com", catalog)
@@ -147,16 +147,16 @@ class PluginDistributionContractTests(unittest.TestCase):
         justfile = read(JUSTFILE)
         compact = "".join(justfile.split())
         self.assertIn(
-            "python3tools/dev_plugins.py--cargorun--locked-pbongocat-app--release",
+            "python3tools/dev_plugins.py--cargorun--locked-ppeekapaw-app--release",
             compact,
         )
         self.assertIn("plugin-buildtarget:", compact)
         self.assertIn("plugin-tests:", compact)
         script = read(DEV_PLUGINS)
-        self.assertIn("BONGOCAT_PLUGIN_DEV_DIRECTORY", script)
-        self.assertIn("BONGOCAT_PLUGIN_TEST_ROOT", script)
-        self.assertIn("BONGOCAT_PLUGIN_SMOKE_REQUIRE_CARDS", script)
-        self.assertIn("bongocat-plugin-packaging", script)
+        self.assertIn("PEEKAPAW_PLUGIN_DEV_DIRECTORY", script)
+        self.assertIn("PEEKAPAW_PLUGIN_TEST_ROOT", script)
+        self.assertIn("PEEKAPAW_PLUGIN_SMOKE_REQUIRE_CARDS", script)
+        self.assertIn("peekapaw-plugin-packaging", script)
         self.assertNotIn("git clone", script)
         self.assertNotIn("/Users/", script)
 

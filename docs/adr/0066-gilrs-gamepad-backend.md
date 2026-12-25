@@ -4,7 +4,7 @@
 
 ## 背景
 
-BongoCat 此前在 `bongocat-platform` 内分别维护 Windows XInput 轮询和 macOS
+BongoCat 此前在 `peekapaw-platform` 内分别维护 Windows XInput 轮询和 macOS
 `GCExtendedGamepad` callback。两套代码重复承担设备发现、按钮映射、连接 generation、axis
 归一化和 callback 生命周期，且产品兼容面被 XInput 0–3 slot 与 Apple extended profile 限制。手柄兼容、
 驱动修复和平台 backend 问题应集中维护在第三方边界，而不是继续在 BongoCat 内扩展两套系统 API。
@@ -46,12 +46,12 @@ runtime dead-zone；这些是产品语义，不能由第三方库类型替代。
   推送到 fork `master` 并再次精确固定 commit。
   `deny.toml` 只放行该精确 git source；fork 的 SDL mapping submodule 由该 commit 固定为
   `15b5e9f4abfb1c5c691c468799816755a91a2e11`。`deny.toml` 通过 `required-git-spec = "rev"` 拒绝
-  branch/tag git source。workspace dependency 不启用平台 feature；`bongocat-platform` 的 Windows target
+  branch/tag git source。workspace dependency 不启用平台 feature；`peekapaw-platform` 的 Windows target
   table 启用 `wgi`，macOS target table 保持 featureless 并由 gilrs-core 选择 IOHID。
 - Windows 使用 gilrs 的 `wgi` backend；macOS 使用 gilrs 的 IOHID backend。BongoCat 不再声明
   `objc2-game-controller`，不直接加载 XInput DLL，也不自行维护 SDL mapping、hat/D-pad 解码或设备
   backend。
-- `GilrsGamepad` 是 `bongocat-platform` 私有且双平台共用的窄 adapter。`gilrs::GamepadId`、
+- `GilrsGamepad` 是 `peekapaw-platform` 私有且双平台共用的窄 adapter。`gilrs::GamepadId`、
   `Button`、`Axis`、`Event` 和错误只在该文件内出现；runtime/UI 只接收项目自有的
   `GamepadConnection`、`GamepadButton`、`GamepadAxis`、`InputEvent` 和
   `GamepadAxisSample`。
@@ -123,7 +123,7 @@ runtime dead-zone；这些是产品语义，不能由第三方库类型替代。
    图可能同时出现。要彻底解决需要一份针对 WGI 写的映射数据库，或把平台知识放进共享的映射解析
    层；两者都超出本轮可验证范围，不在 fork 里加启发式。
 
-   切换 `crates/bongocat-platform/Cargo.toml` 的 Windows feature 到 `xinput` 可让 Xbox 兼容模式正常
+   切换 `crates/peekapaw-platform/Cargo.toml` 的 Windows feature 到 `xinput` 可让 Xbox 兼容模式正常
    但让 Switch/DS4 完全无反应，这是 `xinput` backend 只认 XInput 设备的预期行为，不作为回退方案。
 1. **双平台物理设备与系统生命周期：** 仍需在真实 macOS IOHID 和 Windows WGI 设备上验证 held-at-startup、
    held-at-reconnect、lost-release、overflow/reset epoch、100-cycle restart、锁屏/睡眠/快速用户切换和

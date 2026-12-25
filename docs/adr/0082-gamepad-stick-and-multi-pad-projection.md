@@ -8,7 +8,7 @@
 按键图片、摇杆、扳机和整体行为。复核结果是三处产品侧缺口，加一处第三方 backend 缺口。
 
 **1. `CatParamStickShowLeftHand` / `CatParamStickShowRightHand` 从未被写入。**
-`bongocat-live2d::ProductParameter` 声明了这两个参数，预置 `gamepad` 模型和 Mver 转换出的
+`peekapaw-live2d::ProductParameter` 声明了这两个参数，预置 `gamepad` 模型和 Mver 转换出的
 手柄模型都带它们（前者 `demomodel3.cdi3.json` 里就叫「显示摇杆左手」/「显示摇杆右手」），
 但 `apply_model_input` 的参数表里没有它们。重构前的 `useGamepad.ts` 明确写这两个参数：
 
@@ -84,27 +84,27 @@ handleKeyChange(false, stickActive.right || hasRight)
 
 ## 验证
 
-- `bongocat-runtime`：`every_gamepad_axis_reaches_its_own_model_input_field` 走真实 transport
+- `peekapaw-runtime`：`every_gamepad_axis_reaches_its_own_model_input_field` 走真实 transport
   （`GamepadAxisProducer` 样本 + `InputProducer` 边沿），逐轴断言六个 `ModelInputSnapshot` 字段
   各自承载自己的样本、且**该次发布没有改动其余五个**——latest-value 槽位会保留上一次的值，
   所以断言的是「只动了自己」而不是「其余为零」。
-- `bongocat-runtime`：`every_stick_control_reaches_its_own_parameter_and_nothing_else` 在真实预置
+- `peekapaw-runtime`：`every_stick_control_reaches_its_own_parameter_and_nothing_else` 在真实预置
   `gamepad` 模型上逐个控制（六轴 + 两个摇杆键 + 双摇杆同时 + 双扳机）断言**全部十个**摇杆与爪子
   参数，每次只允许一个（该侧的 XY / `*Down` / `StickShow*` / 爪子）变化。双扳机那一行断言它不
   触碰任何摇杆参数。
-- `bongocat-runtime`：`a_displaced_stick_shows_and_presses_its_paw_only_where_the_model_has_a_stick`
+- `peekapaw-runtime`：`a_displaced_stick_shows_and_presses_its_paw_only_where_the_model_has_a_stick`
   在真实预置 `gamepad` 与 `keyboard` 模型上逐项断言可见性参数、爪子参数与 `StickLeftDown`，
   并断言回中后同一帧复原；
   `the_stick_axes_and_the_stick_button_are_projected_independently` 断言三者不会互相串。
-- `bongocat-runtime`：`worker::axes` 的三条测试固定多手柄语义——最新样本获胜、回中读零、
+- `peekapaw-runtime`：`worker::axes` 的三条测试固定多手柄语义——最新样本获胜、回中读零、
   已释放的 connection 即使样本最新也不贡献，以及死区只作用于获胜样本。
-- `bongocat-app`：`every_gamepad_button_matches_the_live_model_artwork` 遍历全部十六个产品按钮，
+- `peekapaw-app`：`every_gamepad_button_matches_the_live_model_artwork` 遍历全部十六个产品按钮，
   **期望值由模型自己的 `KeyImageInventory` 推导**而不是写死：对每个按钮同时断言 hand 归属、
   按键层数量与所在手、渲染器实际解析到的文件名、以及哪一侧爪子落下；没有美术的按钮断言完全
   惰性（不绑定、不画图、不落爪）。预置 `gamepad` 今天有十二个按钮有美术，缺美术的四个是
   `Select`、`Start`、`LeftStick`、`RightStick`——这是唯一允许随美术变化的数字，模型掉了图会在
   这里变红而不是静默失效。
-- `bongocat-platform`：`the_shoulder_and_the_analog_trigger_keep_their_own_buttons_and_artwork`
+- `peekapaw-platform`：`the_shoulder_and_the_analog_trigger_keep_their_own_buttons_and_artwork`
   与 `only_the_analog_trigger_reports_a_continuous_axis` 逐个名字钉住肩键与模拟扳机的
   按钮、美术名和轴，避免 ADR-0070 修过的那类互换无声回归。
 - 变异验证：把 `CatParamStickLX` 接到 `stick_right_x` 并把 `CatParamStickRY` 接到 `stick_left_y`，
@@ -116,7 +116,7 @@ handleKeyChange(false, stickActive.right || hasRight)
   `a_displaced_stick_shows_and_presses_its_paw_only_where_the_model_has_a_stick` 变红；
   恢复旧的「先挑一个 connection」投影让
   `the_newest_sample_of_an_axis_wins_across_every_connected_pad` 变红。
-- 既有门禁不变：`cargo fmt --all -- --check`、workspace clippy（`bongocat-app` 按 feature
+- 既有门禁不变：`cargo fmt --all -- --check`、workspace clippy（`peekapaw-app` 按 feature
   分组）、`cargo test --locked --workspace`、`cargo check --locked --workspace --release`。
 - **未做**：真实手柄实机。摇杆美术与爪子落下的最终画面仍需 Windows/macOS 各一台物理
   手柄确认，ADR-0066 的物理设备矩阵继续作为发布门禁。
