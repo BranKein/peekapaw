@@ -677,15 +677,15 @@ impl ProductOverlaySession {
         let window = self.overlay.window.bounds()?;
         if self.trip.wants_look(now) {
             let screens = screen_bounds_all();
-            let in_the_way = nearest_screen(&screens, window).is_some_and(|screen| {
+            let wanted = |screen: OverlayScreenBounds| {
                 full_screen_wants(DesktopArea {
                     x: f64::from(screen.x),
                     y: f64::from(screen.y),
                     width: f64::from(screen.width),
                     height: f64::from(screen.height),
                 })
-            });
-            if let Some(home) = self.trip.look(in_the_way, screens, now) {
+            };
+            if let Some(home) = self.trip.look(window, screens, wanted, now) {
                 self.overlay.window.set_origin(home)?;
             }
         }

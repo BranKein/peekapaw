@@ -672,10 +672,8 @@ impl ProductOverlaySession {
             let mtm = MainThreadMarker::new()
                 .ok_or_else(|| OverlayError::new("macOS overlay trip lost the main thread"))?;
             let screens = screen_bounds_all(mtm).unwrap_or_default();
-            let in_the_way = nearest_screen(&screens, window)
-                .and_then(|screen| desktop_area(screen, mtm))
-                .is_some_and(full_screen_wants);
-            if let Some(home) = self.trip.look(in_the_way, screens, now) {
+            let wanted = |screen| desktop_area(screen, mtm).is_some_and(full_screen_wants);
+            if let Some(home) = self.trip.look(window, screens, wanted, now) {
                 self.overlay.set_origin(home);
             }
         }

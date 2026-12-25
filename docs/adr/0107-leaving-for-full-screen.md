@@ -32,13 +32,17 @@ with yes or no, once a second, and nothing about the program is kept or logged.
 startled, walking, outside, one of three peeks at random, gone, and the walk back. A
 change of mind turns it around where it is.
 
-- The cat leaves by the nearest side edge, or by the other one if a display is joined to
-  the nearest. The window itself never leaves the display: the picture is shifted inside
-  it and its edge cuts the cat off, so nothing shows on a display beside or below.
+- The cat leaves by the nearest side edge and peeks in there. If another display is
+  joined to that edge, it walks on to it instead, sits down near the edge and behaves as
+  at home until the picture is over. If that display is taken too, it hides after all.
+  Where the user drags it meanwhile becomes its place.
+- The window is always on one display, since macOS shows a window across two on only one
+  of them. The picture is shifted inside the window and its edge cuts the cat off; it
+  enters a display after it has left the other.
 - `Trip::home` is where the window belongs. It is what gets saved, also on quitting, and
   the correction of ADR-0045 rests meanwhile. A changed display, setting or model ends
   the trip at once, at home or at the nearest visible place.
-- Away from home the window lets the pointer through, the cat takes no input, and plugin
+- On the way and in hiding the window lets the pointer through, the cat takes no input, and plugin
   panels and notices are not shown. A notice that is still current appears on return.
 - The runtime learns of it through `CompanionSignals::outing`, like the pointer, and
   draws nothing while the cat is gone.

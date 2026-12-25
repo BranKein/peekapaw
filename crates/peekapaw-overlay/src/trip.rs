@@ -4,8 +4,12 @@
 //! the picture is over; a model that cannot walk fades instead. This module holds the
 //! portable part: when the cat leaves, where its window is and what it does there.
 //!
-//! The window itself never leaves the display. What would be beyond the edge is drawn
-//! outside of the window, which cuts it off, so nothing shows on a display next to it.
+//! If another display is joined to that edge, the cat goes there instead and sits down
+//! until the picture is over.
+//!
+//! The window is always on one display. What would be beyond the edge is drawn outside
+//! of the window, which cuts it off, and the cat enters a display after it has left the
+//! other: a window across two displays is shown on only one of them by macOS.
 //!
 //! None of these places is the user's: [`Trip::home`] is where the window belongs.
 
@@ -38,6 +42,8 @@ const PEEKS_OUT: f32 = 0.35;
 /// In window widths, by the second and by the stride.
 const SPEED: f32 = 0.4;
 const STRIDE: f32 = 0.22;
+/// How far from the edge it sits down on another display, in window widths.
+const ASIDE: f32 = 0.25;
 /// However far it is, the way takes no longer.
 const LONGEST_WALK: f32 = 6.0;
 /// A longer pause is a stall or a computer that slept.
@@ -48,6 +54,8 @@ enum Stage {
     Startled(f32),
     /// Either way, by what is wanted now.
     Walking,
+    /// On the display beside, so far from its edge.
+    Visiting(f32),
     Outside(f32),
     Peeking(Peek, f32),
     Gone,
@@ -59,6 +67,9 @@ struct Journey {
     stage: Stage,
     home: OverlayWindowBounds,
     display: OverlayScreenBounds,
+    beside: Option<OverlayScreenBounds>,
+    /// The window as it is on the display beside, where its size may differ.
+    guest: OverlayWindowBounds,
     walks: bool,
     /// The edge it leaves by: `-1` left, `1` right.
     side: f32,
@@ -82,6 +93,8 @@ pub(crate) struct Trip {
     looked_at: Option<Duration>,
     /// The last answer and since when it is the same.
     seen: Option<(bool, Duration)>,
+    /// Since when the display beside is of no use either.
+    beside_taken: Option<Duration>,
     screens: Vec<OverlayScreenBounds>,
     wanted: bool,
     last: Option<Duration>,
@@ -92,7 +105,7 @@ pub(crate) struct Trip {
 impl Trip {
     /// Whether the window is not the user's to touch or to place.
     pub(crate) fn is_away(&self) -> bool {
-        self.journey.is_some()
+        self.journey.is_some_and(|journey| !journey.is_settled())
     }
 
     pub(crate) fn outing(&self) -> Outing {
@@ -110,14 +123,16 @@ impl Trip {
             .is_none_or(|at| now.saturating_sub(at) >= LOOK_EVERY)
     }
 
-    /// Take note of whether the cat is in the way, and of the displays there are.
+    /// Take note of whether the cat is in the way, which `wanted` tells of a display, and
+    /// of the displays there are.
     ///
     /// Returns where the window belongs if the displays changed under a trip, which
     /// then is over.
     pub(crate) fn look(
         &mut self,
-        in_the_way: bool,
+        window: OverlayWindowBounds,
         screens: Vec<OverlayScreenBounds>,
+        wanted: impl Fn(OverlayScreenBounds) -> bool,
         now: Duration,
     ) -> Option<OverlayWindowBounds> {
         self.looked_at = Some(now);
@@ -126,15 +141,25 @@ impl Trip {
         if changed && let Some(home) = self.end() {
             return Some(home);
         }
+        let planned = self
+            .journey
+            .or_else(|| Journey::begin(window, true, &self.screens));
+        let in_the_way = planned.is_some_and(|journey| wanted(journey.display));
         if self.seen.is_none_or(|(before, _)| before != in_the_way) {
             self.seen = Some((in_the_way, now));
         }
+        let beside_taken = in_the_way
+            && planned
+                .and_then(|journey| journey.beside)
+                .is_some_and(wanted);
+        self.beside_taken = beside_taken.then(|| self.beside_taken.unwrap_or(now));
         None
     }
 
     /// Break off at once. Returns where the window belongs, or `None` if it is there.
     pub(crate) fn end(&mut self) -> Option<OverlayWindowBounds> {
         self.seen = None;
+        self.beside_taken = None;
         self.wanted = false;
         let home = self.home()?;
         self.journey = None;
@@ -165,11 +190,10 @@ impl Trip {
     pub(crate) fn next_step(&self) -> Option<Duration> {
         let journey = self.journey.as_ref()?;
         match journey.stage {
-            Stage::Walking if journey.is_under_way() => Some(PACE),
-            Stage::Startled(_) | Stage::Walking | Stage::Outside(_) | Stage::Peeking(..) => {
-                Some(GESTURE)
-            }
             Stage::Gone => None,
+            _ if journey.is_settled() => None,
+            Stage::Walking | Stage::Visiting(_) if journey.is_under_way() => Some(PACE),
+            _ => Some(GESTURE),
         }
     }
 
@@ -199,9 +223,31 @@ impl Trip {
             self.journey = Journey::begin(window, walks, &self.screens);
         }
         let journey = self.journey.as_mut()?;
+        if journey.is_settled() {
+            let moved = self
+                .shown
+                .is_some_and(|view| [view.bounds.x, view.bounds.y] != [window.x, window.y]);
+            if moved {
+                // The user put it somewhere, and that is where it lives now.
+                *self = Self {
+                    last: self.last,
+                    ..Self::default()
+                };
+                return None;
+            }
+            if !ready {
+                return None;
+            }
+        }
+        if matches!(journey.stage, Stage::Visiting(_)) {
+            journey.guest = window;
+        }
         let home = journey.home;
+        let beside_free = self
+            .beside_taken
+            .is_none_or(|since| now.saturating_sub(since) < LEAVES_AFTER);
         self.shown = journey
-            .advance(self.wanted, step, now)
+            .advance(self.wanted, beside_free, step, now)
             .then(|| journey.view());
         if self.shown.is_none() {
             self.journey = None;
@@ -220,27 +266,16 @@ impl Journey {
         let right = |x: i32, width: u32| i64::from(x) + i64::from(width);
         let to_left = right(home.x, home.width) - i64::from(display.x);
         let to_right = right(display.x, display.width) - i64::from(home.x);
-        let nearest = if to_left < to_right { -1.0 } else { 1.0 };
-        let joined = |side: f32| {
-            screens.iter().any(|other| {
-                let beside = i64::from(other.y) < right(home.y, home.height)
-                    && right(other.y, other.height) > i64::from(home.y);
-                *other != display
-                    && beside
-                    && if side < 0.0 {
-                        i64::from(other.x) < i64::from(display.x)
-                            && right(other.x, other.width) >= i64::from(display.x)
-                    } else {
-                        i64::from(other.x) <= right(display.x, display.width)
-                            && right(other.x, other.width) > right(display.x, display.width)
-                    }
-            })
-        };
-        let side = if joined(nearest) && !joined(-nearest) {
-            -nearest
-        } else {
-            nearest
-        };
+        let side = if to_left < to_right { -1.0 } else { 1.0 };
+        let beside = screens.iter().copied().find(|other| {
+            i64::from(other.y) < right(display.y, display.height)
+                && right(other.y, other.height) > i64::from(display.y)
+                && if side < 0.0 {
+                    right(other.x, other.width) == i64::from(display.x)
+                } else {
+                    i64::from(other.x) == right(display.x, display.width)
+                }
+        });
         Some(Self {
             stage: if walks {
                 Stage::Startled(0.0)
@@ -249,6 +284,8 @@ impl Journey {
             },
             home,
             display,
+            beside: beside.filter(|_| walks),
+            guest: home,
             walks,
             side,
             distance: (if side < 0.0 { to_left } else { to_right }).max(1) as f32,
@@ -258,6 +295,23 @@ impl Journey {
         })
     }
 
+    /// Whether it sits on the display beside, where it is as much at home.
+    fn is_settled(&self) -> bool {
+        matches!(self.stage, Stage::Visiting(_)) && self.up <= 0.0
+    }
+
+    /// Turn, then walk; returns the distance, negative towards the seat it left.
+    fn pace(&mut self, onwards: bool, step: f32) -> f32 {
+        let way = if onwards { self.side } else { -self.side };
+        if self.facing != way {
+            let turn = way * step * 2.0 / TURNS;
+            self.facing = (self.facing + turn).clamp(-1.0, 1.0);
+            return 0.0;
+        }
+        let speed = (SPEED * self.home.width as f32).max(self.distance / LONGEST_WALK);
+        self.side * way * speed * step
+    }
+
     /// Whether it is on its feet and not turning.
     #[cfg(any(target_os = "macos", test))]
     fn is_under_way(&self) -> bool {
@@ -265,7 +319,7 @@ impl Journey {
     }
 
     /// Returns whether the trip goes on.
-    fn advance(&mut self, wanted: bool, step: f32, now: Duration) -> bool {
+    fn advance(&mut self, wanted: bool, beside_free: bool, step: f32, now: Duration) -> bool {
         match &mut self.stage {
             Stage::Startled(age) => {
                 *age += step;
@@ -276,7 +330,11 @@ impl Journey {
                     self.stage = Stage::Walking;
                 }
             }
-            Stage::Walking => return self.walk(wanted, step),
+            Stage::Walking => return self.walk(wanted, beside_free, step),
+            Stage::Visiting(inside) => {
+                let inside = *inside;
+                self.visit(inside, wanted, beside_free, step);
+            }
             Stage::Outside(age) => {
                 *age += step;
                 if !wanted {
@@ -303,7 +361,7 @@ impl Journey {
         true
     }
 
-    fn walk(&mut self, wanted: bool, step: f32) -> bool {
+    fn walk(&mut self, wanted: bool, beside_free: bool, step: f32) -> bool {
         if self.travelled <= 0.0 && !wanted {
             self.up = (self.up - step / STANDS_UP).max(0.0);
             return self.up > 0.0;
@@ -317,21 +375,45 @@ impl Journey {
                 self.travelled = 0.0;
             }
         } else {
-            let way = if wanted { self.side } else { -self.side };
-            if self.facing != way {
-                let turn = way * step * 2.0 / TURNS;
-                self.facing = (self.facing + turn).clamp(-1.0, 1.0);
-            } else {
-                let width = self.home.width as f32;
-                let speed = (SPEED * width).max(self.distance / LONGEST_WALK);
-                self.travelled =
-                    (self.travelled + self.side * way * speed * step).clamp(0.0, self.distance);
-                if wanted && self.travelled >= self.distance {
-                    self.stage = Stage::Outside(0.0);
-                }
+            let distance = self.pace(wanted, step);
+            self.travelled = (self.travelled + distance).clamp(0.0, self.distance);
+            if wanted && self.travelled >= self.distance {
+                self.stage = match self.beside {
+                    Some(_) if beside_free => Stage::Visiting(0.0),
+                    _ => Stage::Outside(0.0),
+                };
             }
         }
         true
+    }
+
+    /// On the display beside: to the seat there, or back to the edge.
+    fn visit(&mut self, inside: f32, wanted: bool, beside_free: bool, step: f32) {
+        let seat = self.guest.width as f32 * (1.0 + ASIDE);
+        let stays = wanted && beside_free;
+        if stays && inside >= seat {
+            self.up = (self.up - step / STANDS_UP).max(0.0);
+        } else if self.up < 1.0 {
+            self.up = (self.up + step / STANDS_UP).min(1.0);
+        } else {
+            let inside = (inside + self.pace(stays, step)).clamp(0.0, seat);
+            self.stage = if stays || inside > 0.0 {
+                Stage::Visiting(inside)
+            } else if wanted {
+                Stage::Outside(0.0)
+            } else {
+                Stage::Walking
+            };
+        }
+    }
+
+    fn on_its_way(&self, strides: f32, shift: f32) -> Outing {
+        Outing::Walking {
+            up: self.up,
+            facing: self.facing,
+            strides,
+            shift,
+        }
     }
 
     fn view(&self) -> TripView {
@@ -341,6 +423,28 @@ impl Journey {
             .x
             .saturating_add_unsigned(self.display.width.saturating_sub(self.home.width));
         let (bounds, outing) = match self.stage {
+            Stage::Visiting(inside) => {
+                let display = self.beside.unwrap_or(self.display);
+                let width = self.guest.width as f32;
+                let x = if self.side < 0.0 {
+                    display.x as f32 + display.width as f32 - inside
+                } else {
+                    display.x as f32 - width + inside
+                };
+                let bounds = OverlayWindowBounds {
+                    x: x.round() as i32,
+                    y: self.home.y,
+                    ..self.guest
+                }
+                .clamp_to(display);
+                if self.is_settled() {
+                    (bounds, Outing::Home)
+                } else {
+                    let strides = (self.travelled + inside) / (STRIDE * width);
+                    let shift = (x - bounds.x as f32) / width;
+                    (bounds, self.on_its_way(strides, shift))
+                }
+            }
             Stage::Startled(_) => (self.home, Outing::Startled),
             Stage::Walking | Stage::Outside(_) if self.walks => {
                 let x = self.home.x as f32 + self.side * self.travelled;
@@ -353,34 +457,28 @@ impl Journey {
                         x: place,
                         ..self.home
                     },
-                    Outing::Walking {
-                        up: self.up,
-                        facing: self.facing,
-                        strides: self.travelled / (STRIDE * width),
-                        shift: (x - place as f32) / width,
-                    },
+                    self.on_its_way(
+                        self.travelled / (STRIDE * width),
+                        (x - place as f32) / width,
+                    ),
                 )
             }
             Stage::Peeking(peek, age) => {
-                let bounds = if peek == Peek::Bottom {
-                    let bottom = if UPWARD {
-                        self.display.y
-                    } else {
-                        let spare = self.display.height.saturating_sub(self.home.height);
-                        self.display.y.saturating_add_unsigned(spare)
-                    };
-                    OverlayWindowBounds {
-                        y: bottom,
-                        ..inside
-                    }
+                // Where it went out, or it would have run around the display.
+                let x = if self.side < 0.0 {
+                    self.display.x
                 } else {
-                    let edge = if self.side < 0.0 {
-                        self.display.x
-                    } else {
-                        far_right
-                    };
-                    OverlayWindowBounds { x: edge, ..inside }
+                    far_right
                 };
+                let y = if peek != Peek::Bottom {
+                    inside.y
+                } else if UPWARD {
+                    self.display.y
+                } else {
+                    let spare = self.display.height.saturating_sub(self.home.height);
+                    self.display.y.saturating_add_unsigned(spare)
+                };
+                let bounds = OverlayWindowBounds { x, y, ..inside };
                 let out = (age.min(PEEKS - age) / PEEKS_OUT).clamp(0.0, 1.0);
                 let out = out * out * (3.0 - 2.0 * out);
                 let side = self.side;
@@ -435,6 +533,8 @@ mod tests {
         trip: Trip,
         screens: Vec<OverlayScreenBounds>,
         window: OverlayWindowBounds,
+        /// Displays that are always taken, besides the first one the cat was on.
+        taken: Vec<OverlayScreenBounds>,
         walks: bool,
         ready: bool,
         now: u64,
@@ -447,6 +547,7 @@ mod tests {
                 trip: Trip::default(),
                 screens: screens.to_vec(),
                 window: home,
+                taken: Vec::new(),
                 walks: true,
                 ready: true,
                 now: 5_000,
@@ -459,10 +560,18 @@ mod tests {
             while self.now < end {
                 self.now += FRAME;
                 let now = Duration::from_millis(self.now);
-                if self.trip.wants_look(now)
-                    && let Some(home) = self.trip.look(in_the_way, self.screens.clone(), now)
-                {
-                    self.window = home;
+                if self.trip.wants_look(now) {
+                    let at = self.trip.home().unwrap_or(self.window);
+                    let own = nearest_screen(&self.screens, at);
+                    let wanted = |screen: OverlayScreenBounds| {
+                        self.taken.contains(&screen) || in_the_way && own == Some(screen)
+                    };
+                    if let Some(home) =
+                        self.trip
+                            .look(self.window, self.screens.clone(), wanted, now)
+                    {
+                        self.window = home;
+                    }
                 }
                 if let Some(bounds) = self.trip.advance(self.window, self.walks, self.ready, now) {
                     self.window = bounds;
@@ -575,7 +684,7 @@ mod tests {
             assert_eq!(side, -1.0);
             let bottom = if UPWARD { 0 } else { 600 };
             let place = match peek {
-                Peek::Bottom => window(100, bottom),
+                Peek::Bottom => window(0, bottom),
                 _ => window(0, 300),
             };
             assert_eq!(desk.window, place);
@@ -633,7 +742,7 @@ mod tests {
     }
 
     #[test]
-    fn it_takes_the_edge_no_other_display_is_at() {
+    fn it_takes_the_nearest_edge_whatever_is_beyond() {
         let side = |home, screens: &[_]| {
             let mut desk = Desk::new(home, screens);
             desk.until(true, is_walking);
@@ -641,11 +750,64 @@ mod tests {
         };
         assert_eq!(side(HOME, &[MAIN]), 1.0);
         assert_eq!(side(window(100, 300), &[MAIN]), -1.0);
-        assert_eq!(side(HOME, &[MAIN, RIGHT]), -1.0);
-        assert_eq!(side(window(100, 300), &[LEFT, MAIN]), 1.0);
+        assert_eq!(side(HOME, &[MAIN, RIGHT]), 1.0);
+        assert_eq!(side(window(100, 300), &[LEFT, MAIN]), -1.0);
         assert_eq!(side(HOME, &[LEFT, MAIN, RIGHT]), 1.0);
-        // A display that is beside the edge only further down is not in the way.
-        assert_eq!(side(HOME, &[MAIN, screen(1000, 700, 1000, 800)]), 1.0);
+    }
+
+    #[test]
+    fn it_sits_on_the_display_beside_until_the_picture_is_over() {
+        for (home, beside, seat) in [
+            (HOME, RIGHT, window(1050, 300)),
+            (window(100, 300), LEFT, window(-250, 300)),
+            // Lower than the display beside begins.
+            (
+                window(600, 0),
+                screen(1000, 400, 900, 500),
+                window(1050, 400),
+            ),
+        ] {
+            let mut desk = Desk::new(home, &[MAIN, beside]);
+            desk.run(true, 60_000);
+            assert_eq!(desk.story(), ["home", "startled", "walking", "home"]);
+            assert_eq!(desk.window, seat);
+            assert!(!desk.trip.is_away(), "the user can touch it there");
+            assert_eq!(desk.trip.home(), Some(home), "but that is not its place");
+            assert_eq!(desk.trip.next_step(), None);
+            for (bounds, _, _) in &desk.seen {
+                let on = |screen: OverlayScreenBounds| bounds.clamp_to(screen) == *bounds;
+                assert!(on(MAIN) || on(beside), "{bounds:?} is across two displays");
+            }
+            desk.seen.clear();
+            desk.run(false, 60_000);
+            assert_eq!(desk.story(), ["home", "walking", "home"]);
+            assert_eq!((desk.window, desk.trip.home()), (home, None));
+        }
+    }
+
+    #[test]
+    fn it_hides_after_all_when_the_display_beside_is_wanted_too() {
+        let mut desk = Desk::new(HOME, &[MAIN, RIGHT]);
+        desk.run(true, 30_000);
+        desk.seen.clear();
+        desk.taken = vec![RIGHT];
+        desk.run(true, 30_000);
+        assert_eq!(desk.story(), ["home", "walking", "peeking", "gone"]);
+        desk.run(false, 30_000);
+        assert_eq!((desk.window, desk.trip.home()), (HOME, None));
+    }
+
+    #[test]
+    fn where_the_user_puts_it_meanwhile_is_its_new_place() {
+        let mut desk = Desk::new(HOME, &[MAIN, RIGHT]);
+        desk.run(true, 30_000);
+        desk.ready = false;
+        desk.window = window(1500, 200);
+        desk.run(false, 200);
+        desk.ready = true;
+        assert_eq!(desk.trip.home(), None);
+        desk.run(false, 30_000);
+        assert_eq!(desk.window, window(1500, 200));
     }
 
     #[test]
@@ -654,6 +816,7 @@ mod tests {
         let above = screen(0, 800, 1000, 800);
         for offset in 0..12 {
             let mut desk = Desk::new(HOME, &[LEFT, MAIN, RIGHT, below, above]);
+            desk.taken = vec![RIGHT];
             desk.now += offset;
             desk.until(true, |outing| outing == Outing::Gone);
             for (bounds, _, _) in &desk.seen {

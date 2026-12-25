@@ -49,9 +49,7 @@ use crate::{
     hover::{PointerHoverHide, PointerHoverObservation, pointer_inside_window},
     idle::{IdleHide, IdleObservation},
     label_pixels, notice_placement,
-    placement::{
-        OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens, nearest_screen,
-    },
+    placement::{OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens},
     resize_drag::{ResizeBase, ResizeDrag, ResizeOutcome},
     shape::{Coverage, Shape},
     trip::Trip,
