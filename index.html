@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>peekapaw 데스크톱 고양이</title>
+<meta name="description" content="타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓는 데스크톱 고양이. macOS와 Windows에서 삽니다.">
+<meta property="og:title" content="peekapaw">
+<meta property="og:description" content="타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓는 데스크톱 고양이">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="words">
+    <h1>peekapaw</h1>
+    <p>모니터 한쪽에 사는 고양이입니다. 타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓다가 가끔 앞발을 뻗습니다.</p>
+    <p class="hint"><span class="keys">지금 아무 키나 눌러 보세요. 귀와 머리도 만질 수 있습니다.</span><span class="touch">고양이의 귀와 머리를 톡 건드려 보세요.</span></p>
+    <div class="cats" id="cats" role="group" aria-label="고양이 고르기"></div>
+  </div>
+  <svg id="hero" viewBox="0 20 660 580" role="img" aria-label="키보드 앞에 앉은 고양이"></svg>
+</header>
+
+<main>
+<section class="play">
+  <svg id="play" viewBox="0 20 660 580" role="img" aria-label="고른 동작을 하는 고양이"></svg>
+  <div>
+    <h2>가만히 있질 않습니다</h2>
+    <p id="about" aria-live="polite"></p>
+    <div class="moves" id="moves" role="group" aria-label="동작 고르기"></div>
+  </div>
+</section>
+
+<section class="screen">
+  <div>
+    <h2>영상을 볼 땐 비켜 줍니다</h2>
+    <p>전체 화면이 되면 가까운 가장자리로 걸어 나가 한 번 빼꼼하고 숨습니다. 끝나면 있던 자리로 돌아옵니다.</p>
+    <button id="full" class="main" aria-pressed="false">전체 화면으로 보기</button>
+    <small>macOS에서는 영상이 전체 화면일 때, Windows에서는 어떤 앱이든 전체 화면일 때 숨습니다. 설정에서 끌 수 있습니다.</small>
+  </div>
+  <svg id="screen" viewBox="0 0 960 600" role="img" aria-label="전체 화면 영상을 피해 걸어 나가는 고양이"></svg>
+</section>
+
+<section class="soft work">
+  <svg id="work" viewBox="20 -10 690 620" role="img" aria-label="진행 중인 작업 수를 보여 주는 고양이"></svg>
+  <div>
+    <h2>코딩 에이전트가 일하는 동안</h2>
+    <p>Claude Code나 Codex가 일하면 옆에서 함께 바빠지고, 끝나거나 답이 필요하면 프로젝트 이름과 함께 알려 줍니다. 일이 너무 많으면 지칩니다.</p>
+    <label for="jobs">동시에 하는 작업 <output id="count" for="jobs">3개</output></label>
+    <input id="jobs" type="range" min="1" max="5" value="3">
+    <div class="piles" id="piles" role="group" aria-label="작업 표시 고르기"></div>
+  </div>
+</section>
+
+<section class="facts">
+  <h2>같이 살기 전에</h2>
+  <dl>
+    <div><dt>사는 곳</dt><dd>macOS 12 이상, Windows 10(1903) 이상 64비트</dd></div>
+    <div><dt>비밀</dt><dd>무엇을 쳤는지 기록하지 않습니다. 인터넷 없이도 움직입니다.</dd></div>
+    <div><dt>자리</dt><dd>끌어서 옮기고, 크기와 투명도를 바꿀 수 있습니다. 클릭이 고양이를 통과하게 할 수도 있습니다.</dd></div>
+    <div><dt>친구</dt><dd>다섯 마리 말고도 Live2D 모델을 직접 불러올 수 있습니다.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer class="deep">
+  <p>peekapaw는 <a href="https://github.com/ayangweb">ayangweb</a>의 오픈 소스 프로젝트 <a href="https://github.com/ayangweb/BongoCat">BongoCat</a>(Apache License 2.0)을 바탕으로 만들었습니다.</p>
+</footer>
+<script src="cats.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
