@@ -22,6 +22,7 @@ peekapaw 基于 [ayangweb](https://github.com/ayangweb) 的 [BongoCat](https://g
 
 - 适配 macOS、Windows。
 - 五只小猫，各有各的样子和小习惯。
+- 在 macOS 上全屏看视频、在 Windows 上全屏使用应用时，小猫会走出屏幕，结束后再回来。
 - 根据键盘、鼠标或手柄的操作，同步对应的动作。
 - 支持导入自定义模型，自由打造专属猫咪形象。
 - 完全开源，代码公开透明，绝不收集任何用户数据。
