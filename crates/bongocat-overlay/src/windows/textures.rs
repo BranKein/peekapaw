@@ -304,15 +304,15 @@ impl GpuModel {
                 self.textures.remove(&id);
                 continue;
             };
-            let (width, height, pixels) = label_pixels(label, *scale);
+            let image = label_image(label, *scale)?;
             let texture = unsafe {
                 create_texture_resource(
                     device,
-                    width,
-                    height,
+                    image.width(),
+                    image.height(),
                     MODEL_TEXTURE_FORMAT,
-                    pixels.as_ptr(),
-                    width * 4,
+                    image.as_ptr(),
+                    image.width() * 4,
                 )
             }?;
             self.textures.insert(id, texture);
@@ -440,6 +440,15 @@ pub(crate) unsafe fn load_texture(
         )
     }
     .map(|texture| (texture, Coverage::of(&image)))
+}
+
+/// The label's text, premultiplied like every other texture the model shader samples.
+pub(crate) fn label_image(label: &TextLabel, scale: f32) -> WindowsResult<image::RgbaImage> {
+    let (width, height, pixels) = label_pixels(label, scale);
+    let mut image = image::RgbaImage::from_raw(width, height, pixels)
+        .ok_or_else(|| invariant_error("label pixels do not match their size"))?;
+    premultiply_alpha(&mut image);
+    Ok(image)
 }
 
 /// Convert straight-alpha PNG data before any GPU filtering occurs.
