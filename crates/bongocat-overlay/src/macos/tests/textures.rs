@@ -97,6 +97,7 @@ fn a_drawable_without_triangles_still_prepares_the_gpu_model() {
         active_keys: Vec::new(),
         model_opacity: 1.0,
         mirror_horizontal: false,
+        label: None,
         drawables: vec![drawable(0, vec![0, 1, 2]), drawable(1, Vec::new())],
     };
 
@@ -121,6 +122,27 @@ fn a_drawable_without_triangles_still_prepares_the_gpu_model() {
         empty.vertex_buffer.length() > 0 && empty.index_buffer.length() > 0,
         "Metal cannot allocate a zero-length buffer, so both arrays need a placeholder"
     );
+
+    // Text is drawn when it changes, not with every frame.
+    let mut model = model;
+    let mut snapshot = snapshot;
+    let mut texture = |text: Option<&str>| {
+        snapshot.label = text.map(|text| TextLabel {
+            text: text.into(),
+            width: 64,
+            height: 32,
+            font_size: 20.0,
+        });
+        model.sync_snapshot(&device, &snapshot).expect("sync");
+        let texture = model.textures.get(&TextureId::LABEL)?;
+        Some(texture.as_ptr())
+    };
+    assert_eq!(texture(None), None);
+    let first = texture(Some("first"));
+    assert!(first.is_some());
+    assert_eq!(texture(Some("first")), first);
+    assert!(texture(Some("둘째")).is_some());
+    assert_eq!(texture(None), None);
 
     let _ = std::fs::remove_file(&texture_path);
 }

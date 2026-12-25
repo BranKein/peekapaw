@@ -461,6 +461,10 @@
         "batting": {
           "label": "Donner des coups de patte au pointeur proche"
         },
+        "desk_mouse": {
+          "label": "Laisser le chat utiliser une souris",
+          "description": "La petite souris à côté du clavier du chat. Si cette option est désactivée, elle disparaît aussi de l’image."
+        },
         "sleep_after": {
           "label": "S’endormir sans saisie après",
           "options": {

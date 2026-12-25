@@ -461,6 +461,10 @@
         "batting": {
           "label": "拍打靠近的鼠标指针"
         },
+        "desk_mouse": {
+          "label": "让小猫使用鼠标",
+          "description": "小猫键盘旁边的小鼠标。关闭后，画面中也不再显示它。"
+        },
         "sleep_after": {
           "label": "无输入多久后睡着",
           "options": {

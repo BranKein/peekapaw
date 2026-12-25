@@ -37,7 +37,7 @@ peekapaw 基于 [ayangweb](https://github.com/ayangweb) 的 [BongoCat](https://g
 - 重启已打开的会话。移动应用后请重新连接。
 - 也可以在命令行使用应用自带的程序：`bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`。
 
-小猫只会收到 agent 的名称以及它是已完成还是需要你处理，且仅限你的电脑本地。
+小猫会显示 agent 和项目文件夹的名称。它只会收到这些信息以及 agent 是已完成还是需要你处理，且仅限你的电脑本地。
 
 ## 更多模型
 

@@ -311,7 +311,7 @@ impl NativeOverlay {
                 "render resources changed within one model generation",
             ));
         }
-        self.model.sync_snapshot(&frame.snapshot)?;
+        self.model.sync_snapshot(&self.device, &frame.snapshot)?;
         self.needs_draw = true;
         Ok(false)
     }

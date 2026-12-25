@@ -461,6 +461,10 @@
         "batting": {
           "label": "拍打靠近的滑鼠指標"
         },
+        "desk_mouse": {
+          "label": "讓小貓使用滑鼠",
+          "description": "小貓鍵盤旁邊的小滑鼠。關閉後，畫面中也不再顯示它。"
+        },
         "sleep_after": {
           "label": "無輸入多久後睡著",
           "options": {

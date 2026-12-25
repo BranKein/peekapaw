@@ -315,7 +315,7 @@ pub(crate) struct Motion {
 
 impl Motion {
     pub(crate) fn notify(&mut self, event: AgentEvent, now: Duration) {
-        let shows_now = self.showing.is_none_or(|(current, _)| {
+        let shows_now = self.showing.as_ref().is_none_or(|(current, _)| {
             current.kind == AgentEventKind::Finished && event.kind == AgentEventKind::NeedsAttention
         });
         if shows_now {
@@ -383,7 +383,7 @@ impl Motion {
         let hands_free = !self.typed_within(TYPING_LINGER, now) && self.wake_age(now).is_none();
         let at_rest = hands_free && !input.mouse_left_down && !input.other_input;
         self.advance_bat(input, at_rest && input.settings.batting, now);
-        self.advance_mouse(hands_free, now);
+        self.advance_mouse(hands_free && input.settings.desk_mouse, now);
         let quiet = now.saturating_sub(self.quiet_since);
         let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < self.sleep_after;
         self.advance_grooming(free && self.playing.is_none(), quiet, now);
@@ -420,7 +420,7 @@ impl Motion {
         if self.lifted {
             return Some(Pose::Lifted);
         }
-        if let Some((event, _)) = self.showing {
+        if let Some((event, _)) = &self.showing {
             return Some(match event.kind {
                 AgentEventKind::Finished => Pose::AgentFinished,
                 AgentEventKind::NeedsAttention => Pose::AgentNeedsAttention,
@@ -445,9 +445,10 @@ impl Motion {
 
     /// The event in the speech bubble and how long it has been there. The bubble
     /// stays readable while the paws cover the eyes.
-    pub(crate) fn event(&self, now: Duration) -> Option<(AgentEvent, Duration)> {
+    pub(crate) fn event(&self, now: Duration) -> Option<(&AgentEvent, Duration)> {
         self.showing
-            .map(|(event, since)| (event, now.saturating_sub(since)))
+            .as_ref()
+            .map(|(event, since)| (event, now.saturating_sub(*since)))
     }
 
     pub(crate) fn click_age(&self, now: Duration) -> Option<Duration> {
@@ -536,12 +537,12 @@ impl Motion {
     }
 
     fn advance_events(&mut self, now: Duration) {
-        let expired = self.showing.is_some_and(|(event, since)| {
+        let expired = self.showing.as_ref().is_some_and(|(event, since)| {
             let duration = match event.kind {
                 AgentEventKind::Finished => FINISHED_DURATION,
                 AgentEventKind::NeedsAttention => ATTENTION_DURATION,
             };
-            now.saturating_sub(since) >= duration
+            now.saturating_sub(*since) >= duration
         });
         if expired {
             self.showing = self.waiting.pop_front().map(|event| (event, now));

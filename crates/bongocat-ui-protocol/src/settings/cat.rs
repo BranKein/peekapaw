@@ -4,6 +4,8 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SettingsCat {
     pub batting: bool,
+    /// Whether the cat has a mouse beside its keyboard.
+    pub desk_mouse: bool,
     /// Minutes without input until the cat falls asleep, or `None` for never.
     pub sleep_after_minutes: Option<u16>,
     pub icon_forehead_spot: bool,
@@ -13,6 +15,7 @@ impl Default for SettingsCat {
     fn default() -> Self {
         Self {
             batting: true,
+            desk_mouse: true,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }

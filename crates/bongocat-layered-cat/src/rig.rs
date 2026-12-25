@@ -91,6 +91,13 @@ const WHISKERS_Y: f32 = 247.0;
 const CHIN: [f32; 2] = [X, 280.0];
 const FEET: [f32; 2] = [X, 500.0];
 const BUBBLE_TIP: [f32; 2] = [400.0, 124.0];
+/// Not one of the [`PARTS`]: its picture is drawn from the event's text.
+pub(crate) const PROJECT: &str = "project";
+/// Under the agent's name, inside the bubble.
+pub(crate) const PROJECT_RECT: [f32; 4] = [463.0, 60.0, 158.0, 28.0];
+pub(crate) const PROJECT_FONT: f32 = 21.0;
+/// The ink the other writing is drawn with.
+pub(crate) const INK: [f32; 4] = [43.0 / 255.0, 36.0 / 255.0, 48.0 / 255.0, 1.0];
 const BLINK_PERIOD: f32 = 4.3;
 const BLINK_CLOSED: f32 = 0.13;
 /// How far a drowsy eye's upper lid hangs down, as a part of being shut.
@@ -247,6 +254,8 @@ pub(crate) struct Rig {
     swing: f32,
     landed: Option<Duration>,
     mouse: f32,
+    /// How much of the desk mouse there is: `0` when the user wants none.
+    mouse_shown: f32,
     mouse_offset: [f32; 2],
     /// For either paw, how far it is out and where to.
     bat: [f32; 2],
@@ -738,7 +747,11 @@ impl Rig {
             );
         }
         let [mouse_x, mouse_y] = self.mouse_shift();
-        scene.add("mouse", Transform::translate(mouse_x, mouse_y), desk);
+        scene.add(
+            "mouse",
+            Transform::translate(mouse_x, mouse_y),
+            desk * self.mouse_shown,
+        );
         // On top of the keyboard, which the seated cat's paws are, too.
         scene.add("body_lie", on_side, smooth(lie_up * 5.0));
         for (part, weight) in Lying::SHADES.iter().zip(self.play.weights) {
@@ -1231,6 +1244,11 @@ impl Rig {
         ease(&mut self.dilated, interest, 8.0, step);
 
         ease(&mut self.mouse, on(Pose::HoldingMouse), 9.0, step);
+        let shown = f32::from(input.settings.desk_mouse);
+        if first {
+            self.mouse_shown = shown;
+        }
+        ease(&mut self.mouse_shown, shown, 9.0, step);
         let [x, y] = motion.pointer_step();
         for (offset, (moved, limit)) in self.mouse_offset.iter_mut().zip([(x, 14.0), (y, 9.0)]) {
             *offset = (*offset + moved * 0.05).clamp(-limit, limit);
@@ -1687,7 +1705,7 @@ impl Rig {
         }
     }
 
-    fn bubble(&self, scene: &mut Scene, event: Option<(AgentEvent, Duration)>) {
+    fn bubble(&self, scene: &mut Scene, event: Option<(&AgentEvent, Duration)>) {
         let age = event.map_or(0.0, |(_, age)| age.as_secs_f32());
         let kind = event.map(|(event, _)| event.kind);
         let source = event.map(|(event, _)| event.source);
@@ -1707,12 +1725,26 @@ impl Rig {
                 "badge_attention",
                 kind == Some(AgentEventKind::NeedsAttention),
             ),
+        ] {
+            scene.add_text(part, transform, shown(visible));
+        }
+        let named = event.is_some_and(|(event, _)| event.project.is_some());
+        let name = if named {
+            // Smaller and higher, to leave a line for the project.
+            Transform::about([540.0, 55.0], 0.0, [0.84, 0.84])
+                .then(Transform::translate(0.0, -14.0))
+                .then(transform)
+        } else {
+            transform
+        };
+        for (part, visible) in [
             ("label_claude", source == Some(AgentSource::Claude)),
             ("label_codex", source == Some(AgentSource::Codex)),
             ("label_t3", source == Some(AgentSource::T3)),
         ] {
-            scene.add_text(part, transform, shown(visible));
+            scene.add_text(part, name, shown(visible));
         }
+        scene.add_text(PROJECT, transform, shown(named));
     }
 }
 

@@ -29,6 +29,8 @@ pub(crate) struct GpuModel {
     pub(crate) mirror_horizontal: bool,
     pub(crate) active_keys: Vec<KeyOverlay>,
     pub(crate) masked_drawable_count: usize,
+    /// What the texture [`TextureId::LABEL`] shows.
+    pub(crate) label: Option<TextLabel>,
     /// The plugin layer, drawn as one quad above every other layer.
     pub(crate) plugin_layer: Option<PluginLayer>,
 }
@@ -85,7 +87,7 @@ impl GpuModel {
             self.plugin_layer = None;
             return;
         };
-        let texture = create_plugin_texture(device, layer);
+        let texture = create_texture(device, layer.width, layer.height, &layer.pixels);
         let vertices = layer.quad_vertices();
         self.plugin_layer = Some(PluginLayer {
             texture,
@@ -225,7 +227,7 @@ impl GpuModel {
             })
             .collect::<Vec<_>>();
         meshes.sort_by_key(|mesh| (mesh.render_order, mesh.id));
-        Ok(Self {
+        let mut model = Self {
             textures,
             key_textures,
             key_overlay_buffers,
@@ -251,11 +253,33 @@ impl GpuModel {
                 .iter()
                 .filter(|drawable| !drawable.masks.is_empty())
                 .count(),
+            label: None,
             plugin_layer: None,
-        })
+        };
+        model.sync_label(device, snapshot);
+        Ok(model)
     }
 
-    pub(crate) fn sync_snapshot(&mut self, snapshot: &RenderSnapshot) -> Result<(), OverlayError> {
+    /// Draw the snapshot's text when it changed. A new texture each time, because
+    /// the GPU may still read the last one. Text the system cannot draw is left out.
+    fn sync_label(&mut self, device: &Device, snapshot: &RenderSnapshot) {
+        if self.label == snapshot.label {
+            return;
+        }
+        self.textures.remove(&TextureId::LABEL);
+        self.label.clone_from(&snapshot.label);
+        if let Some(label) = &self.label {
+            let pixels = label_pixels(label);
+            let texture = create_texture(device, label.width, label.height, &pixels);
+            self.textures.insert(TextureId::LABEL, texture);
+        }
+    }
+
+    pub(crate) fn sync_snapshot(
+        &mut self,
+        device: &Device,
+        snapshot: &RenderSnapshot,
+    ) -> Result<(), OverlayError> {
         if !snapshot.model_opacity.is_finite() || !(0.0..=1.0).contains(&snapshot.model_opacity) {
             return Err(OverlayError::new("model opacity is outside [0, 1]"));
         }
@@ -311,6 +335,7 @@ impl GpuModel {
         self.active_keys.clone_from(&snapshot.active_keys);
         self.model_opacity = snapshot.model_opacity;
         self.mirror_horizontal = snapshot.mirror_horizontal;
+        self.sync_label(device, snapshot);
         Ok(())
     }
 
@@ -394,16 +419,14 @@ pub(crate) fn create_solid_mask_texture(device: &Device) -> Texture {
     texture
 }
 
-/// Upload one composed plugin layer as a premultiplied RGBA texture.
-pub(crate) fn create_plugin_texture(
-    device: &Device,
-    layer: &bongocat_plugin_hud::HudLayer,
-) -> Texture {
+/// Upload rows of RGBA pixels, from the top.
+fn create_texture(device: &Device, width: u32, height: u32, pixels: &[u8]) -> Texture {
+    assert_eq!(pixels.len(), width as usize * height as usize * 4);
     let descriptor = TextureDescriptor::new();
     descriptor.set_texture_type(MTLTextureType::D2);
     descriptor.set_pixel_format(MODEL_TEXTURE_FORMAT);
-    descriptor.set_width(u64::from(layer.width));
-    descriptor.set_height(u64::from(layer.height));
+    descriptor.set_width(u64::from(width));
+    descriptor.set_height(u64::from(height));
     descriptor.set_storage_mode(MTLStorageMode::Shared);
     descriptor.set_usage(MTLTextureUsage::ShaderRead);
     let texture = device.new_texture(&descriptor);
@@ -411,14 +434,14 @@ pub(crate) fn create_plugin_texture(
         MTLRegion {
             origin: MTLOrigin { x: 0, y: 0, z: 0 },
             size: MTLSize {
-                width: u64::from(layer.width),
-                height: u64::from(layer.height),
+                width: u64::from(width),
+                height: u64::from(height),
                 depth: 1,
             },
         },
         0,
-        layer.pixels.as_ptr().cast(),
-        u64::from(layer.width) * 4,
+        pixels.as_ptr().cast(),
+        u64::from(width) * 4,
     );
     texture
 }
@@ -435,28 +458,12 @@ pub(crate) fn load_texture(device: &Device, asset: &TextureAsset) -> Result<Text
             asset.path.display()
         )));
     }
-    let descriptor = TextureDescriptor::new();
-    descriptor.set_texture_type(MTLTextureType::D2);
-    descriptor.set_pixel_format(MODEL_TEXTURE_FORMAT);
-    descriptor.set_width(u64::from(asset.width));
-    descriptor.set_height(u64::from(asset.height));
-    descriptor.set_storage_mode(MTLStorageMode::Shared);
-    descriptor.set_usage(MTLTextureUsage::ShaderRead);
-    let texture = device.new_texture(&descriptor);
-    texture.replace_region(
-        MTLRegion {
-            origin: MTLOrigin { x: 0, y: 0, z: 0 },
-            size: MTLSize {
-                width: u64::from(asset.width),
-                height: u64::from(asset.height),
-                depth: 1,
-            },
-        },
-        0,
-        image.as_ptr().cast(),
-        u64::from(asset.width) * 4,
-    );
-    Ok(texture)
+    Ok(create_texture(
+        device,
+        asset.width,
+        asset.height,
+        image.as_raw(),
+    ))
 }
 
 /// Read one frame's pixels out of a drawable texture.

@@ -41,7 +41,7 @@ use bongocat_platform::PlatformInputError;
 use bongocat_render::BlendMode;
 #[cfg(any(target_os = "macos", test))]
 use bongocat_render::CanvasInfo;
-use bongocat_render::{RenderConsumer, RenderTransportDiagnostics};
+use bongocat_render::{RenderConsumer, RenderTransportDiagnostics, TextLabel};
 use bongocat_runtime::{
     CompanionSignals, DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS, OverlaySettings, RuntimeClient,
     WindowPointer, hover_hide_delay_ms, idle_hide_delay_ms,
@@ -55,6 +55,13 @@ pub const DEFAULT_OVERLAY_WINDOW_WIDTH: u32 = 350;
 pub(crate) const FRAME_SMOKE_GRID_DIMENSION: u64 = 17;
 const MIN_OVERLAY_WINDOW_DIMENSION: f32 = 64.0;
 const MAX_OVERLAY_WINDOW_DIMENSION: u32 = 16_384;
+
+/// The label's pixels, or empty ones if the system cannot draw its text: a cat
+/// without a caption is better than no cat.
+pub(crate) fn label_pixels(label: &TextLabel) -> Vec<u8> {
+    bongocat_platform::draw_text_line(&label.text, label.width, label.height, label.font_size)
+        .unwrap_or_else(|| vec![0; label.width as usize * label.height as usize * 4])
+}
 
 /// Upper bound of the overlay corner radius, in percent of the window box.
 ///

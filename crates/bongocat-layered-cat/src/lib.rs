@@ -21,7 +21,7 @@ use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
     BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, ModelBounds,
-    RenderResources, RenderSnapshot, TextureId, Vertex,
+    RenderResources, RenderSnapshot, TextLabel, TextureId, Vertex,
 };
 use motion::Motion;
 use rig::{Mesh, Placement, Rig};
@@ -83,6 +83,8 @@ pub struct PawInput {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CatSettings {
     pub batting: bool,
+    /// Whether a mouse stands beside the keyboard for the cat to use.
+    pub desk_mouse: bool,
     /// How long nothing happens before the cat sleeps, or `None` for never.
     pub sleep_after: Option<Duration>,
 }
@@ -91,6 +93,7 @@ impl Default for CatSettings {
     fn default() -> Self {
         Self {
             batting: true,
+            desk_mouse: true,
             sleep_after: Some(Duration::from_secs(60)),
         }
     }
@@ -329,6 +332,7 @@ impl LayeredCat {
             active_keys: Vec::new(),
             model_opacity: 1.0,
             mirror_horizontal: input.mirror,
+            label: self.project_label(now),
             drawables: placements
                 .iter()
                 .enumerate()
@@ -339,8 +343,27 @@ impl LayeredCat {
         snapshot
     }
 
+    /// The project's name, at the same two pixels to a canvas pixel as the parts.
+    fn project_label(&self, now: Duration) -> Option<TextLabel> {
+        let project = self.motion.event(now)?.0.project.as_ref()?;
+        let [_, _, width, height] = rig::PROJECT_RECT;
+        Some(TextLabel {
+            text: project.text(),
+            width: (width * 2.0) as u32,
+            height: (height * 2.0) as u32,
+            font_size: rig::PROJECT_FONT * 2.0,
+        })
+    }
+
     fn drawable(&self, index: usize, placement: &Placement, mirror: bool) -> DrawableSnapshot {
-        let part = self.parts[placement.part];
+        let project = placement.part == rig::PROJECT;
+        let (part, texture_size) = if project {
+            let atlas = [0.0, 0.0, 1.0, 1.0];
+            let rect = rig::PROJECT_RECT;
+            (Part { rect, atlas }, [1.0, 1.0])
+        } else {
+            (self.parts[placement.part], self.texture_size)
+        };
         let [left, top, width, height] = part.rect;
         let [atlas_x, atlas_y, atlas_width, atlas_height] = part.atlas;
         let (points, indices) = match &placement.mesh {
@@ -361,12 +384,16 @@ impl LayeredCat {
             },
             render_order: placement.order,
             visible: placement.opacity > 0.0,
-            texture_id: TextureId::new(0),
+            texture_id: if project {
+                TextureId::LABEL
+            } else {
+                TextureId::new(0)
+            },
             opacity: placement.opacity.clamp(0.0, 1.0),
             blend_mode: BlendMode::Normal,
             double_sided: true,
             inverted_mask: false,
-            multiply_color: [1.0; 4],
+            multiply_color: if project { rig::INK } else { [1.0; 4] },
             screen_color: [0.0; 4],
             masks: Vec::new(),
             vertices: points
@@ -380,8 +407,8 @@ impl LayeredCat {
                             (rig::CANVAS[1] * 0.5 - y) / rig::CANVAS[0],
                         ],
                         uv: [
-                            (atlas_x + u * atlas_width) / self.texture_size[0],
-                            1.0 - (atlas_y + v * atlas_height) / self.texture_size[1],
+                            (atlas_x + u * atlas_width) / texture_size[0],
+                            1.0 - (atlas_y + v * atlas_height) / texture_size[1],
                         ],
                     }
                 })

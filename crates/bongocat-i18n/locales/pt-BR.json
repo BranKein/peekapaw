@@ -461,6 +461,10 @@
         "batting": {
           "label": "Dar patadas no ponteiro próximo"
         },
+        "desk_mouse": {
+          "label": "Deixar o gato usar um mouse",
+          "description": "O pequeno mouse ao lado do teclado do gato. Ao desativar, ele também some da imagem."
+        },
         "sleep_after": {
           "label": "Dormir sem entrada após",
           "options": {

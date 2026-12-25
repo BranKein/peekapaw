@@ -94,8 +94,10 @@ The runtime keeps these signals as a latest value beside the command queue, so t
 can never delay a key release.
 
 **Settings.** `cat.batting` turns off reaching for the pointer; the gaze stays.
+`cat.desk_mouse` takes the small mouse off the desk: it fades out, a paw on it returns to
+the keyboard, and nothing else moves over to fill the gap.
 `cat.sleep_after_minutes` is 1 by default, and `null` means never. The settings show
-these two only while a cat is active, and hide the motion, expression, sound,
+these three only while a cat is active, and hide the motion, expression, sound,
 key-image and behavior shortcut settings then, because a cat has none of those.
 
 ## Consequences

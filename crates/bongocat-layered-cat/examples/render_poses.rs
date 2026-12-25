@@ -113,7 +113,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         })
         .transpose()?;
 
-    let event = |source, kind| Some(AgentEvent { source, kind });
+    let event = |source, kind| {
+        Some(AgentEvent {
+            source,
+            kind,
+            project: None,
+        })
+    };
     let finished = event(AgentSource::Claude, AgentEventKind::Finished);
     let waiting = event(AgentSource::Codex, AgentEventKind::NeedsAttention);
     let scene = |name, script, at| Scene {
@@ -139,7 +145,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             ..scene("agent finished", still, 340)
         },
         Scene {
-            event: waiting,
+            event: waiting.clone(),
             ..scene("agent needs attention", still, 1300)
         },
         scene("click", clicking, 340),
@@ -364,7 +370,7 @@ fn play(
                 }
             }
         }
-        if let Some(event) = scene.event {
+        if let Some(event) = scene.event.clone() {
             cat.notify(event, Duration::from_millis(start));
         }
         let mut at = 0;

@@ -68,6 +68,20 @@ fn render_snapshot_validation_rejects_each_shared_gpu_preflight_violation() {
         Err(RenderSnapshotValidationError::MissingDrawableTexture)
     );
 
+    let mut label = snapshot.clone();
+    label.drawables[0].texture_id = TextureId::LABEL;
+    assert_eq!(
+        validate_render_snapshot(&resources, &label),
+        Err(RenderSnapshotValidationError::MissingDrawableTexture)
+    );
+    label.label = Some(TextLabel {
+        text: "text".into(),
+        width: 8,
+        height: 8,
+        font_size: 8.0,
+    });
+    assert_eq!(validate_render_snapshot(&resources, &label), Ok(()));
+
     let mut missing_mask = snapshot.clone();
     missing_mask.drawables[0].masks.push(DrawableId::new(1));
     assert_eq!(

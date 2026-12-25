@@ -838,6 +838,39 @@ impl Render for SettingsView {
                 SettingItem::new(
                     bongocat_i18n::text(
                         language.catalog_locale(),
+                        "settings.models.behavior.desk_mouse.label",
+                    ),
+                    SettingField::switch(
+                        {
+                            let view = view_entity.clone();
+                            move |app| {
+                                view.read(app)
+                                    .snapshot
+                                    .as_ref()
+                                    .is_some_and(|s| s.cat.desk_mouse)
+                            }
+                        },
+                        {
+                            let view = view_entity.clone();
+                            move |value, app| {
+                                view.update(app, |view, cx| {
+                                    if let Some(s) = view.snapshot.as_ref() {
+                                        let mut settings = s.cat;
+                                        settings.desk_mouse = value;
+                                        view.set_cat(settings, cx);
+                                    }
+                                });
+                            }
+                        },
+                    ),
+                )
+                .description(bongocat_i18n::text(
+                    language.catalog_locale(),
+                    "settings.models.behavior.desk_mouse.description",
+                )),
+                SettingItem::new(
+                    bongocat_i18n::text(
+                        language.catalog_locale(),
                         "settings.models.behavior.sleep_after.label",
                     ),
                     SettingField::element({

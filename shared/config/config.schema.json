@@ -44,6 +44,10 @@
         "batting": {
           "type": "boolean"
         },
+        "desk_mouse": {
+          "default": true,
+          "type": "boolean"
+        },
         "icon_forehead_spot": {
           "type": "boolean"
         },
@@ -671,6 +675,7 @@
       "$ref": "#/$defs/CatConfig",
       "default": {
         "batting": true,
+        "desk_mouse": true,
         "icon_forehead_spot": true,
         "sleep_after_minutes": 1
       }

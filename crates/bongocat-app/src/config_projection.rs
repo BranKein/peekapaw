@@ -101,6 +101,7 @@ pub(crate) const fn model_settings_from_config(config: &NativeConfig) -> ModelSe
         ignore_pointer: config.model.ignore_pointer,
         cat: CatSettings {
             batting: config.cat.batting,
+            desk_mouse: config.cat.desk_mouse,
             sleep_after: match config.cat.sleep_after_minutes {
                 Some(minutes) => Some(Duration::from_secs(minutes as u64 * 60)),
                 None => None,
@@ -114,6 +115,7 @@ pub(crate) const fn cat_config_from_settings(
 ) -> CatConfig {
     CatConfig {
         batting: settings.batting,
+        desk_mouse: settings.desk_mouse,
         sleep_after_minutes: settings.sleep_after_minutes,
         icon_forehead_spot: settings.icon_forehead_spot,
     }
@@ -124,6 +126,7 @@ pub(crate) const fn settings_cat_from_config(
 ) -> bongocat_ui_protocol::SettingsCat {
     bongocat_ui_protocol::SettingsCat {
         batting: config.batting,
+        desk_mouse: config.desk_mouse,
         sleep_after_minutes: config.sleep_after_minutes,
         icon_forehead_spot: config.icon_forehead_spot,
     }

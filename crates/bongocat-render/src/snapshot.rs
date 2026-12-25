@@ -53,7 +53,27 @@ pub struct RenderSnapshot {
     pub active_keys: Vec<KeyOverlay>,
     pub model_opacity: f32,
     pub mirror_horizontal: bool,
+    /// Text for the drawable with [`TextureId::LABEL`].
+    pub label: Option<TextLabel>,
     pub drawables: Vec<DrawableSnapshot>,
+}
+
+/// One centred line of white text, which its drawable colours. A renderer draws it
+/// once, when it changes.
+#[derive(Clone, PartialEq)]
+pub struct TextLabel {
+    pub text: Arc<str>,
+    /// The texture's size in pixels. Longer text ends in an ellipsis.
+    pub width: u32,
+    pub height: u32,
+    pub font_size: f32,
+}
+
+impl fmt::Debug for TextLabel {
+    /// The text is the user's and may not reach a log.
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("TextLabel").finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

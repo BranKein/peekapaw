@@ -37,6 +37,8 @@ pub(crate) struct GpuModel {
     pub(crate) mirror_horizontal: bool,
     pub(crate) active_keys: Vec<KeyOverlay>,
     pub(crate) masked_drawable_count: usize,
+    /// What the texture [`TextureId::LABEL`] shows.
+    pub(crate) label: Option<TextLabel>,
     /// The plugin layer, uploaded as one texture and drawn as one quad above
     /// every other layer. `None` while no plugin draws anything.
     pub(crate) plugin_layer: Option<PluginLayer>,
@@ -233,7 +235,7 @@ impl GpuModel {
             });
         }
         meshes.sort_by_key(|mesh| (mesh.render_order, mesh.id));
-        Ok(Self {
+        let mut model = Self {
             textures,
             key_textures,
             key_overlay_buffers,
@@ -263,12 +265,46 @@ impl GpuModel {
                 .iter()
                 .filter(|drawable| !drawable.masks.is_empty())
                 .count(),
+            label: None,
             plugin_layer: None,
-        })
+        };
+        unsafe { model.sync_label(device, snapshot)? };
+        Ok(model)
+    }
+
+    /// Draw the snapshot's text when it changed. Text the system cannot draw is left
+    /// out.
+    unsafe fn sync_label(
+        &mut self,
+        device: &ID3D11Device,
+        snapshot: &RenderSnapshot,
+    ) -> WindowsResult<()> {
+        if self.label == snapshot.label {
+            return Ok(());
+        }
+        if let Some(label) = &snapshot.label {
+            let pixels = label_pixels(label);
+            let texture = unsafe {
+                create_texture_resource(
+                    device,
+                    label.width,
+                    label.height,
+                    MODEL_TEXTURE_FORMAT,
+                    pixels.as_ptr(),
+                    label.width * 4,
+                )
+            }?;
+            self.textures.insert(TextureId::LABEL, texture);
+        } else {
+            self.textures.remove(&TextureId::LABEL);
+        }
+        self.label.clone_from(&snapshot.label);
+        Ok(())
     }
 
     pub(crate) unsafe fn sync_snapshot(
         &mut self,
+        device: &ID3D11Device,
         context: &ID3D11DeviceContext,
         snapshot: &RenderSnapshot,
     ) -> WindowsResult<()> {
@@ -327,7 +363,7 @@ impl GpuModel {
         self.active_keys.clone_from(&snapshot.active_keys);
         self.model_opacity = snapshot.model_opacity;
         self.mirror_horizontal = snapshot.mirror_horizontal;
-        Ok(())
+        unsafe { self.sync_label(device, snapshot) }
     }
 }
 

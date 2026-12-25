@@ -1,4 +1,4 @@
-use crate::{AgentEvent, AgentEventKind, AgentSource};
+use crate::{AgentEvent, AgentEventKind, AgentSource, ProjectName};
 use bongocat_storage::{create_private_dir_all, write_private_atomic};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -9,7 +9,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-const MAX_EVENT_BYTES: u64 = 256;
+/// Fits the longest project name in any script.
+const MAX_EVENT_BYTES: u64 = 512;
 /// A sender stops here: nobody is reading.
 const MAX_WAITING_FILES: usize = 64;
 const MAX_FILES_PER_POLL: usize = 2 * MAX_WAITING_FILES;
@@ -21,6 +22,8 @@ struct EventFile {
     source: AgentSource,
     kind: AgentEventKind,
     at_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectName>,
 }
 
 fn now() -> Duration {
@@ -43,6 +46,7 @@ pub(crate) fn send(spool: &Path, event: AgentEvent) -> io::Result<()> {
         source: event.source,
         kind: event.kind,
         at_ms: millis(now),
+        project: event.project,
     })?;
     let name = format!("{}-{}.json", now.as_nanos(), process::id());
     write_private_atomic(&spool.join(name), &bytes)
@@ -87,6 +91,7 @@ impl AgentEventInbox {
             .map(|file| AgentEvent {
                 source: file.source,
                 kind: file.kind,
+                project: file.project,
             })
             .collect()
     }
@@ -137,6 +142,7 @@ mod tests {
     const EVENT: AgentEvent = AgentEvent {
         source: AgentSource::Claude,
         kind: AgentEventKind::Finished,
+        project: None,
     };
 
     #[test]
@@ -147,10 +153,12 @@ mod tests {
         let second = AgentEvent {
             source: AgentSource::T3,
             kind: AgentEventKind::NeedsAttention,
+            // The most bytes a name can take.
+            project: ProjectName::new(&"\u{10ffff}".repeat(100)),
         };
         send(&spool, EVENT).expect("send");
         std::thread::sleep(Duration::from_millis(5));
-        send(&spool, second).expect("send");
+        send(&spool, second.clone()).expect("send");
         assert_eq!(inbox.poll(), [EVENT, second]);
         assert!(inbox.poll().is_empty());
     }
@@ -199,11 +207,32 @@ mod tests {
         fs::write(spool.join("bad.json"), "{").expect("write");
         fs::write(spool.join("old.json"), event(now - 60_000)).expect("write");
         fs::write(spool.join("future.json"), event(now + 60_000)).expect("write");
-        let large = event(now) + &" ".repeat(300);
+        let large = event(now) + &" ".repeat(600);
         fs::write(spool.join("large.json"), large).expect("write");
         fs::write(spool.join(".new.json.tmp"), event(now)).expect("write");
         assert!(inbox.poll().is_empty());
         assert_eq!(fs::read_dir(&spool).expect("list").count(), 1);
+    }
+
+    #[test]
+    fn a_name_is_optional_and_cleaned_again_when_read() {
+        let directory = tempdir().expect("tempdir");
+        let spool = directory.path().join("spool");
+        let mut inbox = AgentEventInbox::open(spool.clone()).expect("open");
+        let at_ms = millis(now());
+        for (index, (project, expected)) in [
+            ("", None),
+            (r#","project":null"#, None),
+            (r#","project":"a\u202e\nb""#, ProjectName::new("ab")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let text =
+                format!(r#"{{"source":"codex","kind":"finished","at_ms":{at_ms}{project}}}"#);
+            fs::write(spool.join(format!("{index}.json")), text).expect("write");
+            assert_eq!(inbox.poll()[0].project, expected);
+        }
     }
 
     #[test]
