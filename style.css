@@ -19,9 +19,17 @@ section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp
 .play{background:var(--play)}
 .hero,section,footer{transition:background-color .35s}
 
-.hero{--floor:158px;min-height:min(100svh,900px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end;padding-bottom:0;padding-top:32px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 78%,var(--deep)) var(--floor),var(--bg) var(--floor))}
+.hero{--floor:158px;min-height:min(100svh,900px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end;padding-bottom:0;padding-top:72px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 78%,var(--deep)) var(--floor),var(--bg) var(--floor))}
+.hero{position:relative}
+.top{position:absolute;top:16px;right:max(5vw,20px);display:flex;gap:10px;font-size:15px;font-weight:600}
+.top a,.top div{display:flex;align-items:center;gap:7px;height:42px;border-radius:99px;background:color-mix(in srgb,#fff 55%,transparent);text-decoration:none}
+.top a{padding:0 16px}
+.top a:hover{background:#fff}
+.top div{gap:2px;padding:0 4px}
+.top button{border:0;background:none;min-height:34px;border-radius:99px;padding:0 12px;font-size:14px}
+.top button[aria-pressed=true]{background:var(--ink);color:#fff}
 .words{align-self:center;padding-bottom:12%}
-.stage>svg{max-height:calc(min(100svh,900px) - 122px);cursor:grab;touch-action:pan-y}
+.stage>svg{max-height:calc(min(100svh,900px) - 162px);cursor:grab;touch-action:pan-y}
 .stage>svg:active{cursor:grabbing}
 /* Looks like a second small keyboard of the cat at the top. */
 .desk{display:flex;gap:9px;max-width:430px;margin:14px auto 28px;padding:9px;border-radius:20px;background:var(--kb,#4d5f78);box-shadow:0 7px 0 rgb(0 0 0/.13)}
