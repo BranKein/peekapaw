@@ -1,0 +1,156 @@
+{
+const $=id=>document.getElementById(id);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NAMES=['삼색이','턱시도','회색 통통이','샴','치즈냥'];
+// The footer, and the band of the motions, on which every part of that cat stands out.
+const TONES=[['#274a51','#8cc5bd'],['#33504a','#a9d387'],['#313f56','#f2b45c'],['#43345a','#93cbee'],['#28506c','#86b9dc']];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=v=>v*v*(3-2*v);
+let me=2;
+
+/* ---------- choosing a cat ---------- */
+function choose(i){
+  me=i;
+  const root=document.documentElement.style;
+  root.setProperty('--bg',CATS[i].bg);root.setProperty('--deep',TONES[i][0]);root.setProperty('--play',TONES[i][1]);
+  press($('cats'),i);
+  try{localStorage.setItem('cat',i)}catch{}
+}
+function press(group,i){[...group.children].forEach((b,n)=>b.setAttribute('aria-pressed',n==i))}
+function buttons(group,labels,pick){
+  group.innerHTML=labels.map(l=>`<button type="button">${l}</button>`).join('');
+  [...group.children].forEach((b,i)=>b.addEventListener('click',()=>pick(i)));
+}
+buttons($('cats'),NAMES.map((n,i)=>`<svg viewBox="-125 -160 250 250" aria-hidden="true">${headOf(i)}</svg>`),choose);
+[...$('cats').children].forEach((b,i)=>{b.ariaLabel=NAMES[i];b.title=NAMES[i]});
+
+/* ---------- small helpers for the pictures ---------- */
+const sit=(st={},pose='idle')=>cat(CATS[me],pose,{eye:CATS[me].e,gx:0,gy:0,...st});
+const blinks=t=>!still&&t%4.3<.13;
+const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" font-family="IBM Plex Sans KR,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${s}</text>`;
+const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
+
+/* ---------- the cat at the top ---------- */
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[]};
+let now=0;
+function place(e){
+  const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
+  return[330+(e.clientX-r.left-r.width/2)*k,310+(e.clientY-r.top-r.height/2)*k];
+}
+addEventListener('pointermove',e=>{[hero.x,hero.y]=place(e);hero.seen=hero.moved=now},{passive:true});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key=='Tab')return;
+  hero.key=hero.seen=now;hero.side=1-hero.side;hero.act='';
+});
+$('hero').addEventListener('pointerdown',e=>{
+  const[x,y]=place(e);
+  hero.x=x;hero.y=y;hero.seen=now;
+  const o=CATS[me];
+  if(Math.abs(x-300)>o.bw+30||y<208-o.hh-o.eh-15)return;
+  hero.taps=[...hero.taps.filter(t=>now-t<2.5),now];
+  hero.from=now;hero.q=x<300?-1:1;
+  hero.act=hero.taps.length>5?'angry':y<208-o.hh*.55&&Math.abs(x-300)>o.hw*.3?'ear':y<285?'pet':'surprise';
+});
+function drawHero(t){
+  const h=hero,age=t-h.from,gx=clamp((h.x-300)/260,-1,1),gy=clamp((h.y-212)/260,-1,1);
+  if(h.act&&age>{ear:.9,pet:1.9,surprise:.8,angry:2.2}[h.act])h.act='';
+  if(h.act=='ear')return sit({gx:h.q*.6,gy:-.6,fold:{q:h.q,f:Math.sin(clamp(age/.9,0,1)*Math.PI)}});
+  if(h.act=='pet')return sit({},'pet');
+  if(h.act=='angry')return sit({gx,gy,mood:'angry',tilt:`rotate(${Math.sin(t*40)*1.2} 300 280)`})+vein(408,120);
+  if(h.act=='surprise')return sit({gx,gy,mood:'surprise',dil:.6})+alarm;
+  if(t-h.key<.5)return sit({gx:0,gy:.7,side:h.side},'type');
+  if(t-h.seen>14){
+    const br=Math.sin(t*1.6);
+    return sit({blink:1,br},Math.floor(t/20)%2?'loaf':'sleep');
+  }
+  const reach=Math.hypot(h.x-300,h.y-350),onHead=Math.hypot(h.x-300,h.y-208)<120;
+  if(!still&&!onHead&&reach<270&&t-h.moved<1&&t-h.bat>1.5)h.bat=t;
+  const b=(t-h.bat)/.55;
+  if(b<1){
+    const q=h.x<300?-1:1,f=Math.sin(b*Math.PI),x0=300+q*40,y0=470;
+    return sit({gx,gy,dil:.7,bat:{q,x:x0+(h.x-x0)*f,y:y0+(h.y-y0)*f},lean:q*4*f});
+  }
+  return sit({gx,gy,dil:reach<270?.5:0,blink:blinks(t)});
+}
+
+/* ---------- things it does ---------- */
+const wave=(t,s=1)=>Math.sin(t*s);
+const MOVES=[
+ ['털실 굴리기','엎드려서 털실을 앞발로 톡톡 굴립니다.',t=>sit({lie:'bat',k:.5+.5*wave(t,5)},'lie')],
+ ['쓰다듬기','머리를 만지면 눈을 감고 좋아합니다.',()=>sit({},'pet')],
+ ['식빵 굽기','한동안 아무것도 하지 않으면 발을 접고 앉아 졸기 시작합니다.',t=>sit({blink:1,br:wave(t,1.6)},'loaf')],
+ ['잠에서 깨기','자다가 깨면 머리를 절레절레 흔듭니다.',t=>{const p=t%3.2;return p<1.4?sit({blink:1,br:wave(t,1.6)},'sleep'):p<2.3?sit({mood:'happy',tilt:`rotate(${wave(p,34)*9} 300 280)`}):sit({dil:.6})}],
+ ['귀 접기','귀를 건드리면 접었다 폅니다.',t=>{const q=Math.floor(t/1.3)%2?1:-1;return sit({gx:q*.5,gy:-.6,fold:{q,f:Math.max(0,Math.sin(t%1.3/1.3*Math.PI*1.4))}})}],
+ ['화내기','너무 자주 만지면 화를 냅니다. 잠깐 두면 풀립니다.',t=>sit({mood:'angry',tilt:`rotate(${wave(t,38)*1.2} 300 280)`})+vein(408,120+wave(t,6)*3)],
+ ['눈 가리기','macOS에서 비밀번호를 치는 동안에는 보지 않습니다.',()=>sit({},'cover')],
+ ['돌아앉기','가끔 등을 돌리고 꼬리만 흔듭니다.',t=>sit({k:wave(t,2.4),gx:wave(t,.8)*4},'back')],
+ ['털실 안고 눕기','놀다 지치면 털실을 안고 뒹굽니다.',t=>sit({lie:'hug',k:wave(t,1.8),mood:'happy'},'lie')],
+ ['산책하기','옆 모니터까지 걸어가기도 합니다.',t=>`<ellipse cx="318" cy="588" rx="150" ry="9" fill="#000" opacity=".16"/><g transform="translate(318 398) scale(1.32)">${walker(me,(t*1.1)%1)}</g>`],
+];
+let move=0,moved=0;
+function setMove(i){move=i;moved=now;press($('moves'),i);$('about').textContent=MOVES[i][1]}
+buttons($('moves'),MOVES.map(m=>m[0]),setMove);
+
+/* ---------- full screen ---------- */
+const show={full:false,big:0,x:0,mode:'home',at:0,peek:'side'};
+const SEAT=705,GONE=1080,EDGE=960,FLOOR=590,K=.52;
+$('full').addEventListener('click',()=>{
+  show.full=!show.full;show.at=now;
+  $('full').setAttribute('aria-pressed',show.full);
+  $('full').textContent=show.full?'전체 화면 끝내기':'전체 화면으로 보기';
+  if(still){show.mode=show.full?'gone':'home';show.x=show.full?GONE:SEAT}
+  else show.mode=!show.full?(show.mode=='startled'?'home':'back'):show.mode=='back'?'out':'startled';
+});
+show.x=SEAT;
+function drawScreen(t,dt){
+  const s=show,age=t-s.at,next=m=>{s.mode=m;s.at=t};
+  s.big=still?+s.full:clamp(s.big+(s.full?dt:-dt)*3.2,0,1);
+  if(s.mode=='startled'&&age>.8)next('out');
+  if(s.mode=='out'&&(s.x+=dt*175)>=GONE){s.x=GONE;next('outside')}
+  if(s.mode=='outside'&&age>.8){s.peek=['side','upside','bottom'][Math.floor(Math.random()*3)];next('peek')}
+  if(s.mode=='peek'&&age>2.2)next('gone');
+  if(s.mode=='back'&&(s.x-=dt*175)<=SEAT){s.x=SEAT;next('home')}
+  const e=ease(s.big),L=(a,b)=>a+(b-a)*e,x=L(70,0),y=L(62,0),w=L(560,960),h=L(350,600);
+  const film=`<g transform="translate(${x} ${y})"><svg width="${w}" height="${h}" viewBox="0 0 960 600" preserveAspectRatio="none"><rect width="960" height="600" fill="#26304f"/><circle cx="640" cy="190" r="74" fill="#ffd58a"/><path d="M0 600 V430 C150 300 250 300 380 420 C500 300 640 290 760 400 C850 330 910 330 960 360 V600Z" fill="#3b4a78"/><path d="M0 600 V500 C200 420 420 520 600 480 C760 440 860 470 960 500 V600Z" fill="#1c2440"/><path d="M40 560 H920" stroke="#fff" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/><path d="M40 560 H${330+(still?0:t*3%200)}" stroke="#ff5a5f" stroke-width="7" stroke-linecap="round"/></svg></g>`;
+  let c='';
+  const walk=flip=>`<g transform="translate(${s.x} ${FLOOR-144*K}) scale(${flip?-K:K} ${K})">${walker(me,(t*1.25)%1)}</g>`;
+  const seat=st=>`<g transform="translate(${SEAT} ${FLOOR}) scale(${K}) translate(-300 -600)">${sit(st)}${st.mood?alarm:''}</g>`;
+  if(s.mode=='home')c=seat({gx:-.6,gy:-.3,blink:blinks(t)});
+  if(s.mode=='startled')c=seat({gx:-.6,gy:-.5,mood:'surprise',dil:.5});
+  if(s.mode=='out')c=walk(false);
+  if(s.mode=='back')c=walk(true);
+  if(s.mode=='peek'){const k=ease(clamp(Math.min(age,2.2-age)/.4,0,1));c=`<g transform="translate(${s.peek=='bottom'?800:EDGE} ${s.peek=='bottom'?600:380}) scale(.82)">${PEEK[s.peek](me,k,t)}</g>`}
+  return`<defs><clipPath id="glass"><rect width="960" height="600" rx="22"/></clipPath></defs><g clip-path="url(#glass)"><rect width="960" height="600" fill="${CATS[me].bg}"/>${film}${c}</g><rect x="5" y="5" width="950" height="590" rx="18" fill="none" stroke="#2b2430" stroke-width="10"/>`;
+}
+
+/* ---------- jobs ---------- */
+const KINDS=['mice','paper','yarns'];
+let kind=0;
+buttons($('piles'),['생쥐','서류','털실'],i=>{kind=i;press($('piles'),i)});
+press($('piles'),0);
+$('jobs').addEventListener('input',e=>$('count').textContent=e.target.value+'개');
+$('count').textContent=$('jobs').value+'개';
+function drawWork(t){
+  const n=+$('jobs').value,tired=n>3,color=tired?'#d6434d':n>1?'#d9761a':'#3f74dc';
+  const st=tired?{eye:4,mood:'tired',gy:.6,tilt:`translate(0 ${12+wave(t,2.4)*4}) rotate(-5 300 280)`}:n>1?{gx:wave(t,3)*.8,gy:.3}:{gx:.4,gy:.4,blink:blinks(t)};
+  const sweat=n>2?drop(404,176+t*22%26,1.05)+(tired?drop(190,190+(t*22+13)%26,1.05):''):'';
+  const bubble=`<path d="M430 12 H668 a30 30 0 0 1 30 30 V84 a30 30 0 0 1 -30 30 H462 C446 132 424 146 402 150 C416 138 422 124 422 108 a30 30 0 0 1 -22 -28 V42 a30 30 0 0 1 30 -30Z" fill="#fff"/><circle cx="440" cy="63" r="20" fill="none" stroke="${color}" stroke-opacity=".22" stroke-width="6"/><path d="M440 43 a20 20 0 0 1 20 20" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" transform="rotate(${t*200%360} 440 63)"/>${n>1?text(440,70,20,600,color,n,'middle'):''}${text(476,58,26,600,'#2b2430',n>1?n+'개 작업 중':'my-project')}${text(476,90,20,400,tired?color:'#6d6478',tired?'너무 많다냥…':n>1?`my-project 외 ${n-1}개`:'작업 중')}`;
+  return sit(st)+sweat+PILE[KINDS[kind]](n,t)+bubble;
+}
+
+/* ---------- one clock for everything on screen ---------- */
+const VIEWS=[['hero',drawHero],['play',t=>MOVES[move][2](still?.6:t-moved)],['screen',drawScreen],['work',t=>drawWork(still?.4:t)]].map(([id,draw])=>({el:$(id),draw,on:true}));
+const eyes=new IntersectionObserver(list=>list.forEach(e=>VIEWS.find(v=>v.el==e.target).on=e.isIntersecting));
+VIEWS.forEach(v=>eyes.observe(v.el));
+let last=0;
+function frame(ms){
+  requestAnimationFrame(frame);
+  const t=ms/1000;
+  if(t-last<.03)return;
+  const dt=Math.min(t-last,.1);
+  last=now=t;
+  for(const v of VIEWS)if(v.on)v.el.innerHTML=v.draw(t,dt);
+}
+let saved=null;try{saved=localStorage.getItem('cat')}catch{}
+choose(CATS[saved]?+saved:2);setMove(0);
+requestAnimationFrame(frame);
+}
