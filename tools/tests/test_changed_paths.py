@@ -48,8 +48,8 @@ class DocumentationOnlyTests(unittest.TestCase):
 
     def test_one_code_path_is_enough_to_run_everything(self):
         for code_path in (
-            "crates/bongocat-app/src/main.rs",
-            "crates/bongocat-app/Cargo.toml",
+            "crates/peekapaw-app/src/main.rs",
+            "crates/peekapaw-app/Cargo.toml",
             "Cargo.lock",
             "Cargo.toml",
             "rust-toolchain.toml",
@@ -57,9 +57,9 @@ class DocumentationOnlyTests(unittest.TestCase):
             "justfile",
             "Justfile",
             "macos/Info.plist",
-            "windows/bongocat-app.rc",
+            "windows/peekapaw-app.rc",
             "shared/fixtures/manifest.json",
-            "crates/bongocat-i18n/locales/en-US/app.ftl",
+            "crates/peekapaw-i18n/locales/en-US/app.ftl",
             "tools/validate-locales.py",
             "resources/icons/logo-macos.icns",
             "vendor/cubism/Core.h",

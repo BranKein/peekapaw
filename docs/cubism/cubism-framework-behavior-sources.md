@@ -59,7 +59,7 @@ readback 证据。
 2026-09-29 补充：`PhysicsSettings[].Output` 可以是空数组。官方 `physics3.json` schema
 （`Live2D/CubismSpecs` 的 `FileFormats/physics3.json.md`）把 `Output` 列为 required **键**但
 不约束数组长度，编辑器导出的模型普遍带有模拟了粒子却不写回任何参数的设置项。本仓库曾要求
-非空输出，拒绝了本可用的真实模型；`bongocat-live2d` 的求值器本就按官方语义处理（逐设置
+非空输出，拒绝了本可用的真实模型；`peekapaw-live2d` 的求值器本就按官方语义处理（逐设置
 分配输出缓冲并按输出列表迭代，空列表即无回写），因此校验层与求值层已对齐（ADR-0077）。
 | pose           | Parse groups/links, initialize parts, fade visible parts and copy linked opacity                                                                                        | Authorized pose3 fixture with group switch and exact time checkpoints                                                      |
 | renderer       | Consume Core drawable/offscreen order, texture, opacity, culling, packed color/alpha blend, multiply/screen color and mask/inverted-mask data using premultiplied alpha | D3D11 and Metal capture plus normalized draw/offscreen command trace; platform pixels may differ within declared tolerance |
@@ -70,8 +70,8 @@ BongoCat must freeze the product-visible update order as a typed Rust contract a
 The three shipped models do not reference physics3 or pose3. They can validate motion, expression and renderer paths, but cannot satisfy physics/pose acceptance. A separately authorized fixture is required; user models found on a developer machine are not copied into the repository or CI.
 
 The SDK-independent motion3/exp3 parser and numeric evaluator now lives in
-`bongocat-live2d-playback`; model-package resource preparation and key-image
-resolution live in `bongocat-live2d-render`; `bongocat-live2d` retains the Core
+`peekapaw-live2d-playback`; model-package resource preparation and key-image
+resolution live in `peekapaw-live2d-render`; `peekapaw-live2d` retains the Core
 adapter, reference breath, and bounded physics3 evaluation. These crate splits do
 not change the R5 oracle, license, or the remaining authorized-fixture/black-box
 physics/pose evidence gates.

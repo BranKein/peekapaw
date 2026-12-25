@@ -15,7 +15,7 @@ ADR-0038 处理了左右 Alt 的 `rdev` 旧名，但同一套 `rdev` 词汇表�
 `key_name_candidates(0x28)` 也查这个名字——两者自洽，但 `Return` 不是 HID 语义的名字。
 
 更实际的缺口在小键盘：小键盘 Enter 是另一个物理键（HID `0x58`，Windows Raw Input 的
-make code `0x1c` + E0 扩展位，macOS keycode `76`），`bongocat-platform` 在两个平台上都把它
+make code `0x1c` + E0 扩展位，macOS keycode `76`），`peekapaw-platform` 在两个平台上都把它
 正确映射为 `0x58`，但 `key_name_candidates` 对 `0x58` 没有任何候选——按下小键盘 Enter 什么都不
 画。旧词汇表里也没有这个名字：翻遍本机全部真实样本（送葬人、经典小键盘、Bongo Cat v0.16），
 没有任何模型为小键盘 Enter 配图，旧产品对它是完全无感的。
@@ -111,19 +111,19 @@ make code `0x1c` + E0 扩展位，macOS keycode `76`），`bongocat-platform` �
 
 已完成（2026-09-17，本机 macOS / aarch64）：
 
-- `bongocat-live2d` 47 测试（新增 2）。`enter_keys_resolve_distinct_names_with_a_keypad_fallback`
+- `peekapaw-live2d` 47 测试（新增 2）。`enter_keys_resolve_distinct_names_with_a_keypad_fallback`
   固定两组候选（`0x28 → [Enter, Return]`、`0x58 → [KpEnter, Enter]`）与四种模型的命中结果
   （canonical、双图专用、纯旧名 `Return`、空资源）；
   `shipped_keyboard_models_draw_both_enter_keys_from_the_renamed_artwork` 用真实预置模型断言
   `0x28` 与 `0x58` 都命中 `resources/left-keys/Enter.png` 且不再存在 `Return.png`。
-- `bongocat-model` 93 测试（新增 1，改写 2）：`key_names` 既有 3 个用例扩展到 `Return →
+- `peekapaw-model` 93 测试（新增 1，改写 2）：`key_names` 既有 3 个用例扩展到 `Return →
   Enter`（两侧目录改名、同存时 canonical 优先）；`mver` 的
   `alt_control_codes_never_collapse_left_and_right` 扩展到 `0x0D → [Enter, KpEnter]`（gamepad
   的 `13` 仍是 `DPadDown`）、新增
   `one_shared_enter_binding_installs_the_same_overlay_for_both_keys`（一次 `13` 绑定产出
   `Enter.png` + `KpEnter.png` 且字节相同）。
 - `spikes/model-package` 15 测试全绿：冻结快照与重解析产物逐字段相等。
-- **真实社区模型验证**（`BONGOCAT_PACKAGE_SAMPLE` 门禁用例，目录与 `.zip` 各跑一遍）：
+- **真实社区模型验证**（`PEEKAPAW_PACKAGE_SAMPLE` 门禁用例，目录与 `.zip` 各跑一遍）：
 
   | 样本 | 旧名 | 结果 |
   | --- | ---: | --- |
@@ -131,7 +131,7 @@ make code `0x1c` + E0 扩展位，macOS keycode `76`），`bongocat-platform` �
   | `Bongo Cat v0.16/BongoCat - 标准模式` | 3 | 同上 |
   | `经典小键盘 · 标准模式.zip` | 0 | 无改名，15 张图逐字节相同 |
 
-- **真实 Mver 样本回归**：`cargo run -p bongocat-model-store --example model_conversion_smoke --
+- **真实 Mver 样本回归**：`cargo run -p peekapaw-model-store --example model_conversion_smoke --
   --source /Users/ayang/Downloads/bongo_cat_mver_0.1.6_64` 逐模式输出与 ADR-0037 记录完全一致
   （standard 31 文件 / 1 081 672 字节、keyboard 23 文件 / 1 015 987 字节、gamepad 28 文件 /
   1 082 753 字节），确认 `0x0D` 展开与 `Return → Enter` 没有改变真实样本的产物。

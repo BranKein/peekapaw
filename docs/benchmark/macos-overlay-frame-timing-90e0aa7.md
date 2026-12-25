@@ -9,7 +9,7 @@ release performance claim or a replacement for the Phase 8 platform matrix.
 ## Build and Environment
 
 - Commit: `90e0aa7a219889c4106966555be54de91c6d8321`
-- Command: `cargo run -p bongocat-overlay --release --locked -- standard 30`
+- Command: `cargo run -p peekapaw-overlay --release --locked -- standard 30`
 - Build: release (`opt-level=3`, thin LTO, symbols stripped)
 - OS: macOS 26.5.2 (25F84)
 - CPU/GPU: Apple M1 Pro, 16 GPU cores, Metal 4

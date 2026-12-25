@@ -32,7 +32,7 @@
 
 ## 决策
 
-### 1. 统一机制：`bongocat-ui` 的 `window::setting_gate::SettingGate`
+### 1. 统一机制：`peekapaw-ui` 的 `window::setting_gate::SettingGate`
 
 每个"开关门禁"场景构造一个 `SettingGate::new(editing_blocked, enabled)`，其中 `enabled` 是该开关的
 配置真值（正向、不取反），`editing_blocked` 只在结构性编辑不可能时为真（不含 `pending`）。规则由
@@ -105,7 +105,7 @@ ADR-0052「明确不做」中"不给行列表加禁用态样式"一条由本 ADR
 
 ## 残余风险与待验证项（不得当作已确认）
 
-1. **未在 Windows 实机验证。** 改动全部在 `bongocat-ui`，无平台代码，但 `cfg(windows)` 的无障碍与
+1. **未在 Windows 实机验证。** 改动全部在 `peekapaw-ui`，无平台代码，但 `cfg(windows)` 的无障碍与
    设置窗口路径本机无法执行。
 2. **无布局/视觉断言。** 置灰效果（`opacity(0.5)`，与 `editing_blocked` 既有禁用态一致）依赖组件
    机制与人工查看；125/150/200% DPI 无截图证据。

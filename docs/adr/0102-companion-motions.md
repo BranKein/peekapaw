@@ -6,7 +6,7 @@ Accepted (2026-12-24).
 
 ## Decision
 
-One motion state in `bongocat-layered-cat` picks one pose. The highest wins:
+One motion state in `peekapaw-layered-cat` picks one pose. The highest wins:
 
 | Pose | Trigger | Ends |
 | --- | --- | --- |

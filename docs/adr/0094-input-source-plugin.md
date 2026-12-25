@@ -30,7 +30,7 @@ Select, Integer and Toggle nodes remain the configuration primitives.
 
 ## Decision
 
-Ship `plugins/input-source`, ID `com.bongocat.input-source`, as an independent
+Ship `plugins/input-source`, ID `me.yeonhyuk.peekapaw.input-source`, as an independent
 trusted native plugin. A plugin-owned platform monitor returns only source identity,
 localized name, and an optional bounded icon. No pressed keys, composition text,
 caret position or application identity leaves the platform boundary. There is

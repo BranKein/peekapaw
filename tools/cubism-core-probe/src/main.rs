@@ -2,7 +2,7 @@
 
 #[allow(dead_code)]
 mod sys {
-    include!(env!("BONGOCAT_CUBISM_BINDINGS"));
+    include!(env!("PEEKAPAW_CUBISM_BINDINGS"));
 }
 
 use std::{

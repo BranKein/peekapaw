@@ -16,7 +16,7 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 IMAGE_NAME = re.compile(r"(?:screenshot|renderer|validation|overlay|gpui)", re.I)
 SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 SAFE_LINE = re.compile(
-    r"(?i)^(?:\s*(?:bongocat|frame|renderer|overlay|gpui|runtime|error|status|test|tests|clean_shutdown|failures|recoveries|scale_factor|revision|resize|draw|present|shutdown|stopped|started|warning|failed|passed|key_sequence|clipboard|scan_code|pressed_keys?)\b)"
+    r"(?i)^(?:\s*(?:peekapaw|frame|renderer|overlay|gpui|runtime|error|status|test|tests|clean_shutdown|failures|recoveries|scale_factor|revision|resize|draw|present|shutdown|stopped|started|warning|failed|passed|key_sequence|clipboard|scan_code|pressed_keys?)\b)"
 )
 ABSOLUTE_PATH = re.compile(r"(?:[A-Za-z]:[\\/]|/Users/|/home/|/Users/)[^\s\"']+")
 SENSITIVE_FIELD = re.compile(

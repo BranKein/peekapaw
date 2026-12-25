@@ -18,7 +18,7 @@ runtime、输入、配置和日志 owner 的聚合状态，但不能让维护者
   `application-events.log`；archive entry 不携带宿主绝对路径、环境根、时间戳、模型 ID 或任意
   user-provided name。
 - package writer 只枚举严格的 `application-YYYY-MM-DD.log` 与
-  `application-YYYY-MM-DD.<generation>.log` 普通文件，并使用 `bongocat-log` 的共享严格文本 parser
+  `application-YYYY-MM-DD.<generation>.log` 普通文件，并使用 `peekapaw-log` 的共享严格文本 parser
   验证固定宽度 UTC timestamp、level、module、stable code、message 与有界 context 语法。历史 JSONL
   与 `cubism-core-*.log` 不是 application event 来源，也不会触发兼容 reader。
 - 每个 code 必须来自 app-owned 闭合 catalog，module 必须与 code 的固定 component 相等，level

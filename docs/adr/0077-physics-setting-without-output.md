@@ -5,7 +5,7 @@
 
 ## 背景
 
-`bongocat-model` 的 `validate_physics_resource_value` 曾要求每个 `PhysicsSetting` 同时有
+`peekapaw-model` 的 `validate_physics_resource_value` 曾要求每个 `PhysicsSetting` 同时有
 输入、输出和至少两个顶点，缺输出项即以 `physics3 settings require input, output, and at
 least two vertices` 拒绝整个包。
 
@@ -29,9 +29,9 @@ least two vertices` 拒绝整个包。
 
 删除 `setting.outputs.is_empty()` 这一项要求，保留输入项非空和至少两个顶点。
 
-理由不是"放宽一点试试"，而是求值器本来就按这个语义实现。`bongocat-live2d` 的
+理由不是"放宽一点试试"，而是求值器本来就按这个语义实现。`peekapaw-live2d` 的
 `PhysicsRuntime` 用 `setting.outputs.len()` 分配每个设置的输出缓冲区
-（`crates/bongocat-live2d/src/physics.rs` 的 `reset`），`step` 与 `interpolate` 都按输出
+（`crates/peekapaw-live2d/src/physics.rs` 的 `reset`），`step` 与 `interpolate` 都按输出
 列表迭代：列表为空时循环体不执行，粒子照常模拟，结果无处可写。这正是官方 Framework 的行为
 ——`csmUpdatePhysics` 为每个设置计算粒子，再逐个 `Output` 写回，没有输出就没有回写。
 
@@ -58,6 +58,6 @@ least two vertices` 拒绝整个包。
   比被参照的实现更严格。
 - 只放宽了输出项。字段级规则（权重范围、`VertexIndex` 边界、Meta 计数、Id 唯一性等）
   一条未动，因此这不是一次泛化的"宽松化"，而是一处定向修正。
-- 回归测试分两层：`bongocat-model` 固定"空输出合法、缺输入/缺摆锤仍拒绝、混合 rig 正常"，
-  `bongocat-live2d` 固定"空输出设置被跳过而旁边的有效设置照常驱动参数"——后者防止跳过逻辑
+- 回归测试分两层：`peekapaw-model` 固定"空输出合法、缺输入/缺摆锤仍拒绝、混合 rig 正常"，
+  `peekapaw-live2d` 固定"空输出设置被跳过而旁边的有效设置照常驱动参数"——后者防止跳过逻辑
   退化成"整个 rig 变成 no-op"而测试仍然通过。

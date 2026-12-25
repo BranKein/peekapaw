@@ -44,8 +44,8 @@ second frozen index has no current consumer.
 ## Consequences
 
 - Shared fixtures are checked only by the product crates
-  (`bongocat-runtime`'s `shared_input_fixtures` test and the `bongocat-model` /
-  `bongocat-model-store` fixture contracts) plus the Python oracles
+  (`peekapaw-runtime`'s `shared_input_fixtures` test and the `peekapaw-model` /
+  `peekapaw-model-store` fixture contracts) plus the Python oracles
   `tools/run-input-fixtures.py` and `tools/validate-fixtures.py`.
 - The three preset packages remain covered by product parser, catalog and
   Cubism binding tests. If a future regression needs a frozen index, generate
@@ -55,7 +55,7 @@ second frozen index has no current consumer.
   product workspace does not build there; platform-neutral contracts are
   covered by the `workspace` job on macOS and Windows.
 - The no-device WGI startup/shutdown evidence that ran inside
-  `windows-input-spike` via `bongocat-platform --example gilrs_gamepad_smoke`
+  `windows-input-spike` via `peekapaw-platform --example gilrs_gamepad_smoke`
   moved to `windows-platform-smoke`, on the same Windows runner.
 - Older ADRs (0009, 0038, 0039, 0052, 0054, 0067, 0070, 0074, 0079, 0085) still
   name the retired paths as the record of the decisions taken at the time.

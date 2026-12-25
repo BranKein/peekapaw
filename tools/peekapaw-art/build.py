@@ -3,12 +3,12 @@
 
 The cats share every shape formula; `CATS` holds what differs. Coordinates are
 those of the 640x620 canvas the cat is shown on, so a part's place on the cat is
-where it is drawn. The motion lives in `crates/bongocat-layered-cat`.
+where it is drawn. The motion lives in `crates/peekapaw-layered-cat`.
 
     uv run --with resvg-py==0.6.0 --with pillow==13.0.0 tools/peekapaw-art/build.py
 
 A cover is a frame of the real renderer. Capture each into the model's
-`resources/cover.png` with `bongocat-overlay capture-cover <id> <file>`, then run
+`resources/cover.png` with `peekapaw-overlay capture-cover <id> <file>`, then run
 this script with `covers` to fit them to the model library's card.
 """
 

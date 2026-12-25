@@ -77,8 +77,8 @@ updates
 ## 验证
 
 - `shared/config/config.schema.json` 与 31 个 config fixtures 通过 Draft 2020-12 验证。
-- `cargo test -p bongocat-config` 覆盖默认 round-trip、未知字段拒绝、完整模型身份、嵌套范围和
+- `cargo test -p peekapaw-config` 覆盖默认 round-trip、未知字段拒绝、完整模型身份、嵌套范围和
   fixture manifest。
-- `cargo test -p bongocat-app --lib` 覆盖配置到 runtime、快捷键身份传播、可见性会话语义和
+- `cargo test -p peekapaw-app --lib` 覆盖配置到 runtime、快捷键身份传播、可见性会话语义和
   重启边界。
 - 独立 `spikes/config-store` contract 与 workspace 测试验证 Rust 实现和共享 fixture 一致。

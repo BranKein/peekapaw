@@ -43,8 +43,8 @@ locale 文件保留根级 `_version: 1`，所有叶子 key 使用 `snake_case`�
 无上下文的 `common.name`。需要参数的消息保留 `%{name}` 占位符，所有 locale 的 key、层级和
 占位符集合必须完全一致。
 
-Rust 在文案实际使用处直接通过 `bongocat-i18n` 查询稳定路径，例如
-`"models.catalog.load_failed"`。`bongocat-i18n` 保持唯一的 `rust_i18n::i18n!` catalog owner：
+Rust 在文案实际使用处直接通过 `peekapaw-i18n` 查询稳定路径，例如
+`"models.catalog.load_failed"`。`peekapaw-i18n` 保持唯一的 `rust_i18n::i18n!` catalog owner：
 UI 不重复嵌入 JSON，也不使用会在并发窗口间共享状态的全局 locale。动态摘要、错误、快捷键冲突
 和诊断指标在负责其展示语义的函数中通过同一 facade 查询，不按语言分支写自然语言。
 
@@ -56,20 +56,20 @@ UI 不重复嵌入 JSON，也不使用会在并发窗口间共享状态的全局
 - 在 catalog 里，把 base key 拆成嵌套对象，例如
   `settings.application.status_icon.label.macos` 与
   `settings.application.status_icon.label.windows`，两个 locale 同时拥有。
-- UI 不写 `cfg(target_os = ...)`，统一调用 `bongocat_i18n::platform_text(locale, base_key)`。
+- UI 不写 `cfg(target_os = ...)`，统一调用 `peekapaw_i18n::platform_text(locale, base_key)`。
 - `platform_text` 的查找顺序是：`<base_key>.<current_platform_id>` →
   `<base_key>`。`current_platform_id()` 在编译期取 `target_os`，
   返回 `"macos"` / `"windows"` / `"unsupported"`。
 
 扩展方式：未来再有需要分平台的项，只在两个 locale 文件里新增 `<base_key>.macos`
-和 `<base_key>.windows`，调用点保持不动。仍不需要分平台的项继续用 `bongocat_i18n::text`。
+和 `<base_key>.windows`，调用点保持不动。仍不需要分平台的项继续用 `peekapaw_i18n::text`。
 未知平台（Linux、CI 主机）会回退到 base key，避免生产 UI 暴露 key 字符串。
 
 ## 验证
 
-`bongocat-i18n` 测试递归展开 JSON 后比较语言 key 集合和占位符集合；`rust-i18n` 的 fallback
+`peekapaw-i18n` 测试递归展开 JSON 后比较语言 key 集合和占位符集合；`rust-i18n` 的 fallback
 继续使用 `en-US`。新增语言必须先复制完整结构，再提交翻译，不得增删字段。
 
-平台覆盖的覆盖测试随 `bongocat-i18n` 单元测试一起跑：
+平台覆盖的覆盖测试随 `peekapaw-i18n` 单元测试一起跑：
 `platform_text` 在每个支持的 `current_platform_id` 上都返回对应平台的副本，并在没有
 override 时回退到 base key。

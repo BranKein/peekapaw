@@ -25,8 +25,8 @@
 
    所需能力全部已在依赖树内（`windows 0.62.2`、`objc2-app-kit 0.3.2`），因此按 §3.1 阶梯
    停在"已安装依赖 + OS 原生能力"这一级，**不新增第三方依赖**。
-4. **根因是结构性的，不是零散 bug。** `bongocat-platform` 此前没有主题入口
-   （`crates/bongocat-platform/src/` 下不存在 `theme.rs`），`SystemMenu`、picker、prompt 的构造
+4. **根因是结构性的，不是零散 bug。** `peekapaw-platform` 此前没有主题入口
+   （`crates/peekapaw-platform/src/` 下不存在 `theme.rs`），`SystemMenu`、picker、prompt 的构造
    签名里没有任何主题参数。于是主题知识只存在于 UI 层，而原生表面的 owner 在平台层——这是
    "主题 bug 很多、代码越写越乱"的结构性原因。
 5. **现状缺陷（带证据，完整清单见调研文档 §4.2）**：
@@ -43,7 +43,7 @@
    - **B4（P1）** 切回 `System` 时先清覆盖、紧接着读 `window.appearance()`，而它返回的是只在
      `appearance_changed()` 里更新的**缓存字段**，同一帧内读到的仍是覆盖前的值。
    - **B5（P1）** 原生弹框与 6 处 picker 全部没有 `set_parent`（全仓库 `set_parent` 命中 0 处）。
-   - **B6（P2）** `bongocat-platform` 没有主题入口，原生表面若要跟随主题**无处可接**。
+   - **B6（P2）** `peekapaw-platform` 没有主题入口，原生表面若要跟随主题**无处可接**。
 
 6. **一个影响范围的事实**：设置窗口在 Windows 上**没有原生标题栏**——gpui 对
    `WindowKind::Normal` 只设 `WS_SYSMENU | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX`，
@@ -52,9 +52,9 @@
 
 ## 决策
 
-### 1. `bongocat-platform` 新增 `theme` 模块，作为原生主题的唯一入口
+### 1. `peekapaw-platform` 新增 `theme` 模块，作为原生主题的唯一入口
 
-`crates/bongocat-platform/src/theme.rs` 公开四个类型和三个函数：
+`crates/peekapaw-platform/src/theme.rs` 公开四个类型和三个函数：
 
 ```rust
 pub enum AppTheme { Light, Dark }          // 已解析的取值，System 不往下传
@@ -66,7 +66,7 @@ pub fn init_native_theme() -> Result<(), _>
 #[cfg(target_os = "macos")] pub fn system_appearance() -> SystemAppearance
 ```
 
-`apply_process_theme` 是启动入口：`bongocat-app` 在把 `Application` 移入 settings service
+`apply_process_theme` 是启动入口：`peekapaw-app` 在把 `Application` 移入 settings service
 之前读取持久化的 `appearance.theme`，并在 `gpui_application.run` 的主线程回调中、创建 overlay
 窗口之前调用它。这样 macOS 的 `NSApplication.appearance` 先于模型窗口和其右键菜单生效；
 主题不依赖设置窗口是否曾经打开。窗口级 `apply_theme` 仍用于 Windows DWM 窗口框以及设置/更新
@@ -80,11 +80,11 @@ pub fn init_native_theme() -> Result<(), _>
 ### 2. `System` 的解析口径收归平台层，并且全 crate 只有一处解析
 
 `SettingsTheme::System` 不再读 `window.appearance()`。macOS 走
-`bongocat_platform::system_appearance()`（`NSApplication.effectiveAppearance`），其余平台沿用
+`peekapaw_platform::system_appearance()`（`NSApplication.effectiveAppearance`），其余平台沿用
 gpui 的值（它们从不安装应用级覆盖，gpui 的答案就是系统值）。这直接修掉 B4：平台层查的是
 **当前生效**的外观，不是需要等回调刷新的缓存。
 
-`bongocat-ui` 内只有 `resolved_theme_mode(theme, window, cx)` 一个入口做这个解析，render 路径与
+`peekapaw-ui` 内只有 `resolved_theme_mode(theme, window, cx)` 一个入口做这个解析，render 路径与
 smoke 断言都调它。**smoke 此前用 `component_theme_mode(theme, cx.window_appearance())` 独立推导
 期望值**，与产品实际走的路径不是同一条；smoke 的职责是证明产品做了什么，用自己的第二套公式去
 推导期望值只会让两者悄悄漂移，所以改成调用产品自己的入口。
@@ -123,8 +123,8 @@ smoke 断言都调它。**smoke 此前用 `component_theme_mode(theme, cx.window
 
 ### 5. 启动时先应用进程级主题
 
-主题的全局事实来源是持久化的 `appearance.theme`，不是设置窗口的生命周期。`bongocat-app`
-在创建 overlay 之前解析该字段并调用 `bongocat_platform::apply_process_theme`：macOS 直接
+主题的全局事实来源是持久化的 `appearance.theme`，不是设置窗口的生命周期。`peekapaw-app`
+在创建 overlay 之前解析该字段并调用 `peekapaw_platform::apply_process_theme`：macOS 直接
 设置 `NSApplication.appearance`，因此模型窗口及其右键菜单从第一帧起就继承正确外观；Windows
 该入口不做应用级强制，继续由 `init_native_theme` 让系统-owned 表面跟随系统。设置/更新窗口
 打开后仍会调用 `apply_theme`，但那是幂等补偿，不是首次生效的前置条件。
@@ -183,7 +183,7 @@ smoke 断言都调它。**smoke 此前用 `component_theme_mode(theme, cx.window
    回归会表现为"主题悄悄不生效"而不是任何信号**。当前 `apply_component_theme` 只从 render
    调用，不存在这个路径；若要让它可诊断，需要按 ADR-0017 的有界日志契约新增一个固定 code，
    本次未做。
-8. **本 ADR 只覆盖"哪个外观"，不覆盖颜色。** 主题色不拆独立 crate，在 `bongocat-ui` 内收口。
+8. **本 ADR 只覆盖"哪个外观"，不覆盖颜色。** 主题色不拆独立 crate，在 `peekapaw-ui` 内收口。
 9. **`apply_optimistic_component_theme` 与 `resolved_theme_mode` 仍是两个函数。** 前者只服务
    "用户刚点了下拉、配置还没往返" 这一个场景，且拿不到 `Window`，因此没有并入统一入口。B3 的
    三套并行同步已收敛为「一处解析 + 一处乐观」两条职责清晰的路径，但没有收敛成一条。
@@ -240,7 +240,7 @@ smoke 断言都调它。**smoke 此前用 `component_theme_mode(theme, cx.window
    gpui 所用的 `UISettings`，注册表值仅作 WinRT 不可用时的兜底。
 
 验证：`cargo check` / `cargo clippy -D warnings`（platform、ui、app）与
-`cargo test -p bongocat-platform -p bongocat-ui`（52 + 117 通过）全绿；Windows 实机切换
+`cargo test -p peekapaw-platform -p peekapaw-ui`（52 + 117 通过）全绿；Windows 实机切换
 浅色 → 跟随系统（暗）的标题栏与无闪烁表现待复测。
 
 ## 验证
@@ -250,14 +250,14 @@ smoke 断言都调它。**smoke 此前用 `component_theme_mode(theme, cx.window
 - `just check` 六道门全绿：`cargo fmt --all -- --check`；三组严格 Clippy（workspace 排除 app、
   app `storage-test-injection`、app `production`）；`cargo test --locked --workspace`
   **749 passed / 0 failed**；`cargo check --locked --workspace --release`。
-- `cargo check --locked --workspace --all-targets` 通过，`bongocat-platform` / `bongocat-ui` /
-  `bongocat-app` 无告警。
+- `cargo check --locked --workspace --all-targets` 通过，`peekapaw-platform` / `peekapaw-ui` /
+  `peekapaw-app` 无告警。
 - Windows 分支交叉编译：`/tmp/theme-win-check` 的 `cargo check --target x86_64-pc-windows-msvc`
   与 `cargo clippy --target x86_64-pc-windows-msvc -- -D warnings` 均通过（以临时注入
   `compile_error!` 的方式确认该文件确实被编译，随后还原）。
-- `crates/bongocat-platform/src/theme.rs` 单测：`error_codes_are_stable_and_unique`（4 个 error
+- `crates/peekapaw-platform/src/theme.rs` 单测：`error_codes_are_stable_and_unique`（4 个 error
   code 唯一且带 `native_theme_` 前缀）、`only_dark_reports_itself_as_dark`。
-- `crates/bongocat-ui` 新增 2 个不变量测试（共 117）：
+- `crates/peekapaw-ui` 新增 2 个不变量测试（共 117）：
   `only_the_system_choice_lets_the_system_decide` 断言固定偏好对
   `Light`/`Dark`/`VibrantLight`/`VibrantDark` 四种系统外观都解析到同一个模式、且只有 `System`
   允许跟随系统；`the_native_and_component_halves_pin_together` 断言 `pinned_native_theme` 与

@@ -12,9 +12,9 @@ API, while platform accessibility adapters must not become a second business-sta
 
 ## Decision
 
-- `bongocat-ui` builds an `AccessibilityTree` from its existing page, snapshot, pending and focus
+- `peekapaw-ui` builds an `AccessibilityTree` from its existing page, snapshot, pending and focus
   state. Node IDs, roles, values, toggles and supported actions are project-owned types.
-- `bongocat-platform` owns the AccessKit macOS/Windows adapter and receives only a copied raw
+- `peekapaw-platform` owns the AccessKit macOS/Windows adapter and receives only a copied raw
   window handle plus the project tree. It does not read settings, runtime or config state.
 - AccessKit Click/Focus actions cross a bounded capacity-32 channel and are applied by the GPUI
   entity. Clicks reuse the existing typed settings commands; focus is applied through existing

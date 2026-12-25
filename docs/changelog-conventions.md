@@ -74,7 +74,7 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 
 ### 1.3 下载链接与模型库不进 changelog
 
-发布说明不只有 changelog 条目。`bongocat-packaging` 给每个语言块**生成**一个
+发布说明不只有 changelog 条目。`peekapaw-packaging` 给每个语言块**生成**一个
 `## Changelog` / `## 更新日志` 标题，并在块末尾生成一节下载链接、一节模型库
 （Awesome-BongoCat，见 §1.4），再与两份 changelog 的条目合成同一份文件。
 **不要把这些内容写进 `CHANGELOG.md` 或 `CHANGELOG.zh-CN.md`**：
@@ -86,7 +86,7 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 - 词表管的是 changelog **条目内**的 `###` 分段。生成块用的是 `##`，因此**不需要**在词表里
   加行，加了反而会让门禁去校验一份根本不由人写的文案。
 
-要改文案，改 `crates/bongocat-packaging/src/main.rs` 里的
+要改文案，改 `crates/peekapaw-packaging/src/main.rs` 里的
 `APPENDIX_ENGLISH` 和 `APPENDIX_CHINESE`，两份 changelog 不动。
 
 ### 1.4 生成块的形状
@@ -101,7 +101,7 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 changelog 文件——门禁会把粘进去的写法拦下来。
 
 生成块只用 App 内更新窗口能安全渲染的 Markdown：普通链接和列表项，不含图片和内联 HTML
-（`crates/bongocat-ui/src/update_markdown` 会拒绝解释两者）。链接目标一律 `https`，
+（`crates/peekapaw-ui/src/update_markdown` 会拒绝解释两者）。链接目标一律 `https`，
 因为窗口只把 `https` 渲染成可点击控件，其余 scheme 会被降级为纯文本。
 
 ### 1.5 怎么强制

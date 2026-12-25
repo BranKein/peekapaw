@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "bongocat-cubism-core-probe"
+name = "peekapaw-cubism-core-probe"
 version = "0.1.0"

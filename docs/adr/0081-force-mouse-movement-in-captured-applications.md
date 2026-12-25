@@ -33,9 +33,9 @@ Issue #785 报告：打开桌宠后进入全屏游戏，键盘和鼠标**按键*
 结果是 runtime、renderer 和 `ModelSettings` 都不知道这个开关存在：平台发布的仍是同一个
 `CursorSample`，只是位置来源不同；平滑、归一化和模型投影完全不变。
 
-### 2. `CursorForceMoveState` 是平台无关的状态机，落在 `bongocat-input`
+### 2. `CursorForceMoveState` 是平台无关的状态机，落在 `peekapaw-input`
 
-`bongocat_input::CursorForceMoveState` 持有三件事：模式本身、`CursorMotionAccumulator`、上一个采样
+`peekapaw_input::CursorForceMoveState` 持有三件事：模式本身、`CursorMotionAccumulator`、上一个采样
 的绝对位置。它对外只有三个操作：
 
 - `sync(enabled) -> bool`：读模式，模式变化时丢弃累加位置（旧位置描述的是另一个读法，不能继续推进），
@@ -43,7 +43,7 @@ Issue #785 报告：打开桌宠后进入全屏游戏，键盘和鼠标**按键*
 - `reset()`：只丢累加位置，不改模式。输入 Reset、以及平台识别出「报告位置而非位移的设备」时调用。
 - `advance(absolute, delta, viewport) -> CursorPosition`：推进一个采样并给出要发布的位置。
 
-放在 `bongocat-input` 而不是各自平台，是因为这段策略对两个平台是同一件事，而平台文件在对方平台上
+放在 `peekapaw-input` 而不是各自平台，是因为这段策略对两个平台是同一件事，而平台文件在对方平台上
 根本不参与编译。放在共享 crate 让它有单元测试，也避免两份实现分叉。
 
 `CursorMotionAccumulator` 单独拆出来，是因为「以绝对位置为种子、按位移推进、夹在 viewport 内」这段
@@ -182,29 +182,29 @@ runtime 的平滑、归一化与模型投影继续只读 `position`，因此本�
 
 ## 验证
 
-- `bongocat-input`：`accumulator_seeds_from_the_absolute_cursor_then_follows_relative_motion`、
+- `peekapaw-input`：`accumulator_seeds_from_the_absolute_cursor_then_follows_relative_motion`、
   `accumulator_clamps_inside_the_viewport_and_saturates_at_the_edge`、
   `accumulator_reseeds_when_the_viewport_changes_or_is_reset`、
   `accumulator_tolerates_a_degenerate_viewport`、
   `force_move_state_discards_the_accumulated_position_on_a_mode_change`、
   `force_move_state_reseeds_for_a_device_that_reports_a_position`、
   `force_move_state_keeps_accumulating_when_a_moving_location_also_reports_motion`。
-- `bongocat-config`：`the_force_move_switch_round_trips_and_defaults_off_for_older_data`，以及
+- `peekapaw-config`：`the_force_move_switch_round_trips_and_defaults_off_for_older_data`，以及
   `shared/config/fixtures` 的 `force-move-mouse` / `input-without-mouse` / `force-move-mouse-not-a-boolean`
   三个 fixture。
-- `bongocat-ui-protocol`：`cursor_settings_command_preserves_typed_values`、
+- `peekapaw-ui-protocol`：`cursor_settings_command_preserves_typed_values`、
   `cursor_settings_default_to_the_absolute_cursor`。
-- `bongocat-platform`（Windows）：`raw_mouse_decoder_reads_relative_motion_and_marks_absolute_devices`、
+- `peekapaw-platform`（Windows）：`raw_mouse_decoder_reads_relative_motion_and_marks_absolute_devices`、
   `force_move_sums_relative_motion_and_ignores_absolute_packets`；macOS 侧
   `cursor_callback_slot_sums_motion_across_coalesced_samples`（见残余风险 2）。
-- `bongocat-ui`：`settings.input_interaction.mouse.force_move.label` 在七个语言资源与设置窗口 smoke
+- `peekapaw-ui`：`settings.input_interaction.mouse.force_move.label` 在七个语言资源与设置窗口 smoke
   清单中都被点名。
 - 决策 8（2026-10-13）：
-  - `bongocat-input`：`a_reading_without_accumulation_reports_the_pointer_as_the_model_position`、
+  - `peekapaw-input`：`a_reading_without_accumulation_reports_the_pointer_as_the_model_position`、
     `a_reading_keeps_the_pointer_position_when_the_model_follows_another`，以及
     `invalid_geometry_non_monotonic_time_and_stop_are_explicit` 里新增的「模型位置非有限」用例。
-  - `bongocat-platform`（Windows）：`a_forced_sample_publishes_the_pointer_position_apart_from_the_model_position`。
-  - `bongocat-overlay`（Windows）：`hover_hide_hit_tests_the_pointer_position_rather_than_the_model_position`
+  - `peekapaw-platform`（Windows）：`a_forced_sample_publishes_the_pointer_position_apart_from_the_model_position`。
+  - `peekapaw-overlay`（Windows）：`hover_hide_hit_tests_the_pointer_position_rather_than_the_model_position`
     ——把两个位置放在窗口矩形的两侧，断言命中测试只跟指针位置走。
   - 前两项在本机（macOS）跑过；后两项只有 `cargo check --target x86_64-pc-windows-msvc` 的类型检查，
     见残余风险 7。

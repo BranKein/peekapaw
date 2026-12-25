@@ -42,7 +42,7 @@ Windows 用 `MONITORINFO.rcWork`、macOS 用 `NSScreen.visibleFrame`，并在创
 - 放置检查最多缓存 `500ms`（`PLACEMENT_INSPECTION_INTERVAL`）后重新评估。这既让静止窗口不必
   每帧枚举显示器（macOS 会分配、Windows 会进窗口管理器），也让显示器拓扑变化——包括拔掉
   外接屏后窗口留在桌面外——在没有平台通知通道的情况下仍能被纠正。
-- 逻辑落在平台无关的 `bongocat-overlay/src/placement` 模块，平台适配器只负责枚举显示器与
+- 逻辑落在平台无关的 `peekapaw-overlay/src/placement` 模块，平台适配器只负责枚举显示器与
   读写窗口矩形；判定与倒计时都可以在没有 GPU 和原生窗口的情况下测试。
 - 字段随语义改名：`overlay.keep_inside_work_area` → `overlay.keep_inside_screen`。当前 v1
   尚未发布，按 §4.1 直接改名，不引入 alias、迁移或旧键兼容。中英文案、共享 schema 与
@@ -53,7 +53,7 @@ Windows 用 `MONITORINFO.rcWork`、macOS 用 `NSScreen.visibleFrame`，并在创
 - 行为变化：任务栏、Dock 和菜单栏所在区域不再是禁区，窗口可以停留在其上。
 - 行为变化：窗口被拖出桌面后会有一段可见的“停留”，随后才自动回到显示器内；这是延迟的
   有意结果，也是跨显示器拖拽可用的前提。
-- 多显示器选择逻辑从此只有一份（原先 macOS 在 `bongocat-overlay` 里自算交叠，Windows 交给
+- 多显示器选择逻辑从此只有一份（原先 macOS 在 `peekapaw-overlay` 里自算交叠，Windows 交给
   `MonitorFromRect(MONITOR_DEFAULTTONEAREST)`）；两者语义一致，行为差异只剩平台坐标原点
   方向（AppKit 底部原点、Win32 顶部原点），分类计算对两者等价。
 - 失去的能力：不再保证窗口避开系统栏；`always_on_top` 开启时 overlay 可以覆盖 macOS 菜单栏。

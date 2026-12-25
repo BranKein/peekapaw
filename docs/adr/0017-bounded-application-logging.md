@@ -11,10 +11,10 @@ application/Core 共用一套 writer policy。
 
 ## 决策
 
-- `bongocat-app` 持有 app-owned `ApplicationLogHandle`，业务调用只能提交闭合 event catalog 中的
+- `peekapaw-app` 持有 app-owned `ApplicationLogHandle`，业务调用只能提交闭合 event catalog 中的
   module、stable code、固定 message 和有界安全上下文。路径、原始按键、剪贴板、配置/模型正文、
   动态 OS 错误文本和密钥不进入日志协议。
-- application 与 Cubism Core 使用 `bongocat-log` 的同一套 UTF-8 单行文本 writer、级别过滤、按 UTC
+- application 与 Cubism Core 使用 `peekapaw-log` 的同一套 UTF-8 单行文本 writer、级别过滤、按 UTC
   日切换、单文件大小保护、目录总量/文件数预算与 retention；两类 stream 仍分离，便于支持人员区分
   产品事件和厂商 callback message。
 - 文件名固定为 `application-YYYY-MM-DD.log` / `cubism-core-YYYY-MM-DD.log`；轮转段使用
@@ -44,9 +44,9 @@ application/Core 共用一套 writer policy。
 
 ## 验证
 
-`bongocat-log` 单元测试覆盖级别顺序、共享 controller、UTC 日切换、1 MiB 轮转、配置化保留、目录级
-8 MiB/32 文件预算、未知文件/符号链接隔离、严格文本 parser 与 owner-only 权限。`bongocat-app` 覆盖
-固定 event catalog、panic 脱敏、运行标记分类、共享过滤/retention 和脱敏 preview；`bongocat-live2d`
+`peekapaw-log` 单元测试覆盖级别顺序、共享 controller、UTC 日切换、1 MiB 轮转、配置化保留、目录级
+8 MiB/32 文件预算、未知文件/符号链接隔离、严格文本 parser 与 owner-only 权限。`peekapaw-app` 覆盖
+固定 event catalog、panic 脱敏、运行标记分类、共享过滤/retention 和脱敏 preview；`peekapaw-live2d`
 覆盖 Core callback contention、queue saturation、shutdown drain、文本写入和跨 writer prune 统计。
 macOS Development release smoke 已验证 diagnostics-export 固定 entries、panic=abort 恢复和
 settings-window lifecycle；独立 bounded normal run 在本机最新尝试中超时并留下 unclean marker，仍需复核。

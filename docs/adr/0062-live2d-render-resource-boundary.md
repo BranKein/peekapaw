@@ -6,20 +6,20 @@
 
 ## Context
 
-`bongocat-live2d` combined the Cubism Core owner with model-package render
+`peekapaw-live2d` combined the Cubism Core owner with model-package render
 resource work. The Core owner needs a committed model, a Moc, Core parameter
 IDs, and drawable snapshots. Key-image inventory, background discovery, PNG
 dimension checks, and key-overlay resolution do not need Core or a GPU; they
-only need the committed package and the immutable `bongocat-render` resource
+only need the committed package and the immutable `peekapaw-render` resource
 types.
 
-Keeping those CPU resource concerns in `bongocat-live2d` made the app and
+Keeping those CPU resource concerns in `peekapaw-live2d` made the app and
 runtime depend on the Core crate for key-image contracts, and made it harder
 to test the package-to-render boundary without compiling the vendor SDK.
 
 ## Decision
 
-Create `bongocat-live2d-render` for the platform-neutral model-to-render
+Create `peekapaw-live2d-render` for the platform-neutral model-to-render
 resource preparation layer. It owns:
 
 - construction of `RenderResources` from a `CommittedModel` index;
@@ -30,28 +30,28 @@ resource preparation layer. It owns:
 - a small resource-preparation error that is mapped to the existing
   `Live2dErrorCode::ResourceIo` by the Core adapter.
 
-The crate depends on `bongocat-model`, `bongocat-render`, `image`, and the
-standard library. It does not depend on Cubism Core, `bongocat-live2d`,
+The crate depends on `peekapaw-model`, `peekapaw-render`, `image`, and the
+standard library. It does not depend on Cubism Core, `peekapaw-live2d`,
 runtime, GPUI, platform APIs, or a GPU backend. It does not decide input
 bindings or mutate runtime state; the app still applies the inventory when
 building bindings, and runtime still consumes only the resulting immutable
 `RenderSnapshot`.
 
-`bongocat-live2d` now asks `bongocat-live2d-render` to prepare resources during
+`peekapaw-live2d` now asks `peekapaw-live2d-render` to prepare resources during
 model loading, then retains Core loading, parameter/part writes, Core error
-mapping, and snapshot production. `bongocat-app` and `bongocat-runtime` import
+mapping, and snapshot production. `peekapaw-app` and `peekapaw-runtime` import
 the inventory and overlay resolver from the new crate directly.
 
-`bongocat-render` remains the immutable snapshot/resource/transport contract.
+`peekapaw-render` remains the immutable snapshot/resource/transport contract.
 The actual Metal and D3D11 GPU owners, window surfaces, and present loops stay
-in `bongocat-overlay`; this slice does not move platform GPU code or make the
+in `peekapaw-overlay`; this slice does not move platform GPU code or make the
 renderer read configuration or input services.
 
 ## Consequences
 
 - model resource preparation and key-image contracts can be tested without the
   Cubism SDK;
-- `bongocat-live2d` no longer owns the image decoder or key-image directory
+- `peekapaw-live2d` no longer owns the image decoder or key-image directory
   scan;
 - app/runtime no longer acquire those contracts indirectly through the Core
   crate;
@@ -61,10 +61,10 @@ renderer read configuration or input services.
 
 ## Rejected alternatives
 
-- Moving all of `bongocat-overlay` into a new crate: rejected because its
+- Moving all of `peekapaw-overlay` into a new crate: rejected because its
   platform files also own windows, input routing, placement, and shutdown;
   separating those owners requires a separate platform seam.
-- Moving PNG decoding into `bongocat-render`: rejected because that crate is the
+- Moving PNG decoding into `peekapaw-render`: rejected because that crate is the
   immutable contract and must remain independent of filesystem/image details.
 - Letting the renderer decide whether a key has a binding: rejected by ADR-0042;
   the app gates bindings using the shared inventory contract.

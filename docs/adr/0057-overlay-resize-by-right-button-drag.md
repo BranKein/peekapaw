@@ -71,7 +71,7 @@ catStore.window.scale = round(clamp(scale + delta, 10, 500))
 - **与 hover 隐藏的互斥**：拖动进行期间 `hide_on_pointer_hover` 不再生效。该功能会把窗口淡出并
   让指针事件穿透，正好会中断窗口自己正在执行的拖动；两个平台都在计算 hover 状态时把“拖动中”
   当作“指针不在窗口内”，因此拖动期间窗口保持可见、拖动结束后恢复原有的 hover 行为。
-- **平台无关部分**：判定、映射、钳制与尺寸计算落在 `bongocat-overlay/src/resize_drag.rs`，
+- **平台无关部分**：判定、映射、钳制与尺寸计算落在 `peekapaw-overlay/src/resize_drag.rs`，
   可以在没有 GPU 和原生窗口的情况下测试；平台适配器只负责读取指针、改原生窗口尺寸、以及把
   最终缩放报出去。
 

@@ -88,7 +88,7 @@ GPUI Kit 的搜索只匹配设置项标题、描述和显式关键词，不匹�
   日志目录行没有描述。
 - Model library 仍是 `GroupBoxVariant::Normal` 的自绘卡片网格；Model behavior 使用窗口默认
   Outline。ADR-0056 只适用于前者。
-- 页面名称、图标、顺序及旧名称搜索别名由 `bongocat-ui` 的导航 contract 统一拥有；各分组的
+- 页面名称、图标、顺序及旧名称搜索别名由 `peekapaw-ui` 的导航 contract 统一拥有；各分组的
   标题仍在对应页面的 typed `SettingGroup` 装配处定义，并由同一页面的搜索关键词与 smoke
   校验消费，避免复制设置项。
 
@@ -98,6 +98,6 @@ GPUI Kit 的搜索只匹配设置项标题、描述和显式关键词，不匹�
 - About contract 固定产品信息、复制软件信息、项目/反馈、日志和手动更新行的本地化组成；
   复制文本不包含路径、模型名称或用户文件，settings-service 日志目录 command 覆盖成功/失败路径。
 - 搜索 contract 断言页面名、分组名和旧页面名同时进入关键词。
-- locale validator 和 `bongocat-i18n` 双向 key 守门保证双语目录及源码引用一致。
-- `bongocat-ui` 定向测试覆盖 app/system 文案与范围，release settings smoke 覆盖真实窗口
+- locale validator 和 `peekapaw-i18n` 双向 key 守门保证双语目录及源码引用一致。
+- `peekapaw-ui` 定向测试覆盖 app/system 文案与范围，release settings smoke 覆盖真实窗口
   组成；双平台 800×600、125/150/200% 与 Retina 的最终目视检查仍按 Phase 5/8 门禁执行。

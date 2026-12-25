@@ -5,7 +5,7 @@
 
 ## 背景
 
-ADR-0033 把 `.dmg` 的构建从 `cargo-packager` 收回到 `crates/bongocat-packaging`，用
+ADR-0033 把 `.dmg` 的构建从 `cargo-packager` 收回到 `crates/peekapaw-packaging`，用
 `ditto` + `hdiutil` + `codesign` 产出镜像。当时镜像里只有 bundle 和一个指向
 `/Applications` 的符号链接，没有任何 Finder 元数据，因此挂载后的窗口完全由 Finder
 的默认值决定：按内容自适应的大小、48 px 图标、条目按名称排列、工具栏和状态栏都在，
@@ -49,7 +49,7 @@ Tauri v2 的默认 `.dmg` 不是这样。它的 `bundle.macOS.dmg` 默认值是
 - 授权被拒绝时脚本中途失败，留下一张排了一半的镜像。
 - 顺带一提，ADR-0033 已经记录了 `create-dmg` 在当前 macOS 上连挂载解析都做不完整。
 
-因此 `crates/bongocat-packaging` 直接写卷根的 `.DS_Store`，写的就是 `create-dmg` 那份
+因此 `crates/peekapaw-packaging` 直接写卷根的 `.DS_Store`，写的就是 `create-dmg` 那份
 `template.applescript` 会让 Finder 记下的内容：`bwsp`（窗口 bounds 与要隐藏的 Finder
 部件）、`icvp`（图标视图设置，含图标与标签尺寸）、`vSrn`（视图设置版本），以及卷根里
 每个条目一条 `Iloc`（图标坐标）。条目与坐标由打包工具给出——条目名必须是卷根里真的
@@ -61,7 +61,7 @@ Tauri v2 的默认 `.dmg` 不是这样。它的 `bundle.macOS.dmg` 默认值是
 
 ### 2. `.DS_Store` 编码器由本仓库实现
 
-`crates/bongocat-packaging/src/finder_store.rs` 写这个文件。格式是 buddy allocator 的
+`crates/peekapaw-packaging/src/finder_store.rs` 写这个文件。格式是 buddy allocator 的
 B-tree：4 字节文件头、32 字节 `Bud1` prelude、三个块（指向树根的目录块、记录全部落在
 同一个 4096 字节叶页里的树、allocator 的块表）。`bwsp` 与 `icvp` 的值是 binary plist，
 由 `plist` 写出。
@@ -76,7 +76,7 @@ B-tree：4 字节文件头、32 字节 `Bud1` prelude、三个块（指向树根
   只需要其中一个模块的字节布局。
 
 实际新增的依赖只有两个，且都已经在 `Cargo.lock` 里（`cargo-packager` 与其它 crate 已经
-依赖它们），`Cargo.lock` 的净变化是 `bongocat-packaging` 多两行依赖名：
+依赖它们），`Cargo.lock` 的净变化是 `peekapaw-packaging` 多两行依赖名：
 
 | 依赖 | 用途 | 替换边界 |
 | --- | --- | --- |

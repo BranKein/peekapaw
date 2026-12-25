@@ -1,6 +1,6 @@
 //! Standalone Pomodoro plugin. The application knows no timer business rules.
 #![forbid(unsafe_code)]
-use bongocat_plugin_sdk::{
+use peekapaw_plugin_sdk::{
     ActionIcon, Anchor, ConfigValue, Configuration, HostMessage, Plugin, PluginOutput, PluginView,
     UiNode,
 };
@@ -225,7 +225,7 @@ fn integer_label(output: &PluginOutput) -> &str {
 }
 impl Plugin for Pomodoro {
     fn id(&self) -> &'static str {
-        "com.bongocat.pomodoro"
+        "me.yeonhyuk.peekapaw.pomodoro"
     }
     fn handle(&mut self, message: HostMessage) -> Result<PluginOutput, String> {
         match message {
@@ -299,7 +299,7 @@ impl Plugin for Pomodoro {
     }
 }
 fn main() -> std::io::Result<()> {
-    bongocat_plugin_sdk::run(&mut Pomodoro::default())
+    peekapaw_plugin_sdk::run(&mut Pomodoro::default())
 }
 #[cfg(test)]
 mod tests {
@@ -563,7 +563,7 @@ mod tests {
     /// staying one fixed icon whatever the timer is doing.
     #[test]
     fn the_toggle_button_names_the_action_it_offers() {
-        use bongocat_plugin_sdk::ActionIcon;
+        use peekapaw_plugin_sdk::ActionIcon;
         let mut p = Pomodoro {
             minutes: 25,
             ..Default::default()

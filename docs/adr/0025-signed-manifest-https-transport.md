@@ -10,7 +10,7 @@ compression 会改变 detached Ed25519 signature 必须覆盖的原始 bytes。
 
 ## 决策
 
-- `bongocat-update` 使用精确固定的 `ureq 3.4.0` 作为唯一 signed-manifest HTTPS transport。它只启用
+- `peekapaw-update` 使用精确固定的 `ureq 3.4.0` 作为唯一 signed-manifest HTTPS transport。它只启用
   纯 Rust `rustls` feature，显式关闭默认 features，因而不启用 gzip、charset、cookie 或 proxy feature。
 - `UreqUpdateManifestSource` 只接受 `UpdateManifestEndpoint`。endpoint 最多 2 KiB，必须是无 credentials、
   无 fragment 且具有 host 的 HTTPS URL；它来自后续不可变的构建发布配置，绝不来自用户 config、CLI 或

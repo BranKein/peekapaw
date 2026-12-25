@@ -13,26 +13,26 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
 
 1. **一次按键的"动作"是两件事，但只有一个开关。** 按键会驱动
    `ProductParameter::LeftHandDown`/`RightHandDown`（即 Cubism 的 `CatParamLeftHandDown`/
-   `CatParamRightHandDown`，见 `bongocat-runtime::apply_model_input`），以及按键图层
+   `CatParamRightHandDown`，见 `peekapaw-runtime::apply_model_input`），以及按键图层
    （`resolve_key_overlays`）。两者都由 `InputState::model_snapshot` 里同一个 `hand_for`
    归属决定：有归属的按键才置 hand 标志并成为该侧的候选 press，`None => {}` 的按键直接被丢弃。
    **所以"绑定"就是那个唯一开关**，不需要第二套门禁。
-2. **图是模型包自带的，只有渲染侧知道。** `bongocat-live2d-render::load_key_assets` 扫描
+2. **图是模型包自带的，只有渲染侧知道。** `peekapaw-live2d-render::load_key_assets` 扫描
    `resources/left-keys` / `resources/right-keys`，`resolve_key_overlays` 用
    `key_name_candidates` 的候选顺序在已加载的资产里找图；找不到就不画。
 3. **预置 `standard` 的 55 张键位图里没有 `Dot.png`、`Minus.png`、`PrintScreen.png`、
    `NumLock.png`、小键盘 `*`/`+`/`-`/`.`**，也没有 `right-keys` 目录。按下 `.`、`,`、`-`
    或 `PrintScreen` 时，用户看到的是"爪子按下去但什么都没出现"——动作指向一个永远画不出来的东西。
 4. **判断必须发生在模型与绑定相遇的地方。** runtime 是平台无关 crate，只在 Windows/macOS
-   依赖 `bongocat-live2d` 与 `bongocat-live2d-render`，且它的 `model_snapshot` 只接收 `InputBindings`；renderer 只消费不可变
-   `RenderSnapshot`，不得决定动作（Technical Design §5.2/§5.3）。而 `bongocat-app` 在模型激活时
+   依赖 `peekapaw-live2d` 与 `peekapaw-live2d-render`，且它的 `model_snapshot` 只接收 `InputBindings`；renderer 只消费不可变
+   `RenderSnapshot`，不得决定动作（Technical Design §5.2/§5.3）。而 `peekapaw-app` 在模型激活时
    本来就为每个模型计算绑定（`input_bindings_for_model`），手上正好有 `CommittedModel`。
 5. **"可绘制"必须与实际绘制同源。** 如果判断用的目录扫描或候选顺序与渲染侧不一致，就会出现
    "以为画得出来却没画"或"画得出来却不响应"。两者必须由同一段代码回答。
 
 ## 决策
 
-### 1. `bongocat-live2d-render` 提供键位图清单
+### 1. `peekapaw-live2d-render` 提供键位图清单
 
 新增 `KeyImageInventory`：
 
@@ -48,7 +48,7 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
 
 ### 2. 绑定按模型实际资源收窄
 
-`bongocat-app::input_bindings_for_model` 保留 ADR-0041 的静态 hand 表作为**候选集合**（命名与
+`peekapaw-app::input_bindings_for_model` 保留 ADR-0041 的静态 hand 表作为**候选集合**（命名与
 绑定仍覆盖同一集合，词表仍不以美术存在为前提），但每个键只有在 `can_draw` 为真时才写进
 `InputBindings`。也就是说：
 
@@ -57,7 +57,7 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
 ```
 
 - 模型补上 `Dot.png` 后，`. ` 键在下次激活该模型时自动恢复绑定——仍然不需要改产品代码。
-- 判断在 `bongocat-app` 完成，`prepare_model` / `select_model` 两条激活路径都传入
+- 判断在 `peekapaw-app` 完成，`prepare_model` / `select_model` 两条激活路径都传入
   `CommittedModel::root()` 的清单，因此启动恢复、设置页切换和 overlay 预览走的是同一条规则。
 - 判断放在绑定层而不是渲染层：renderer 不得决定动作，runtime 也不应为了解图片资源而依赖
   Cubism/`image` 相关 crate。
@@ -102,7 +102,7 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
    键盘输入现在完全不驱动它；手柄按钮映射不受影响。
 3. **完全没有键位图的导入模型不再响应键盘**：这类模型此前会让爪子下压但画不出图；现在键盘输入
    对它完全无动作，模型仍由指针、呼吸和眨眼驱动。这是本 ADR 的直接意图，但改变了观感。
-4. **`bongocat-overlay` 的预览工具仍持有自己的静态绑定表**（`preview_input_bindings`，停留在
+4. **`peekapaw-overlay` 的预览工具仍持有自己的静态绑定表**（`preview_input_bindings`，停留在
    ADR-0041 之前的形态），不感知键位图：`just preview gamepad` 仍会绑定 `A` 并让左爪下压，
    与产品行为不同。它是人工诊断工具，本次未改；后续如要收敛，应与产品共用同一套绑定构造。
 5. **实机观感未验证**：本次只跑自动化契约，未在 Windows/macOS 实机上逐键确认。
@@ -111,14 +111,14 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
 
 已完成（2026-09-17，本机 Windows / x86_64-pc-windows-msvc）：
 
-- `bongocat-live2d-render` 资源 contract 与 `bongocat-live2d` 集成测试：
+- `peekapaw-live2d-render` 资源 contract 与 `peekapaw-live2d` 集成测试：
   `key_image_inventory_lists_exactly_the_assets_the_renderer_loads` 对三个预置模型断言清单与
   `load_key_assets` 加载到的 (side, name) 集合逐侧相等（"报告"与"绘制"同源）；
   `a_shipped_model_can_draw_only_the_keys_it_ships_artwork_for` 断言 `standard` 能画 `KeyA`、
   `Delete`、功能键（`Fn`）、小键盘数字（回退 `Num*`）、小键盘 Enter（回退 `Enter`），不能画
   `.`、`-`、`PrintScreen`、`NumLock`、小键盘 `.`、小键盘 `=` 与方向键（含 `right-keys` 不存在），
   并断言 `keyboard` 的右手方向键可画、`gamepad` 连 `KeyA` 都不可画。
-- `bongocat-app` `--lib` 125 测试（新增 1，改写 3）：
+- `peekapaw-app` `--lib` 125 测试（新增 1，改写 3）：
   `a_key_the_active_model_cannot_draw_never_moves_the_paw` 启动真实渲染应用、激活预置
   `standard`，断言按下 `A`（有 `KeyA.png`）、左 `Shift`（`ShiftLeft.png`）与右 `Meta`
   （无 `MetaRight.png`，回退共享 `Meta.png`）都置 `left_hand_down` 并进入 `key_presses`，而按下
@@ -131,9 +131,9 @@ ADR-0041 把标点键、`PrintScreen`、导航键和小键盘整块都绑到了�
   `installed_models_get_default_keyboard_bindings` 断言 `gamepad` 预置不绑任何键盘键、手柄按钮
   映射不变。
 - `just check` 的六道门全过：`cargo fmt --all -- --check`；
-  `cargo clippy --locked --workspace --all-targets --all-features --exclude bongocat-app -- -D warnings`；
-  `cargo clippy --locked -p bongocat-app --all-targets --features storage-test-injection -- -D warnings`；
-  `cargo clippy --locked -p bongocat-app --all-targets --features production -- -D warnings`；
+  `cargo clippy --locked --workspace --all-targets --all-features --exclude peekapaw-app -- -D warnings`；
+  `cargo clippy --locked -p peekapaw-app --all-targets --features storage-test-injection -- -D warnings`；
+  `cargo clippy --locked -p peekapaw-app --all-targets --features production -- -D warnings`；
   `cargo test --locked --workspace`；`cargo check --locked --workspace --release`。
 
 **未运行**：Windows/macOS 实机按键与观感确认、UI 实机点击、真实社区模型回归。

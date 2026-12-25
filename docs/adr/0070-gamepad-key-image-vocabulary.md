@@ -7,7 +7,7 @@
 用户报告：手柄模式下按下按键后模型没有显示对应按键图片。排查后发现的问题不是单点映射错误，
 而是整条通道缺了一段，外加三处互相独立的命名缺陷。
 
-**1. 手柄按键从来没有到达过按键层。** `bongocat_render::KeyPress` 只携带 `hid_usage: u16`，
+**1. 手柄按键从来没有到达过按键层。** `peekapaw_render::KeyPress` 只携带 `hid_usage: u16`，
 `InputState::model_snapshot_with_filter` 遇到 `InputControl::Gamepad` 时只设置
 `left_hand_down`/`right_hand_down` 或 `stick_*_down`，从不产生 `KeyPress`。手柄按钮没有 HID
 Keyboard/Keypad usage，所以在这套类型里根本无法表达。后果是：手柄模式移动爪子，但**任何**按键
@@ -22,7 +22,7 @@ Keyboard/Keypad usage，所以在这套类型里根本无法表达。后果是�
 （`LeftTrigger` 既是肩键名、又是产品扳机键名），任何"加个别名"的修法都会把其中一个按钮解析成
 另一个按钮的图。
 
-**3. 左右手归属是硬编码的，且与预置模型相反。** `bongocat-app::input_bindings_for_model` 对
+**3. 左右手归属是硬编码的，且与预置模型相反。** `peekapaw-app::input_bindings_for_model` 对
 `gamepad` 预置只写死两条：`South → Left`、`East → Right`。而预置模型把
 `South`/`West`/`North`/`East` 和两个右扳机放在 `right-keys`，`DPad*` 和两个左扳机放在
 `left-keys`——这是真实手柄布局，也是旧实现采用的判定方式（旧实现从图片所在目录推手）。旧实现的
@@ -38,7 +38,7 @@ XInput（以及 gilrs 的 `Button` 顺序）是 8=Select、9=Start、10=LeftThum
 
 ## 决策
 
-- **`KeyPress` 改为携带带标签的身份。** `bongocat_render::KeyIdentity` 是
+- **`KeyPress` 改为携带带标签的身份。** `peekapaw_render::KeyIdentity` 是
   `Keyboard(u16)` | `Gamepad(GamepadButton)`，`KeyPress` 是 `{ key, side }`。两族共用同一个按键层
   和同样两个手目录，但不是同一类控件，不折叠进一个数字空间：手柄按钮没有 HID usage，任何"给
   手柄按钮分配一段假 usage"的做法都会让一类控件被当成另一类解析，也不会有第三种输入族能安全
@@ -47,13 +47,13 @@ XInput（以及 gilrs 的 `Button` 顺序）是 8=Select、9=Start、10=LeftThum
   来源，名字与变体逐字相同。这条不变量让类型和美术词表无法漂移：改一个变体名会同时打穿所有
   装了旧主干的模型，新增一个变体在没有名字之前画不出任何东西。契约测试遍历 16 个按钮，检查名字
   两两不同且与变体名逐字相同。
-- **词表是产品的，不是 backend 的。** `bongocat-platform` 把每个 backend 控制映射到项目枚举，
+- **词表是产品的，不是 backend 的。** `peekapaw-platform` 把每个 backend 控制映射到项目枚举，
   gilrs 类型不越过 adapter 边界（ADR-0066），因此没有任何环节需要 backend 名字。
 - **预置 `gamepad` 模型按产品词表重命名。** `DPad*`→`Dpad*`、
   `LeftTrigger`→`LeftShoulder`、`LeftTrigger2`→`LeftTrigger`、`RightTrigger`→`RightShoulder`、
   `RightTrigger2`→`RightTrigger`。目录归属不变（仍是真实手柄布局）。这是对用户已有模型的
   可见变化，因此记入 CHANGELOG 的用户可见修复。
-- **导入时把旧主干改写为产品名。** `bongocat-model-store::key_names` 在 staging 副本上重写，
+- **导入时把旧主干改写为产品名。** `peekapaw-model-store::key_names` 在 staging 副本上重写，
   与键盘侧既有的 `AltGr`→`AltRight`、`Return`→`Enter`、`Function`→`Globe`、`Backslash`→`BackSlash`
   是同一套机制、同一个唯一合法的位置（用户的源目录是只读输入）。
 - **手柄词表不提供运行时旧名候选。** 键盘旧名可以作为末位候选，是因为 `AltLeft`/`AltRight`
@@ -94,28 +94,28 @@ XInput（以及 gilrs 的 `Button` 顺序）是 8=Select、9=Start、10=LeftThum
 - 已安装的旧版游戏手柄模型：只要经过一次导入，归一化会把旧主干改成产品名并从按 F 失效变为可用。
   手工拷入 store 的旧目录按上面"不冲突的那部分可达"的规则降级。
 - 预置模型文件名变化会影响手工放置同名文件的用户，CHANGELOG 记录为用户可见修复。
-- `KeyPress` 的字段从 `hid_usage` 变为 `key`，`bongocat-render` 的公共 API 有一处不兼容变更；
+- `KeyPress` 的字段从 `hid_usage` 变为 `key`，`peekapaw-render` 的公共 API 有一处不兼容变更；
   它不进入配置或持久化格式，`schema_version` 仍是 1。
 - 剩余门禁不变：Windows WGI 焦点矩阵与双平台物理设备、profile、热插拔和生命周期矩阵仍是
   ADR-0066 的完成门禁，本次修复不提供任何实机证据。
 
 ## 验证
 
-- `bongocat-input`：16 个按钮的名字两两不同、与变体名逐字相同、都是可移植文件主干。
-- `bongocat-render`：手柄身份与键盘身份永不相等；`KeyPressSet` 的去重与容量对两族一致。
-- `bongocat-live2d-render`：预置 `gamepad` 模型的每一个有图按钮都能从它所在的那一侧解析到正确
+- `peekapaw-input`：16 个按钮的名字两两不同、与变体名逐字相同、都是可移植文件主干。
+- `peekapaw-render`：手柄身份与键盘身份永不相等；`KeyPressSet` 的去重与容量对两族一致。
+- `peekapaw-live2d-render`：预置 `gamepad` 模型的每一个有图按钮都能从它所在的那一侧解析到正确
   文件；没有图的按钮不解析到任何东西。
-- `bongocat-runtime`：绑定的按钮同时产生爪子和自己的按键层；未绑定的按钮完全惰性；摇杆键的
+- `peekapaw-runtime`：绑定的按钮同时产生爪子和自己的按键层；未绑定的按钮完全惰性；摇杆键的
   参数独立于爪子；两个来源门禁各自带走自己的按键层。
-- `bongocat-app`：`gamepad_button_presses_reach_the_render_frame_as_key_overlays` 是整条链路的
+- `peekapaw-app`：`gamepad_button_presses_reach_the_render_frame_as_key_overlays` 是整条链路的
   端到端断言——在真实激活的预置模型上按下面板键、肩键、扳机和方向键，逐个断言 runtime 快照里的
   按键层、爪子方向，以及 renderer 收到的帧确实从模型自己的文件解析出该按键图；没有图片的四个按钮
   断言为惰性。手绑定由模型目录得出，预置 `gamepad` 模型的四个面部键是右手。
-- `bongocat-model-store`：旧 gamepad 主干归一化到产品名且两个扳机/肩键的图不互换；已经是产品名
+- `peekapaw-model-store`：旧 gamepad 主干归一化到产品名且两个扳机/肩键的图不互换；已经是产品名
   的包不被改写；只改大小写的条目在所有平台真的改名；XInput 序号表逐条等于真实按钮顺序。
 - **Mver 转换与预置模型同名**：一个绑定全部 16 个 XInput 按钮的 legacy 源经真实转换后产出 16 个
   互不重名的产品名文件，每个都在自己的手列表指定的目录里、携带该按钮自己的合成图，且共享
-  keyboard 图集的右手偏移落在正确的下标上。`bongocat-app` 的导入测试另外断言转换结果的键位图
+  keyboard 图集的右手偏移落在正确的下标上。`peekapaw-app` 的导入测试另外断言转换结果的键位图
   集合逐个等于产品按钮名，并按目录绑定到对应手——这正是"预置模型改名"与"转换输出命名"必须一致
   的那一条。
 - 共享 fixture 逐 checkpoint 断言 `activeKeyOverlays`，`gamepad-reconnect-reset` 与
@@ -124,6 +124,6 @@ XInput（以及 gilrs 的 `Button` 顺序）是 8=Select、9=Start、10=LeftThum
 - `spikes/model-package` 的 `preset-model3-index.json` 同步更新并逐字段相等。
 - 变异验证：把 `InputState` 的手柄手绑定改成永远 `None`，以及把
   `GamepadButton::key_image_name` 的 `LeftTrigger` 改成 `LeftTrigger2`，两层各自把
-  `bongocat-app` 端到端、`bongocat-runtime`、`bongocat-live2d-render`、`bongocat-input`、
-  `bongocat-model-store` 和共享 fixture 的对应测试全部变红。
+  `peekapaw-app` 端到端、`peekapaw-runtime`、`peekapaw-live2d-render`、`peekapaw-input`、
+  `peekapaw-model-store` 和共享 fixture 的对应测试全部变红。
 

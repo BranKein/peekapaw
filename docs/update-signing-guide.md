@@ -11,7 +11,7 @@
 >
 > §0.3 推荐的方案 B（detached minisign 签名）已被采纳并实现，规范记录见
 > **`docs/adr/0034-detached-minisign-update-trust-model.md`**：更新库改为
-> `cargo-packager-updater 0.2.3`，签名端由 `crates/bongocat-packaging` 调用
+> `cargo-packager-updater 0.2.3`，签名端由 `crates/peekapaw-packaging` 调用
 > `cargo_packager::sign`，macOS 载荷是 `.app.tar.gz`、Windows 载荷复用 NSIS 安装器，
 > 各附一个 `.sig`。检查地址是
 > `https://github.com/BranKein/peekapaw/releases/latest/download/latest.json`：**一份共享
@@ -146,7 +146,7 @@ RFC 8032 因此定义了 **`Ed25519ph`**：先对消息做一次哈希，再对�
 
 如果你从网络拿公钥，攻击者只需把公钥一起换掉，签名验证就变成自证清白。本仓库的应用公钥文件是
 `release-trust/app.pub`，通过 `include_str!` 编译进
-`crates/bongocat-update/src/runtime/mod.rs` 的 `RELEASE_SIGNING_KEY`；插件公钥同理来自
+`crates/peekapaw-update/src/runtime/mod.rs` 的 `RELEASE_SIGNING_KEY`；插件公钥同理来自
 `release-trust/plugin.pub`。文件是版本化的构建输入，不是运行时配置。
 
 推论：**换钥匙必须先发一个"同时认识新旧两把钥匙"的版本**。否则老版本用户会验不过新签名，更新链
@@ -251,8 +251,8 @@ cargo_packager::package_and_sign(&config, &signing_config)?;
 1. **目录会被自动打成 `peekapaw.app.tar.gz`**（`with_additional_extension("tar.gz")`），且
    归档**根目录就是 `peekapaw.app/`**——因为内部用 `append_dir_all(filename, src_dir)` 而不是
    展开内容。这正是更新库 bundle 模式要求的布局。该布局在落地后由
-   `crates/bongocat-packaging` 的 `the_bundle_archive_roots_at_the_bundle_directory` 与
-   `crates/bongocat-update/tests/release_manifest_capability.rs` 的
+   `crates/peekapaw-packaging` 的 `the_bundle_archive_roots_at_the_bundle_directory` 与
+   `crates/peekapaw-update/tests/release_manifest_capability.rs` 的
    `installing_replaces_the_configured_bundle` 共同锁定（原先锁定它的
    `archive_layout_capability.rs` 已随 `self_update` 退役删除）。
 2. **签名产出的 `.sig` 内容**是 base64 编码的 minisign 签名盒，`sig_alg` 固定为
@@ -284,10 +284,10 @@ zipsign gen-key -e priv.key pub.key   # 只从已有私钥导出公钥
 
 ```sh
 # 本项目入口（推荐）：用精确 pin 的 cargo-packager 生成，产物已 chmod 600
-just keygen ~/.bongocat/release.key
+just keygen ~/.peekapaw/release.key
 ```
 
-它等价于 `crates/bongocat-packaging --generate-signing-key <file>`，也等价于直接调
+它等价于 `crates/peekapaw-packaging --generate-signing-key <file>`，也等价于直接调
 `cargo_packager::sign::{generate_key, save_keypair}`。口令通过
 `SIGNING_PRIVATE_KEY_PASSWORD` 提供（与签名时解锁私钥用的是同一个变量）；不设口令时
 会生成未加密的私钥并打印警告。
@@ -300,7 +300,7 @@ read -rs "SIGNING_PRIVATE_KEY_PASSWORD?Signing key password: "
 echo
 export SIGNING_PRIVATE_KEY_PASSWORD
 
-just keygen ~/.bongocat/release.key
+just keygen ~/.peekapaw/release.key
 
 unset SIGNING_PRIVATE_KEY_PASSWORD
 ```
@@ -312,7 +312,7 @@ read -rsp 'Signing key password: ' SIGNING_PRIVATE_KEY_PASSWORD
 echo
 export SIGNING_PRIVATE_KEY_PASSWORD
 
-just keygen ~/.bongocat/release.key
+just keygen ~/.peekapaw/release.key
 
 unset SIGNING_PRIVATE_KEY_PASSWORD
 ```
@@ -348,7 +348,7 @@ shell history。生成完成后把私钥文件内容放进 `SIGNING_PRIVATE_KEY`
 2. **只通过 CI secret 注入。** GitHub Actions 里用
    `secrets.SIGNING_PRIVATE_KEY`（口令用 `secrets.SIGNING_PRIVATE_KEY_PASSWORD`）
    传给打包步骤的环境变量。注意 Tauri 文档特别强调的一点：**`.env` 文件不生效**，必须是真的
-   环境变量。变量名已在 `crates/bongocat-packaging/src/main.rs` 中固定为
+   环境变量。变量名已在 `crates/peekapaw-packaging/src/main.rs` 中固定为
    `SIGNING_PRIVATE_KEY` / `SIGNING_PRIVATE_KEY_PASSWORD`。
 3. **本地开发一律不签名。** 签名只在发布流水线里发生；本地 `just build` 不设私钥时应当
    **跳过签名**（而不是用一个空密钥签名成功——那是最坏的情况，见 §4.4）。
@@ -363,8 +363,8 @@ shell history。生成完成后把私钥文件内容放进 `SIGNING_PRIVATE_KEY`
   run: just build            # 打包工具读到该变量才签名
 ```
 
-对应到 `crates/bongocat-packaging/src/main.rs` 的现有模式：它已经有一个凭据注入点的先例——
-`BONGOCAT_MACOS_SIGNING_IDENTITY`（第 103 行）。更新签名密钥应该照同样的方式设计：
+对应到 `crates/peekapaw-packaging/src/main.rs` 的现有模式：它已经有一个凭据注入点的先例——
+`PEEKAPAW_MACOS_SIGNING_IDENTITY`（第 103 行）。更新签名密钥应该照同样的方式设计：
 **一个环境变量注入点，不设就跳过，且必须让 CI 能断言"发布构建一定签过名"**。
 
 ### 3.3 权限、备份、轮换、丢失
@@ -381,7 +381,7 @@ shell history。生成完成后把私钥文件内容放进 `SIGNING_PRIVATE_KEY`
 ### 3.4 本仓库的落点
 
 应用公钥的位置是 `release-trust/app.pub`，由
-`crates/bongocat-update/src/runtime/mod.rs` 的 `RELEASE_SIGNING_KEY` 在编译期嵌入。插件公钥位于
+`crates/peekapaw-update/src/runtime/mod.rs` 的 `RELEASE_SIGNING_KEY` 在编译期嵌入。插件公钥位于
 `release-trust/plugin.pub`，由 `PLUGIN_RELEASE_SIGNING_KEY` 嵌入。两个文件都是源码事实
 来源，不能在运行时从用户可写的配置目录读取。
 
@@ -487,7 +487,7 @@ if keys.is_empty() {
 
 - **先验签，后使用**：签名校验必须发生在解压和替换**之前**（`self_update` 的顺序已经满足）。
 - **失败一律 fail-closed**：任何一步失败都不留下"半个已安装的新版本"。
-- **错误码稳定**：`crates/bongocat-update/src/diagnostics.rs` 的 14 个错误码是诊断导出契约
+- **错误码稳定**：`crates/peekapaw-update/src/diagnostics.rs` 的 14 个错误码是诊断导出契约
   （ADR-0016 / ADR-0027），换实现时只能收敛到既有码，不能泄漏第三方错误文本。
 - **降级防护**：ADR-0029 记录了 zipsign 模型**没有**单调 `release_sequence`，降级攻击不再被
   检测，只按 semver 比较。这是换实现时应当一并考虑补回来的东西。
@@ -521,7 +521,7 @@ if keys.is_empty() {
 
 > 现状（2026-09-14）：合并发生在签名**之后**，但只作用于 manifest——它把各 target 已经签好的
 > `url`/`signature`/`format` 组装成一份文档，不触碰任何已签名的载荷字节，因此不破坏上面三条规则。
-> 合并由 `crates/bongocat-packaging --merge-manifests` 承担（`just manifest`），CI 只调用工具。
+> 合并由 `crates/peekapaw-packaging --merge-manifests` 承担（`just manifest`），CI 只调用工具。
 
 ### 5.2 资产命名要求（决定客户端能不能找到）
 
@@ -551,7 +551,7 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 
 | 平台 | 模式 | 归档根必须是什么 | 依据 |
 | --- | --- | --- | --- |
-| macOS | bundle 模式 | `peekapaw.app/` 目录 | `crates/bongocat-packaging` 的 `write_bundle_archive` 回归 |
+| macOS | bundle 模式 | `peekapaw.app/` 目录 | `crates/peekapaw-packaging` 的 `write_bundle_archive` 回归 |
 | Windows | 安装器模式 | 不适用（载荷是裸 `.exe`，库直接运行它） | `UpdateFormat::Nsis` |
 
 **多套一层目录会直接报错**（不会静默取错文件）。
@@ -608,11 +608,11 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 
 ### 6.2 方案 B：改用 minisign（推荐）
 
-**生产端（`crates/bongocat-packaging`）**
+**生产端（`crates/peekapaw-packaging`）**
 
 1. 复用已在依赖里的 `cargo_packager::sign`，不引入新工具。
 2. 在 `packaging_config` 之后、`verify_artifacts` 之前插入签名步骤：
-   - 从环境变量读私钥（照 `BONGOCAT_MACOS_SIGNING_IDENTITY` 的先例）；
+   - 从环境变量读私钥（照 `PEEKAPAW_MACOS_SIGNING_IDENTITY` 的先例）；
    - 未设置则跳过签名，并让发布流水线能断言"发布构建必须签过名"；
    - 把 `.app` 打成 `peekapaw-<ver>-<arch>.app.tar.gz`（根目录 `peekapaw.app/`），
      把 Windows 安装器确认为 `peekapaw_<ver>_x64.exe`；
@@ -620,7 +620,7 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 3. 更新 `tools/tests/test_update_release_contract.py`，把"资产名必须含完整 triple"这条
    编译期不可见的耦合固定下来。
 
-**消费端（`crates/bongocat-update`）**
+**消费端（`crates/peekapaw-update`）**
 
 4. 新增依赖 `minisign-verify = "=0.2.5"`（MIT，**零依赖**，本机源码确认支持 prehashed 模式
    与 key ID 校验）。按 §9 的依赖纪律，先用 `cargo info minisign-verify` 核对最新稳定版。
@@ -657,7 +657,7 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 > 库提供。
 >
 > §6.2 的**生产端**步骤 1–3 与"签名必须是最后一步"的约束按原样执行，落在
-> `crates/bongocat-packaging` 的 `publish_update_assets`。
+> `crates/peekapaw-packaging` 的 `publish_update_assets`。
 
 ---
 
@@ -693,7 +693,7 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 ## 8. 未验证事项（按 `AGENTS.md` §3.4 诚实标注）
 
 下列条目是**本文写作时**（决策前）的状态。落地后其中一部分已由
-`crates/bongocat-update/tests/release_manifest_capability.rs` 覆盖，逐条标注如下；
+`crates/peekapaw-update/tests/release_manifest_capability.rs` 覆盖，逐条标注如下；
 **仍未验证的事项以 ADR-0034 的"待验证项"为准**。
 
 1. ~~没有生成过任何密钥~~ → **已覆盖**：能力测试调用 `cargo_packager::sign::generate_key` 生成

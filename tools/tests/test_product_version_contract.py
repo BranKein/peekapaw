@@ -1,4 +1,4 @@
-"""Keep shipped BongoCat product metadata derived from one workspace value."""
+"""Keep shipped peekapaw product metadata derived from one workspace value."""
 
 import json
 import plistlib
@@ -11,17 +11,17 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE_MANIFEST = ROOT / "Cargo.toml"
 LOCKFILE = ROOT / "Cargo.lock"
 MACOS_INFO = ROOT / "macos" / "Info.plist"
-PACKAGER = ROOT / "crates" / "bongocat-packaging" / "src" / "main.rs"
-PACKAGER_MANIFEST = ROOT / "crates" / "bongocat-packaging" / "Cargo.toml"
-WINDOWS_RESOURCE = ROOT / "crates" / "bongocat-app" / "windows" / "bongocat-app.rc"
-APP_BUILD_SCRIPT = ROOT / "crates" / "bongocat-app" / "build.rs"
-APP_LIBRARY = ROOT / "crates" / "bongocat-app" / "src" / "lib.rs"
-APP_SETTINGS_SNAPSHOT = ROOT / "crates" / "bongocat-app" / "src" / "settings" / "snapshot.rs"
-UI_LIBRARY = ROOT / "crates" / "bongocat-ui" / "src" / "lib.rs"
-UI_WINDOW_COPY_TESTS = ROOT / "crates" / "bongocat-ui" / "src" / "window" / "tests" / "copy.rs"
-UPDATE_RUNTIME_TESTS = ROOT / "crates" / "bongocat-update" / "src" / "runtime" / "tests.rs"
+PACKAGER = ROOT / "crates" / "peekapaw-packaging" / "src" / "main.rs"
+PACKAGER_MANIFEST = ROOT / "crates" / "peekapaw-packaging" / "Cargo.toml"
+WINDOWS_RESOURCE = ROOT / "crates" / "peekapaw-app" / "windows" / "peekapaw-app.rc"
+APP_BUILD_SCRIPT = ROOT / "crates" / "peekapaw-app" / "build.rs"
+APP_LIBRARY = ROOT / "crates" / "peekapaw-app" / "src" / "lib.rs"
+APP_SETTINGS_SNAPSHOT = ROOT / "crates" / "peekapaw-app" / "src" / "settings" / "snapshot.rs"
+UI_LIBRARY = ROOT / "crates" / "peekapaw-ui" / "src" / "lib.rs"
+UI_WINDOW_COPY_TESTS = ROOT / "crates" / "peekapaw-ui" / "src" / "window" / "tests" / "copy.rs"
+UPDATE_RUNTIME_TESTS = ROOT / "crates" / "peekapaw-update" / "src" / "runtime" / "tests.rs"
 UPDATE_CAPABILITY_TESTS = (
-    ROOT / "crates" / "bongocat-update" / "tests" / "release_manifest_capability.rs"
+    ROOT / "crates" / "peekapaw-update" / "tests" / "release_manifest_capability.rs"
 )
 PRODUCT_RUNTIME_DOC = ROOT / "docs" / "product-runtime.md"
 def read(path):
@@ -81,7 +81,7 @@ class ProductVersionContractTests(unittest.TestCase):
             with self.subTest(member=member):
                 manifest = ROOT / member / "Cargo.toml"
                 source = read(manifest)
-                if member == "crates/bongocat-plugin-sdk" or member.startswith(
+                if member == "crates/peekapaw-plugin-sdk" or member.startswith(
                     "plugins/"
                 ):
                     self.assertRegex(
@@ -109,7 +109,7 @@ class ProductVersionContractTests(unittest.TestCase):
                 read(ROOT / member / "Cargo.toml"),
             ).group(1)
             for member in workspace_members()
-            if member != "crates/bongocat-plugin-sdk" and not member.startswith("plugins/")
+            if member != "crates/peekapaw-plugin-sdk" and not member.startswith("plugins/")
         }
         product_packages = {
             name: version
@@ -121,7 +121,7 @@ class ProductVersionContractTests(unittest.TestCase):
         self.assertEqual(
             set(product_packages.values()),
             {expected_version},
-            "every bongocat product package must inherit the product version",
+            "every peekapaw product package must inherit the product version",
         )
 
     def test_runtime_and_ui_use_the_compiled_product_version(self):

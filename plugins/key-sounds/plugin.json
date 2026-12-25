@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "id": "com.bongocat.key-sounds",
+    "id": "me.yeonhyuk.peekapaw.key-sounds",
     "name": "Key Sounds",
     "description": "Adds lively sound feedback to keyboard and mouse actions, making every interaction more fun.",
     "version": "1.0.0",
     "app_versions": ">=2.3.1",
     "protocol_version": 1,
-    "entry": "bongocat-key-sounds",
+    "entry": "peekapaw-key-sounds",
     "icon": { "type": "local_image", "value": "resources/icon.png" },
     "capabilities": ["configuration", "input_events_v1", "localized_views_v1"],
     "localizations": {

@@ -69,7 +69,7 @@ command 分支里，随机播放天然不在其中，不需要额外门禁。
 
 `restore_remembered_expression` 在 `prepare_model` / `select_model` 之后发送 `SetExpression`。worker
 在 `pending_model` 非空时把除 `Shutdown` 与 `ApplyInput` 以外的所有命令推迟
-（`crates/bongocat-runtime/src/worker/mod.rs`），而 `active_expression` 在模型 commit 时被清空，所以
+（`crates/peekapaw-runtime/src/worker/mod.rs`），而 `active_expression` 在模型 commit 时被清空，所以
 恢复命令执行时 `active_expression` 一定是 `None`，不可能与请求的表达式相等。
 
 这条不是新加的保证，而是**必须被钉住的不变量**：一旦有人让模型切换不再清空 `active_expression`，
@@ -83,20 +83,20 @@ command 分支里，随机播放天然不在其中，不需要额外门禁。
 - 设置页新增一行开关、一个 revision-checked command、一条 client 方法和一份 snapshot 字段；
   `SettingsModelSettings` 不变，因此这个开关不会被其它模型设置覆盖。
 - 自动化契约全部落在真实实现上：
-  - `bongocat-runtime` 渲染层（`clearing_the_expression_stack_returns_the_model_to_its_default_face`、
+  - `peekapaw-runtime` 渲染层（`clearing_the_expression_stack_returns_the_model_to_its_default_face`、
     `clearing_twice_is_the_same_as_clearing_once`、
     `clearing_without_an_active_model_reports_nothing_to_close`）读模型参数而不是 render snapshot
     ——呼吸和眨眼每帧都动大部分模型，只有被表情独占写入的参数能说明表情是否还在生效；
-  - `bongocat-runtime` worker（`a_repeated_expression_is_applied_again_while_the_toggle_is_off`、
+  - `peekapaw-runtime` worker（`a_repeated_expression_is_applied_again_while_the_toggle_is_off`、
     `a_repeated_expression_turns_itself_off_while_the_toggle_is_on`、
     `the_toggle_does_not_reach_the_automatic_expression_picker`、
     `a_restored_expression_is_never_read_as_a_repeat`）钉住两态、关闭不写记忆、随机播放不受影响、
     以及恢复不被读成重复；
-  - `bongocat-app`（`the_expression_toggle_is_one_switch_that_reaches_the_runtime_and_the_document`）
+  - `peekapaw-app`（`the_expression_toggle_is_one_switch_that_reaches_the_runtime_and_the_document`）
     跑通「开关 → 配置 + runtime 设置 → 表情触发」并确认记忆集合不变；
-  - `bongocat-ui`（`the_expression_toggle_switch_sends_its_own_command`）钉住它是自己的行、自己的
+  - `peekapaw-ui`（`the_expression_toggle_switch_sends_its_own_command`）钉住它是自己的行、自己的
     command，并且不会连带移动相邻的记忆开关；
-  - `bongocat-config`（`a_configuration_written_before_the_expression_toggle_still_loads`、
+  - `peekapaw-config`（`a_configuration_written_before_the_expression_toggle_still_loads`、
     `the_expression_toggle_defaults_to_off_and_is_independent_of_the_memory_switch`）从序列化后的
     当前默认里删掉该字段，模拟旧文档的字节。
 - 共享 fixture 只更新 `shared/config/fixtures/default.json`：新增字段是可选的，其余 48 份 fixture

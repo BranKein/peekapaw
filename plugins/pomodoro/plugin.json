@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "id": "com.bongocat.pomodoro",
+    "id": "me.yeonhyuk.peekapaw.pomodoro",
     "name": "Pomodoro",
     "description": "A focus timer that helps you stay focused and plan your time.",
     "version": "1.0.0",
     "app_versions": ">=2.3.1",
     "protocol_version": 1,
-    "entry": "bongocat-pomodoro",
+    "entry": "peekapaw-pomodoro",
     "icon": { "type": "local_image", "value": "resources/icon.png" },
     "capabilities": [
       "model_ui",

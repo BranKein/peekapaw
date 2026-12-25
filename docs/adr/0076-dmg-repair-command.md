@@ -158,7 +158,7 @@ PATH 上的 `sudo`／`xattr`／`open` 替身逐条验证（见「验证」）。
   没有任何 `spctl`、`codesign` 只作为提示里的手动命令出现、两种「没有可修」的文案各自
   说了什么、密码只在需要它的分支上问，以及关窗口的条件（`TERM_PROGRAM`、tty、标题、
   延迟）与 `tty` 必须在放进后台之前读取。
-- `bongocat-packaging` 的单元测试对渲染出来的脚本跑 `bash -n`。
+- `peekapaw-packaging` 的单元测试对渲染出来的脚本跑 `bash -n`。
 - 挂载产出的镜像后，三个条目的坐标由 AppleScript 读回为 `175, 110`、`485, 110`、
   `330, 255`，窗口 660×420，Finder 采用的图标尺寸与标签尺寸为 96 px 与 13 pt。
 - 脚本分支逐条实跑（用真实 `xattr` 与 PATH 上的 `sudo`／`xattr`／`open`／`osascript`

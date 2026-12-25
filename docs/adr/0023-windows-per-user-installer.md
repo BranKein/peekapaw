@@ -5,7 +5,7 @@
 > 注（2026-09-14）：本 ADR 关于 **per-user 安装、权限面、卸载语义与数据隔离**的决策**仍然有效**。
 > 以下内容已随 ADR-0033 作废，不要再据此实现：
 > - 由本项目维护 NSIS 脚本、固定官方 `nsis-3.11-setup.exe` 的 MD5、以及通过
->   `BONGOCAT_NSIS_SETUP_PATH` / `BONGOCAT_MAKENSIS_PATH` 注入本机 NSIS 路径；
+>   `PEEKAPAW_NSIS_SETUP_PATH` / `PEEKAPAW_MAKENSIS_PATH` 注入本机 NSIS 路径；
 >   安装器改由 `cargo-packager` 的 NSIS 模板与 `install-mode` 配置生成。
 > - "x86 不构建或发布，ARM64 在 Cubism desktop Core 门禁通过前不生成可发布 artifact"：
 >   Windows 现在只有 x64（ADR-0010 已更新）。

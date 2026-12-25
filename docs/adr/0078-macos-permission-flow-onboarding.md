@@ -78,7 +78,7 @@ ADR 记录把它用于 macOS 输入监控引导的决策、实测得到的能力
 
 10. **CI 构建的 arm64 包在 macOS 27 上点「打开系统设置」会 SIGTRAP。** 复现（v2.1.0 CI 包，
     arm64，macOS 27.0）：点击引导按钮进入 `request_permission_flow` → `start_flow()`，SwiftUI
-    面板的 `NSHostingView` 加入窗口时断言失败，`bongocat-app` 崩溃。崩溃栈均在 SwiftUI 框架
+    面板的 `NSHostingView` 加入窗口时断言失败，`peekapaw-app` 崩溃。崩溃栈均在 SwiftUI 框架
     内（`NSHostingView.didChangeRequiredBridges` → `GraphHost.preferenceValues()` →
     `AGGraphGetValue` → `ViewBodyAccessor.updateBody` 内的 `_assertionFailure`）。同一源码、
     同一 `Cargo.lock` 的本地产物不崩。唯一可复现的差异是构建 SDK：v2.1.0 CI 包
@@ -94,12 +94,12 @@ ADR 记录把它用于 macOS 输入监控引导的决策、实测得到的能力
 AGENTS.md §1 目前只允许「官方 Cubism Core 平台二进制」一个厂商 FFI 例外。本 ADR 明确追加第二个
 例外，范围严格限定为 **macOS 输入监控权限引导的呈现**，与 ADR-0005 的 Cubism 边界并列：
 
-- `permission_flow` 只出现在 `bongocat-platform` 的私有 `startup_permission` adapter 之后，
+- `permission_flow` 只出现在 `peekapaw-platform` 的私有 `startup_permission` adapter 之后，
   它的类型不进入项目公共 API，也不进入 runtime、render、overlay、input、config、UI；
 - 该例外不放宽「不引入 Tauri、WebView、Node.js、JavaScript 或第二套 UI framework」：Swift 面板
   是权限引导的专用表面，设置界面仍然只有 `gpui-kit`。
 
-依赖只声明在 `bongocat-platform` 的 macOS target 下（`permission-flow = "=0.1.40"`），因此
+依赖只声明在 `peekapaw-platform` 的 macOS target 下（`permission-flow = "=0.1.40"`），因此
 Windows 构建不构建 `swift-rs`，也不受 Swift 工具链影响。
 
 ### 2. 保留 ADR-0032 的提示壳，只替换 macOS 的引导动作
@@ -140,7 +140,7 @@ Swift 侧会把非 `.app` 项过滤掉，因此开发二进制得到一个空的
 - `macos/Info.plist` 声明 `CFBundleLocalizations`，列出 Swift 面板实际提供 catalog 的语言
   （`ar`、`en`、`pt`、`zh-Hans`、`zh-Hant`）。缺了它，嵌套 bundle 永远回落到 development region。
 - 进入流程前把产品语言写进本应用 CFPreferences 域的 `AppleLanguages`（`apply_flow_language`）。
-  locale 由 `bongocat-app` 解析后经 `StartupPermissionPrompt::locale` 传入 adapter，与提示文案
+  locale 由 `peekapaw-app` 解析后经 `StartupPermissionPrompt::locale` 传入 adapter，与提示文案
   同源，不会各自漂移。
 - 该偏好是持久的，写的是本应用自己的域，等价于「本应用的界面语言」，因此应用的其他 AppKit 表面
   也会跟随——这是语言设置本来就该有的行为。
@@ -148,9 +148,9 @@ Swift 侧会把非 `.app` 项过滤掉，因此开发二进制得到一个空的
 
 ### 6. 链接与打包的必做项（已实现）
 
-- `crates/bongocat-app/build.rs` 的 `link_swift_runtime()` 在 macOS 目标上输出
+- `crates/peekapaw-app/build.rs` 的 `link_swift_runtime()` 在 macOS 目标上输出
   `-Wl,-rpath,/usr/lib/swift`；契约测试固定这一行。
-- `bongocat-packaging` 在打包前定位 `permission-flow` 的 `OUT_DIR` 里的 Swift 资源包，映射进
+- `peekapaw-packaging` 在打包前定位 `permission-flow` 的 `OUT_DIR` 里的 Swift 资源包，映射进
   `Contents/Resources`，并在 `verify_app_bundle` 里断言它存在——丢了这个包会在用户手上崩溃，必须
   在打包阶段失败。
 - 开发二进制没有打包步骤，adapter 在资源包不可解析时把它从 Cargo profile 目录复制到可执行文件
@@ -209,7 +209,7 @@ Intel leg 保留 `macos-26-intel`：macOS 27 是 Apple silicon 专用（2026-09 
 
 ## 验证
 
-- 契约测试：macOS 模块禁止出现 `suggested_host_app`；`bongocat-app` 的 build script 必须含 Swift
+- 契约测试：macOS 模块禁止出现 `suggested_host_app`；`peekapaw-app` 的 build script 必须含 Swift
   运行时 rpath；macOS 模块必须含 `ListenEvent`；原有的 NSAlert / `run_on_main` / 禁止
   `rfd::MessageDialog::new` 与 `AsyncMessageDialog` 断言不变。
 - 打包验证：`verify_app_bundle` 断言 `Contents/Resources/PermissionFlow_PermissionFlow.bundle`
@@ -218,15 +218,15 @@ Intel leg 保留 `macos-26-intel`：macOS 27 是 Apple silicon 专用（2026-09 
   `--build-tests`）无 error 无 warning，`swift test` 5 passed，`cargo fmt --all --check` /
   `cargo clippy --workspace --all-targets -- -D warnings` / `cargo test --workspace --lib` 通过，
   `otool -l libPermissionFlowShimFFI.a` 显示 `minos 12.0`。
-- 可重复的人工验收命令：`cargo run -p bongocat-app -- --run-seconds 0`，在未授权时应出现提示，
+- 可重复的人工验收命令：`cargo run -p peekapaw-app -- --run-seconds 0`，在未授权时应出现提示，
   点主按钮后应依次看到 TCC 授权被清除、系统设置打开到「输入监控」、以及浮动的拖拽引导面板。
   `--startup-permission-smoke` 仍然只输出能力状态，不弹框。
 
 ## 替换边界
 
-替换点是 `bongocat-platform` 的私有 adapter（macOS 的 `request_permission_flow`、主线程
-controller 槽、资源包与语言处理）、`crates/bongocat-app/build.rs` 的 rpath、`macos/Info.plist`
-的 `CFBundleLocalizations`，以及 `bongocat-packaging` 的资源映射与校验。升级 `permission-flow`
+替换点是 `peekapaw-platform` 的私有 adapter（macOS 的 `request_permission_flow`、主线程
+controller 槽、资源包与语言处理）、`crates/peekapaw-app/build.rs` 的 rpath、`macos/Info.plist`
+的 `CFBundleLocalizations`，以及 `peekapaw-packaging` 的资源映射与校验。升级 `permission-flow`
 时必须复验：`MINIMUM_MACOS_VERSION`、`SwiftLinker` 的 `--arch` 是否改为跟随 Rust target、
 `Bundle.module` 的查找路径、`PermissionFlowConfiguration` 的 locale 字段、上游 catalog 的语言
 集合，以及 Swift 工具链最低版本（上游 `swift-tools-version` 为 6.0 / 6.1，不在

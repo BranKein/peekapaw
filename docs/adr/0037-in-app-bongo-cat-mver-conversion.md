@@ -147,7 +147,7 @@ Zopfli 多 5% 换 15 倍时间，对一次交互式导入不划算，因此只�
 
 ### 7. 键位名必须落在产品自己的词汇表里
 
-转换输出的文件名是 `bongocat-live2d-render` 从 HID usage 解析出的名字（`KeyA`、`Return`、
+转换输出的文件名是 `peekapaw-live2d-render` 从 HID usage 解析出的名字（`KeyA`、`Return`、
 `BackQuote`、`ControlLeft`/`Control`……），不是第二套命名。一处刻意偏离参考实现的写法：
 
 * `0x08`：参考表写作 `BackSpace`，产品运行时与预置模型都写作 `Backspace`，采用产品写法。
@@ -205,7 +205,7 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
 **画布**坐标系使用，每张按键图都整体偏右这条边距。实测（issue #1129 的白露模型，模板匹配模型自己的
 键帽贴片）：G/R/E/W/Q 五个键的落点一致偏右 6.2–7.2 图素，与 `(1000 − 986) / 2 = 7` 吻合。
 
-修法放在渲染器而不是转换器：`bongocat-render::legacy_key_overlay_bounds` 由按键图自身尺寸算出这条边距
+修法放在渲染器而不是转换器：`peekapaw-render::legacy_key_overlay_bounds` 由按键图自身尺寸算出这条边距
 （窗口宽取该图较大的一边——按键图就是画布在窗口里的尺寸，窗口不会比它窄，作者不按画布尺寸设窗口时
 用的是包含它的正方形），双平台渲染器对每张按键图各建一个四边形缓冲。这样选而不是在转换时平移像素，
 有三个理由：转换产出的字节除合成外保持"源的像素"，与决策 5/6 的契约一致；已经装在 store 里的模型
@@ -227,7 +227,7 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
 - **`.rar`/`.7z`**：只有 zip 被真实需求驱动，与 ADR-0036 的范围一致。
 - **把 Mver 源就地"升级"成 BongoCat 模型**：本产品不做就地更新，导入永远是"新 id + 新目录"。
 - **修改运行时让 F1–F12 逐键解析**：转换输出按 `F1`…`F12` 命名以保留模型自己的区分度，但
-  `bongocat-live2d::key_name_candidates` 目前把功能键统一回退到 `Fn` 别名，因此逐键 F 图**暂时
+  `peekapaw-live2d::key_name_candidates` 目前把功能键统一回退到 `Fn` 别名，因此逐键 F 图**暂时
   不可达**。这是运行时的既有缺口，不由本次改动引入；未改运行时是因为仓库内没有任何数据能验证
   这个改动（预置模型只有 `Fn.png`，真实样本的键位表也不含功能键），先记录为后续项。
 
@@ -239,7 +239,7 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
    非 ASCII 路径只有合成测试覆盖。
 2. **Windows 已在 issue #1080 的修订中实机验证**（本机 Windows 11 / x86_64-pc-windows-msvc，
    `oxipng` 的 C 工具链在该平台构建通过并跑通了真实模型）。此项在本修订之前记录为未验证。
-3. **`gamepad` 的键位图目前不可达**：`bongocat-runtime` 只对键盘按键产生 `KeyPress`，手柄按键
+3. **`gamepad` 的键位图目前不可达**：`peekapaw-runtime` 只对键盘按键产生 `KeyPress`，手柄按键
    仅置 `left_hand_down`/`right_hand_down`/`stick_*_down`。转换输出与预置 gamepad 模型同名，
    但两者在当前运行时下都只是随包携带的资源。这是既有缺口，不由本 ADR 引入，也不在本 ADR 修复。
 4. **64 MiB 的读取上限没有基于实测压力测试**，取值依据是"真实模型的单文件是几 MB 量级"。
@@ -253,15 +253,15 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
 
 已完成（2026-09-17，本机 macOS / aarch64）：
 
-- `bongocat-model-store` 83 测试（`mver.rs` 新增 18 个单元测试 + `store.rs` 新增 5 个）：检测的两条
+- `peekapaw-model-store` 83 测试（`mver.rs` 新增 18 个单元测试 + `store.rs` 新增 5 个）：检测的两条
   证据与"配置了模式却没有模型"的跳过、模式文件夹摊在根上的布局、左右手共用键盘图集的
   `lefthand.length + index` 下标、没有 `keyboard/` 图集时按字节复制、合成后包根布局与
   `[128, 0, 127, 255]` 的合成像素、`over` 算子边界（不透明 / 全透明 / 半透明 / 空画布）、
   lossless 重编码在缩小文件的同时保持**每一个 alpha > 0 的像素逐通道不变**、鼠标键与非法码被
   跳过、缺 layer 时跳过绑定、重复绑定只写一次、符号链接被拒绝、归档来源不解压即转换、
   超限资源被拒绝、两个编码空间的键名。
-- **真实模型验证**：`cargo run -p bongocat-model-store --example model_conversion_smoke -- --source
-  /Users/ayang/Downloads/bongo_cat_mver_0.1.6_64`（也不带 `BONGOCAT_MVER_SAMPLE` 时由
+- **真实模型验证**：`cargo run -p peekapaw-model-store --example model_conversion_smoke -- --source
+  /Users/ayang/Downloads/bongo_cat_mver_0.1.6_64`（也不带 `PEEKAPAW_MVER_SAMPLE` 时由
   `converts_the_legacy_sample_named_by_the_environment` 覆盖）。逐模式结果：
   `standard` → 3 张纹理、15 张键位图（`Num1..Num7`/`KeyQ`/`KeyE`/`KeyR`/`Space`/`KeyA`/`KeyD`/
   `KeyS`/`KeyW`，与 `config.json` 的 15 条绑定逐个对应）、31 文件 / 1 081 672 字节 / 0.87 s；
@@ -270,14 +270,14 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
   `LeftTrigger`,`LeftTrigger2`} + `right-keys`{`East`,`North`,`RightTrigger`,`RightTrigger2`,
   `South`,`West`}、28 文件 / 1 082 753 字节 / 0.74 s。gamepad 的两个集合与仓库内
   `resources/models/gamepad/{left-keys,right-keys}` 的文件名**逐字符一致**；源目录未被修改。
-- `bongocat-app` 现在还验证：一个 Mver 源导入出 3 个模型、3 个不同 UUID、三条 metadata 的
+- `peekapaw-app` 现在还验证：一个 Mver 源导入出 3 个模型、3 个不同 UUID、三条 metadata 的
   `input_mode` 分别为 `standard`/`keyboard`/`gamepad`，改名只改变 title，模式在重启后仍从
   config 读回；普通包按 `left-keys`/`right-keys` 资源判定模式，缺少可用键图时导入失败。
-  `bongocat-ui` 验证三种模式的可见标签和 Badge 几何不改变卡片编辑面。
-- `bongocat-i18n` 的 `models.mver.mode.*` 继续用于标题后缀；`models.mode.*` 用于卡片 Badge 的
+  `peekapaw-ui` 验证三种模式的可见标签和 Badge 几何不改变卡片编辑面。
+- `peekapaw-i18n` 的 `models.mver.mode.*` 继续用于标题后缀；`models.mode.*` 用于卡片 Badge 的
   简短可见标签。两种 locale 键与占位符完全一致。
 - `cargo fmt --all --check`、三组 clippy（workspace `--all-targets --all-features` 与
-  `bongocat-app` 的 `storage-test-injection`/`production`）、`cargo test --locked --workspace`
+  `peekapaw-app` 的 `storage-test-injection`/`production`）、`cargo test --locked --workspace`
   （全部二进制全绿）、`cargo check --locked --workspace --release` 全部通过。
 
 **未运行**：Windows 编译与实机导入、`NSOpenPanel`/Windows 对话框的实机交互（本次没有改动选择器）、
@@ -287,7 +287,7 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
 
 已完成（2026-10-02，本机 Windows 11 / x86_64-pc-windows-msvc，issue #1080）：
 
-- **真实模型验证**：`cargo run --locked -p bongocat-model-store --example model_conversion_smoke
+- **真实模型验证**：`cargo run --locked -p peekapaw-model-store --example model_conversion_smoke
   -- --source <用户提供的菲比模型目录>`。该源此前被报成「模型包无效」；修复后被判为三模式的
   BongoCatMver 源，逐模式结果：`standard` → 126 文件 / 23 940 725 字节 / 0.17 s、
   `left-keys` 91 张；`keyboard` → 18 文件 / 516 461 字节 / 1.50 s、`left-keys` 3 张
@@ -295,10 +295,10 @@ BongoCatMver 的 `mode98_live2d_standard.cpp` 用
   `gamepad` → 47 文件 / 16 574 934 字节 / 0.08 s、`left-keys`/`right-keys` 各 6 张，
   与仓库内预置 gamepad 模型的按钮词表一致。`standard` 与 `gamepad` 的 entry 与源**逐字节相同**，
   只有含悬空 `Sound` 的 `keyboard` entry 被改写；源目录未被修改。
-- `bongocat-model-store` 新增测试：带注释的键位表仍被识别为 legacy 源且三种模式的绑定逐个
+- `peekapaw-model-store` 新增测试：带注释的键位表仍被识别为 legacy 源且三种模式的绑定逐个
   对应；注释移除只作用于字符串之外（URL、`\"` 转义、多字节中文注释、块注释保留换行、文件末尾
   无换行的注释）；非 JSON 与非 UTF-8 仍然不是 config；悬空 `Sound` 被丢弃而其余声明保留、
   能解析的 `Sound` 保持 entry 逐字节不变、越出包根的 `Sound` 留给包校验；含悬空音频的 legacy
   模式经完整导入事务安装成功且源文件不被改写。
-- `bongocat-app` 新增测试：带注释的 legacy 源经 `inspect_model_source` 报出三种模式（即进入模式
+- `peekapaw-app` 新增测试：带注释的 legacy 源经 `inspect_model_source` 报出三种模式（即进入模式
   选择对话框而非回退成包）并导入出 3 个模型；store 失败写入日志时携带 store 自己的码。

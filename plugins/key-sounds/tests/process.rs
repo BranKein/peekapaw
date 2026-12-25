@@ -1,5 +1,5 @@
 //! Real pipe protocol; the audio-device test is opt-in for hardware hosts.
-use bongocat_plugin_sdk::{
+use peekapaw_plugin_sdk::{
     ConfigValue, HostMessage, InputEventControl, PluginInputEvent, PluginOutput, Request, Response,
     read_frame, write_frame,
 };
@@ -15,7 +15,7 @@ struct Process {
 }
 impl Process {
     fn start() -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_bongocat-key-sounds"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_peekapaw-key-sounds"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -31,7 +31,7 @@ impl Process {
         };
         process.exchange(HostMessage::Handshake {
             protocol_version: 1,
-            id: "com.bongocat.key-sounds".into(),
+            id: "me.yeonhyuk.peekapaw.key-sounds".into(),
         });
         process
     }

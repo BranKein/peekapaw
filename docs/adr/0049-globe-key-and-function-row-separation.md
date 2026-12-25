@@ -29,7 +29,7 @@
    就是模型包自己的文件名主干（`pre-refactor:src/pages/main/index.vue:82`），所以一个提供
    `Function.png` 的模型在旧版里确实能画出地球键——只是已知的预置与社区模型都没有这张图。
 
-3. **地球键在 BongoCat 里完全不可达。** `bongocat-platform/src/macos.rs` 的 `map_key_code`
+3. **地球键在 BongoCat 里完全不可达。** `peekapaw-platform/src/macos.rs` 的 `map_key_code`
    没有 keycode `63` 的 arm，而 `FlagsChanged` 分支先查表再解码（同文件 `1636-1641`），查不到就计入
    `unmapped_keys` 丢弃。缺的只是这一个 arm：`ModifierDecoder` 早就认识 63（`modifier_family_bit`
    里有 `63 => MaskSecondaryFn`）。
@@ -46,8 +46,8 @@
 
 ### 1. 地球键 = `Globe`
 
-`bongocat-render` 新增 `GLOBE_KEY_USAGE: u16 = 0xff03`（`0xff00 | 0x03` 的折叠值）作为六处共用的
-唯一来源；`bongocat-runtime::PhysicalKey::GLOBE` 就是它，`bongocat-platform` 的 keycode 表也引用它
+`peekapaw-render` 新增 `GLOBE_KEY_USAGE: u16 = 0xff03`（`0xff00 | 0x03` 的折叠值）作为六处共用的
+唯一来源；`peekapaw-runtime::PhysicalKey::GLOBE` 就是它，`peekapaw-platform` 的 keycode 表也引用它
 而不是重写数值。
 
 不叫 `Fn`：见事实 4。不叫 `GlobeKey`：词表里没有 `*Key` 后缀，而 `KeyA`…`KeyZ` 是 W3C
@@ -105,9 +105,9 @@ Raw Input 从不报告它，没有可映射的码。
 3. **`Function.png` 兼容路径只有单元测试覆盖**：没有真实用户数据根里的旧模型样本，`Function.png` 在
    野外是否存在也不确定（它从未随任何已知模型出厂）。
 4. **`Fn` 这个名字仍然容易误读**：它读起来像 Fn 键。本 ADR 选择不动它（改名会回归现存模型），代价是
-   文档必须反复强调；`bongocat-live2d::key_name_candidates` 的文档注释已写明这一点。
+   文档必须反复强调；`peekapaw-live2d::key_name_candidates` 的文档注释已写明这一点。
 5. **地球键归左手**：与其余键盘区一致，但爪部落点没有实机观感确认。
-6. **`bongocat-overlay` 的预览工具不认地球键**（`preview_input_bindings`，
+6. **`peekapaw-overlay` 的预览工具不认地球键**（`preview_input_bindings`，
    `macos/switch_preview.rs` / `windows/switch_preview.rs`）。该表停留在 ADR-0041 之前的形态，
    连 F1–F12 都没有，也不感知键位图，
    ADR-0042 残余风险 4 已记录它是人工诊断工具、本次未收敛。`just preview` 因此不覆盖地球键。
@@ -116,21 +116,21 @@ Raw Input 从不报告它，没有可映射的码。
 
 已完成（2026-09-19，本机 macOS / aarch64）：
 
-- `bongocat-live2d` 55 测试（新增 2）：
+- `peekapaw-live2d` 55 测试（新增 2）：
   `the_globe_key_never_shares_an_image_with_the_function_row` 断言 `0xff03` 的候选恰为
   `["Globe", "Function"]`、F1–F24 的候选不含 `Globe`/`Function`，并用合成资源断言 `Fn.png` 画不出
   地球键、`Globe.png` 与 `Function.png` 都画不出功能键；
   `every_key_image_name_the_conversion_can_install_resolves_to_a_key`（见 ADR-0050）。
-- `bongocat-platform` 62 测试（新增 1）：
+- `peekapaw-platform` 62 测试（新增 1）：
   `this_adapter_reports_f1_through_f20_and_the_globe_key_only` 遍历全部 `u16` keycode，断言可达功能键
   恰为 `0x3a..=0x45` ∪ `0x68..=0x6f`（F1–F20），且 `0xff03` 是唯一不在 `0x07` 页的产出；
   `mac_key_codes_map_to_usb_hid_usages` 补 `map_key_code(63) == Some(PhysicalKey::GLOBE)`。
-- `bongocat-runtime` 74 测试（新增 1）：
+- `peekapaw-runtime` 74 测试（新增 1）：
   `the_globe_key_projects_through_the_model_snapshot_like_any_other_key` 走完
   input → binding → `model_snapshot`，证明这条路径不按下标索引 usage、不窄化成 `u8`，且未绑定时完全惰性。
-- `bongocat-app` `--lib`（新增 1）：`the_globe_key_binds_only_for_a_model_that_ships_its_image` 断言
+- `peekapaw-app` `--lib`（新增 1）：`the_globe_key_binds_only_for_a_model_that_ships_its_image` 断言
   四个预置/已安装模型都不绑地球键，而提供 `Globe.png` 或 `Function.png` 的模型绑到左手。
-- `bongocat-model`（新增 2）：`the_globe_key_image_is_renamed_from_its_pre_rename_stem` 断言
+- `peekapaw-model`（新增 2）：`the_globe_key_image_is_renamed_from_its_pre_rename_stem` 断言
   `Function.png` → `Globe.png` 且 `Fn.png` 原样保留。
 - **变异验证**：6 处改动逐个还原（删命名 arm、删 keycode arm、删归一化项、把 `BackSlash` 改回旧拼写、
   删 F13 arm、删绑定语句），对应测试全部变红（exit 101），随后逐个还原并复核文件内容一致。

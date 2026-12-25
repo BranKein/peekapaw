@@ -32,7 +32,7 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
 - macOS 自定义按钮文案会被保留（`OkCancelCustom` 映射为前两个按钮标题）；Windows **不会**保留，
   因为自定义标题来自 `TaskDialogIndirect`，而它只由 ComCtl32 v6 导出。`rfd` 自身文档要求同时
   启用 `common-controls-v6` feature **并**在应用 manifest 中声明 ComCtl32 v6 依赖。原始调研
-  认为本产品两者都不具备（`crates/bongocat-app/windows/bongocat-app.rc` 不含该 dependency，
+  认为本产品两者都不具备（`crates/peekapaw-app/windows/peekapaw-app.rc` 不含该 dependency，
   依赖声明也没有该 feature），所以当时 Windows 只显示系统标准 OK/Cancel 两个按钮；2026-09-15
   复查发现 manifest 前提实际由 `gpui-pre` 静态库满足，只补了 feature，见「Windows 按钮文案
   修正」。
@@ -41,7 +41,7 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
   （只实现 `windows_core::Free`），必须显式 `CloseHandle`。用户按引导勾选「以管理员身份运行此
   程序」后新进程的令牌就是 elevated，与提示承诺的状态一致，同时也能正确识别在提权 shell 中启动
   的情况。
-- 现有可复用能力：`bongocat-platform::input_monitoring_permission`
+- 现有可复用能力：`peekapaw-platform::input_monitoring_permission`
   （`CGPreflightListenEventAccess`，只读）、`request_input_monitoring_permission`
   （`CGRequestListenEventAccess`）、`rfd`（目录选择已使用的既有依赖）、
   `opener 0.9.0` 的 `reveal`（既有依赖且已启用 feature，用于在资源管理器中定位可执行文件）。
@@ -49,11 +49,11 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
 
 ## 决策
 
-- 检查与提示全部放在 `bongocat-platform` 的私有 `startup_permission` adapter：
+- 检查与提示全部放在 `peekapaw-platform` 的私有 `startup_permission` adapter：
   只暴露项目自有的 `StartupPermissionPrompt`、`StartupPermissionStatus`、
   `STARTUP_PERMISSION_CAPABILITY`、`startup_permission_available()` 和
   `check_startup_permission()`。`rfd`、`windows` token API 和 AppKit 类型都不离开该 adapter。
-- 文案由 `bongocat-app` 从翻译目录构造后传入 adapter，沿用 `SystemMenuPresentation` 的既有模式；
+- 文案由 `peekapaw-app` 从翻译目录构造后传入 adapter，沿用 `SystemMenuPresentation` 的既有模式；
   adapter 不读取配置、不持有产品文案。
 - 两平台都先做只读查询，再决定是否提示：
 
@@ -100,9 +100,9 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
   进程 `EXC_CRASH (SIGABRT)`、`abort() called`；应用日志只有 `started` 紧跟 `panicked`
   （release profile 的 `panic = "abort"` 把 panic 变成 abort）。
 - 崩溃报告的帧偏移以「同源码重新链接的二进制」反查：本地用同一源码做
-  `cargo rustc --release -p bongocat-app --bin bongocat-app -- -C strip=none`（`__text` 大小
+  `cargo rustc --release -p peekapaw-app --bin peekapaw-app -- -C strip=none`（`__text` 大小
   `0xd901e4` 与已安装产物逐字节一致）后用 `atos` 得到：
-  `bongocat_app::main` → `gpui::Application::run` → `gpui_macos::platform::MacPlatform::run` →
+  `peekapaw_app::main` → `gpui::Application::run` → `gpui_macos::platform::MacPlatform::run` →
   `objc::runtime::Object::get_mut_ivar` → panic → abort。
 - 用同一份代码重建并触发同一条件，panic 消息为：
   `panicked at objc-0.2.7/src/runtime.rs:503:25: Ivar platform not found on class NSApplication`。
@@ -140,7 +140,7 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
 
 - 移除 `main` 在 `gpui_application.run` 之前的同步调用；语言在主线程解析一次，检查改由 GPUI
   run loop 内（overlay、设置服务、系统菜单、update worker 均已启动、`ProductCoordinator`
-  已注册之后）spawn 的专用 worker 线程执行，线程名 `bongocat-startup-permission`。
+  已注册之后）spawn 的专用 worker 线程执行，线程名 `peekapaw-startup-permission`。
 - 只读平台查询（`CGPreflightListenEventAccess` / `TokenElevation`）与提示文案构造随 worker
   一起移入后台；`CGRequestListenEventAccess` 仍严格位于用户点击引导按钮之后，满足 ADR-0024。
 - Worker 线程刻意 detached：原生对话框由 OS 持有、没有可用的远程取消通道，若在退出时 join，
@@ -181,7 +181,7 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
 
 - 单元测试覆盖 `rfd` 结果到选择的映射：自定义标签、标准 OK/Cancel 对以及关闭窗口/未知标签都不能
   被误判为「已授权」，并固定能力名的稳定取值。
-- `bongocat-i18n` 目录测试保证中英两份目录键集与占位符一致，`bongocat-app` 侧测试保证本平台用到
+- `peekapaw-i18n` 目录测试保证中英两份目录键集与占位符一致，`peekapaw-app` 侧测试保证本平台用到
   的四个键在两种语言下都有非空、非键名回退的文案。
 - `RunOptions` 测试固定：`--startup-permission-smoke` 不打开设置窗口且标记为自动化运行，
   `--run-seconds 0` 保持交互式，其余被接受的参数都判定为 harness 运行。
@@ -190,7 +190,7 @@ Settings 和 Diagnostics 里投影状态，用户必须自己发现问题。
 - 崩溃回归的验证方式（自动测试无法覆盖「用户点击原生弹框」）：用同一源码重新链接出带符号的
   release 二进制并用 `atos` 反查崩溃报告帧偏移；以及「请求弹框但不等待答复」的运行确认产品可正常
   启动并干净退出。
-- 可重复验收命令：`cargo run -p bongocat-app -- --startup-permission-smoke`，在授权前应输出
+- 可重复验收命令：`cargo run -p peekapaw-app -- --startup-permission-smoke`，在授权前应输出
   `missing`，授权后应输出 `available`；该命令不弹框、不写入任何产品状态。
 - 发布前必须在真实设备补足下列人工验收（当前环境无法代替）：
   - macOS 12+：未授权启动出现原生提示；「打开系统设置」落点为「隐私与安全性 → 输入监控」且产品
@@ -212,11 +212,11 @@ Windows 走 `MessageBoxW`、只显示系统标准 OK/Cancel。「替换边界」
 - **manifest 前提本已满足**：`gpui-pre` 的静态库（`gpui.lib`）内嵌了一份完整应用 manifest
   （`asInvoker`、Windows 10 `supportedOS`、PerMonitorV2 DPI、SegmentHeap、ComCtl32 v6 的
   Common-Controls 依赖），链接期已进入 executable。原始调研只检查了产品自有
-  `bongocat-app.rc`，漏看了这条来源。
+  `peekapaw-app.rc`，漏看了这条来源。
 - **feature 是唯一缺口**：为 `rfd` 启用 `common-controls-v6`（仅为 `windows-sys` 增加
   `Win32_UI_Controls` gateway，不新增 crate）。
 
-曾尝试在 `bongocat-app.rc` 追加自有 manifest（`1 24`），与 gpui 的 manifest 资源
+曾尝试在 `peekapaw-app.rc` 追加自有 manifest（`1 24`），与 gpui 的 manifest 资源
 （同 ID 1）冲突，链接报 `CVT1100 duplicate resource: MANIFEST, name 1`；已回退。不得再为
 manifest 另加来源。
 
@@ -237,7 +237,7 @@ manifest 另加来源。
   （flush 配置、停 runtime、join 服务）后进程退出，不绕过任何清理步骤；兼容性开关需要重启
   才生效，退出与按钮承诺一致。`reveal` 失败时保持运行（同「提示失败仅相当于选择稍后」的
   既有语义），用户可以再次尝试。macOS 主按钮只打开系统设置，没有退出承诺，行为不变。
-- 验证：workspace 构建链接通过；链接产物 `bongocat_app.exe` 内含且仅含一份 RT_MANIFEST，
+- 验证：workspace 构建链接通过；链接产物 `peekapaw_app.exe` 内含且仅含一份 RT_MANIFEST，
   内容即 gpui 的 ComCtl32 v6 manifest。
 
 ## 主题外观修正（2026-09-18）
@@ -275,7 +275,7 @@ macOS 的 `rfd` 无父窗口消息框（同步与异步都是）最终调用 `CF
 
 - 根因证据：`rfd 0.17.2` 源码调用链 + 实机截图（应用深色、提示浅色）与该路径「只跟随系统外观」
   的行为一致；SDK 头文件确认 `NSAlert` 返回值与绑定常量的出入。
-- `cargo check` / `cargo clippy --all-targets -p bongocat-platform` 通过；platform 全部单测通过，
+- `cargo check` / `cargo clippy --all-targets -p peekapaw-platform` 通过；platform 全部单测通过，
   含更新后的 contract 测试：仍禁止 `rfd::MessageDialog::new`、要求 macOS 模块经 `run_on_main`
   呈现、禁止回退 `AsyncMessageDialog`。
 - 深浅两色下弹框外观的实机肉眼验收未完成，归入 ADR-0048 既有的「双平台实机主题验收」门禁。
@@ -292,11 +292,11 @@ macOS 的 `rfd` 无父窗口消息框（同步与异步都是）最终调用 `CF
 是否继续送达的那一个状态（背景第 2 条与本 ADR 决策表）。
 
 因此契约改为 `SettingsInputCapability { name, available }`，`name` 取自
-`bongocat_platform::STARTUP_PERMISSION_CAPABILITY`（macOS `input_monitoring`、Windows
+`peekapaw_platform::STARTUP_PERMISSION_CAPABILITY`（macOS `input_monitoring`、Windows
 `administrator`），`available` 取自 `startup_permission_available()`（macOS TCC preflight、
 Windows `TokenElevation`）。带来的约束：
 
-- 平台差异只留在 adapter 内。`bongocat-app` 的投影函数因此不再有 `cfg` 分支，报告方
+- 平台差异只留在 adapter 内。`peekapaw-app` 的投影函数因此不再有 `cfg` 分支，报告方
   （About 页复制的 JSON）也只读 protocol 类型，两个平台的措辞不会各自漂移。
 - 应用日志的 `input/permission_unavailable` 与 `input/status_changed` 记录用
   `source=<capability>` 说明是哪一个能力，code 承担「具备/缺失」；不再拼出
@@ -307,7 +307,7 @@ Windows `TokenElevation`）。带来的约束：
 
 ## 替换边界
 
-替换点只有 `bongocat-platform` 的私有 `startup_permission` adapter 和 `bongocat-app` 的文案
+替换点只有 `peekapaw-platform` 的私有 `startup_permission` adapter 和 `peekapaw-app` 的文案
 构造。升级 `rfd` 时只需复验 **Windows** 侧：无父窗口消息框仍为原生实现、在
 `common-controls-v6` + ComCtl32 v6 manifest 齐备时仍通过 `TaskDialogIndirect` 显示自定义按钮、
 manifest 缺失时仍回退到 `MB_OKCANCEL` 且结果被当作「稍后设置」、以及无父窗口路径仍不需要应用
@@ -341,7 +341,7 @@ adapter 之外不得依赖 `rfd` 类型。升级 `objc2-app-kit` 时必须复验
 
 ## macOS 引导流程换成 permission-flow（2026-09-30，ADR-0078）
 
-提示壳不变：仍是主线程 `NSAlert`，文案仍由 `bongocat-app` 从翻译目录构造，worker 生命周期、
+提示壳不变：仍是主线程 `NSAlert`，文案仍由 `peekapaw-app` 从翻译目录构造，worker 生命周期、
 「不做任何持久化」「已授权则不提示」的判定依据都不变。变化只有三处：
 
 - macOS 的「授权/去设置」动作由「`CGRequestListenEventAccess` + `NSWorkspace` 打开输入监控面板」

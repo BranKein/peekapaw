@@ -35,7 +35,7 @@ assets。应用必须手工保证四个 source 的类型一致，manifest、impo
   Zed `gpui 0.2.2` revision `93d745668805029476e6d7fbb19652116fed51de`。因此项目不再直接
   覆写 GPUI，但也不把该传递包误记为 crates.io 包名 `gpui = 0.2.2`。
 - 2026-09-19：`gpui-kit` 由 `=0.6.1` 升级到 `=0.6.4`（v0.6.2 功能版与 v0.6.4 补丁的
-  最新稳定版；无 breaking API 变化），升级范围仍在 `bongocat-ui` 与 `bongocat-app`，
+  最新稳定版；无 breaking API 变化），升级范围仍在 `peekapaw-ui` 与 `peekapaw-app`，
   不改变本 ADR 的替换边界。
 - 2026-09-22：`gpui-kit` 由 `=0.6.4` 升级到 `=0.6.6`（crates.io 最新非 yanked 稳定版；
   v0.6.5/v0.6.6 为补丁：masked label 跳过高亮，以及把 `gpui-pre` 改为 `=0.3.6` 精确
@@ -43,7 +43,7 @@ assets。应用必须手工保证四个 source 的类型一致，manifest、impo
   gpui-component/gpui-kit-assets `0.6.6` 与 `gpui-pre 0.3.6`（Zed 快照
   `bcf6582ce3500df93a8a39366640173e6786cea6`，`zed-version` 仍为 `0.2.2`）在本次
   `cargo update` 前已由此前一次完整 `cargo update` 解析到位，本次无 diff；v0.6.6 的
-  `=0.3.6` 约束恰好与既有解析一致。升级范围仍在 `bongocat-ui` 与 `bongocat-app`，
+  `=0.3.6` 约束恰好与既有解析一致。升级范围仍在 `peekapaw-ui` 与 `peekapaw-app`，
   不改变本 ADR 的替换边界。
 - 2026-09-24：`cargo search gpui-kit --limit 1` 与 `cargo info gpui-kit` 仍显示 crates.io
   最新稳定版为 `0.6.6`，但该 release 不含上游后来合并的 `SettingGroup::variant()` 与
@@ -94,7 +94,7 @@ assets。应用必须手工保证四个 source 的类型一致，manifest、impo
   inspector 和 test-support 等可选 feature 不启用。其 native facade 还会引入配套 HTTP client
   与 TLS 传递依赖；这些依赖不得进入 BongoCat 的业务 API。
 - 当时保留项目 AccessKit bridge、typed command/snapshot 和独立 overlay 边界；`Application::new_inaccessible` 通过 `gpui_kit::platform` 构造。ADR-0054 后项目桥接已退役，`new_inaccessible` 只作为禁用 GPUI adapter 的兼容选择保留，不再形成 BongoCat 的辅助功能 contract。
-- 替换边界限定在 `bongocat-ui` 与 `bongocat-app` 的窗口入口。上游停止维护、许可证变化或
+- 替换边界限定在 `peekapaw-ui` 与 `peekapaw-app` 的窗口入口。上游停止维护、许可证变化或
   GPUI 版本不兼容时，只替换这一 UI 边界，不向 runtime、config、model 或 renderer 扩散
   GPUI Kit 类型。
 

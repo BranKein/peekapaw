@@ -1,11 +1,11 @@
 # 本地化文案书写规范
 
-> **文档性质：规范性约定。** 本文只约束 `crates/bongocat-i18n/locales/*.json` 里的 UI 文案
+> **文档性质：规范性约定。** 本文只约束 `crates/peekapaw-i18n/locales/*.json` 里的 UI 文案
 > 怎么写。目标架构仍以 `docs/technical-design.md` 和 `docs/adr/` 为准；
 > catalog 的结构、key 命名与占位符规则见
 > `docs/adr/0012-json-localization.md`。
 
-适用范围：`crates/bongocat-i18n/locales/` 下的全部语言资源。**新增文案一律遵守**，
+适用范围：`crates/peekapaw-i18n/locales/` 下的全部语言资源。**新增文案一律遵守**，
 不因语言而异。
 
 ## 1. 省略号：一律三个点
@@ -26,7 +26,7 @@
   在非中文字体下还可能被拆成两个独立字形。
 - 文案里没有需要区分"三个点"和"六个点"的语义，长度差异纯属排版习惯。
 
-示例（`crates/bongocat-i18n/locales/zh-CN.json`）：
+示例（`crates/peekapaw-i18n/locales/zh-CN.json`）：
 
 ```json
 {

@@ -32,9 +32,9 @@ issue 同时给出了边界：未设置名称的行仍显示现在的编号，�
 解析失败、走「最新有效备份 → 默认配置」并丢掉用户设置——与 ADR-0079 §1 同一理由。
 
 行身份用完整的 `ModelIdentity` 加 `behavior_id`，与快捷键绑定、随机播放勾选共用**同一种拼法**
-（`bongocat_config::ModelBehaviorAction::behavior_id`）。这一层是刻意的：这个字符串在配置里出现于三个
+（`peekapaw_config::ModelBehaviorAction::behavior_id`）。这一层是刻意的：这个字符串在配置里出现于三个
 地方，任何一处另写一个格式化函数就是「同一声明顺序下指两个行为」或「模型更新后指错行为」两种故障的来源，
-而且两者都不会编译失败。窗口侧与应用侧都走 `bongocat-config` 那个唯一的实现。
+而且两者都不会编译失败。窗口侧与应用侧都走 `peekapaw-config` 那个唯一的实现。
 
 校验：模型 id 合法、`behavior_id` 可解析、一个模型的一个行为最多一行、名字 trim 后非空、限长
 `MODEL_BEHAVIOR_NAME_MAXIMUM_CHARS`（64）、不含控制字符。名字是行自己的显示文本，超长或不可打印都会变成
@@ -98,15 +98,15 @@ snapshot 只带**当前模型**的已命名行，由配置的 catalog entry 过�
 - 快捷键页面的三个控件、tab 序号、录制语义、播放与清除都不变。
 - 名字是纯显示文本：runtime 不感知它，改名不触碰 shortcut table，也不取消正在进行的录制。
 - 自动化契约全部落在真实实现上：
-  - `bongocat-config`（`a_configuration_written_before_behaviors_could_be_named_still_loads`、
+  - `peekapaw-config`（`a_configuration_written_before_behaviors_could_be_named_still_loads`、
     `a_behavior_name_is_parsed_bounded_and_held_once_per_behavior`）从序列化后的当前默认里删掉该字段，
     模拟旧文档的字节，并钉住解析、长度、可打印性与「一个行为一行」；
-  - `bongocat-app`（`a_behavior_name_is_stored_and_read_back_for_its_own_model`、
+  - `peekapaw-app`（`a_behavior_name_is_stored_and_read_back_for_its_own_model`、
     `renaming_the_same_behavior_replaces_its_row`、
     `clearing_a_behavior_name_removes_its_row`、
     `the_same_behavior_of_two_models_is_two_rows`、`a_name_is_trimmed_before_it_is_stored`）覆盖写入、
     覆盖写、清除、跨模型与 trim；
-  - `bongocat-ui`（`a_named_behavior_shows_its_name_instead_of_its_number`、
+  - `peekapaw-ui`（`a_named_behavior_shows_its_name_instead_of_its_number`、
     `an_unnamed_behavior_keeps_its_numbered_label`、
     `a_name_only_lands_on_the_behavior_it_belongs_to`、
     `naming_a_behavior_leaves_its_binding_and_play_control_alone`、

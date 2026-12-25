@@ -52,7 +52,7 @@ def host_triple_for(platform, machine):
 def prepare_catalog():
     triple = host_triple()
     CATALOG_DIRECTORY.mkdir(parents=True, exist_ok=True)
-    packaging = ["cargo", "run", "--locked", "-q", "-p", "bongocat-plugin-packaging", "--"]
+    packaging = ["cargo", "run", "--locked", "-q", "-p", "peekapaw-plugin-packaging", "--"]
     command = packaging + [
         "catalog",
         "dev",
@@ -110,9 +110,9 @@ def main():
     try:
         triple, catalog_directory = prepare_catalog()
         environment = os.environ.copy()
-        environment["BONGOCAT_PLUGIN_DEV_DIRECTORY"] = str(catalog_directory)
-        environment.setdefault("BONGOCAT_PLUGIN_TEST_ROOT", str(ROOT))
-        environment.setdefault("BONGOCAT_PLUGIN_SMOKE_REQUIRE_CARDS", "1")
+        environment["PEEKAPAW_PLUGIN_DEV_DIRECTORY"] = str(catalog_directory)
+        environment.setdefault("PEEKAPAW_PLUGIN_TEST_ROOT", str(ROOT))
+        environment.setdefault("PEEKAPAW_PLUGIN_SMOKE_REQUIRE_CARDS", "1")
         print(
             f"Using in-repository plugins ({triple})",
             file=sys.stderr,

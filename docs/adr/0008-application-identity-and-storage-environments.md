@@ -25,7 +25,7 @@ Production
 ```
 
 工作区内直接执行的 Cargo 命令默认选择 Development；Production build/package 必须显式启用
-`bongocat-app/production` Cargo feature。环境选择不依赖进程环境变量；应用启动后不能通过 CLI、
+`peekapaw-app/production` Cargo feature。环境选择不依赖进程环境变量；应用启动后不能通过 CLI、
 环境变量或设置项切换环境。packaging 的 `--environment` 只作为产品 CLI 校验并映射为上述 feature。
 正式启动 API 只从当前平台与该编译期环境解析数据根，不接受调用方传入 `StorageLayout` 或路径。
 需要隔离临时根目录的进程级测试必须显式启用 `storage-test-injection`，该能力不进入默认产品
@@ -77,7 +77,7 @@ BongoCat 不读取或导入旧 Tauri/Pinia 配置。配置 JSON 键统一使用 
 - 旧配置目录和字段只保留为历史行为参考，不进入生产 dependency graph 或发布产物。
 - 用户模型仍可通过受验证的显式导入流程加入；不会根据旧配置路径自动发现或搬运。
 - 工作区直接 Cargo 命令默认 Development；Production build/package 必须显式启用
-  `bongocat-app/production`。
+  `peekapaw-app/production`。
 - Production 构建不能携带存储根注入能力；需要隔离临时数据根的进程级测试必须使用独立 Development 测试产物并显式启用 `storage-test-injection`。
 - 开发过程中产生的旧 schema 或中间数据需要删除并重新生成，不属于产品兼容输入。
 

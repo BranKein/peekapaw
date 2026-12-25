@@ -226,7 +226,7 @@ fn reject_trailing(mut arguments: impl Iterator<Item = std::ffi::OsString>) -> R
 }
 
 fn usage() -> &'static str {
-    "usage:\n  bongocat-cubism-bindgen check-fixtures\n  bongocat-cubism-bindgen refresh-fixtures\n  bongocat-cubism-bindgen generate --header <absolute-path> --expected-header-sha256 <sha256> --target <rust-target> --output-directory <new-absolute-directory>"
+    "usage:\n  peekapaw-cubism-bindgen check-fixtures\n  peekapaw-cubism-bindgen refresh-fixtures\n  peekapaw-cubism-bindgen generate --header <absolute-path> --expected-header-sha256 <sha256> --target <rust-target> --output-directory <new-absolute-directory>"
 }
 
 fn find_target(name: &str) -> Result<Target> {

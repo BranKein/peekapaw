@@ -16,7 +16,7 @@ overlay 仍只发送右键请求，runtime、settings service 和 renderer 不�
 
 ### 一棵 popup 根，一个 owner
 
-`bongocat-platform::SystemMenu` 是唯一的托盘/菜单 owner，持有 `TrayIcon`、一个 `muda::Menu` 根、
+`peekapaw-platform::SystemMenu` 是唯一的托盘/菜单 owner，持有 `TrayIcon`、一个 `muda::Menu` 根、
 一个模型窗口 `Submenu`、一套菜单项、`MenuEvent` receiver 和强类型事件队列。托盘图标和模型窗口右键
 都展示这同一棵菜单树：
 
@@ -77,7 +77,7 @@ overlay 仍只发送右键请求，runtime、settings service 和 renderer 不�
 
 ## 替换边界
 
-替换点只有 `crates/bongocat-platform/src/system_menu_native.rs` 与 overlay 的 `HasWindowHandle` 实现。
+替换点只有 `crates/peekapaw-platform/src/system_menu_native.rs` 与 overlay 的 `HasWindowHandle` 实现。
 升级 `muda`/`tray-icon` 时必须重新验证共用菜单根、菜单项父级关系、析构顺序、同一个 `MenuEvent`
 receiver、Windows GUID/tooltip 缺陷、主线程约束、macOS `NSView` 生命周期和两个平台的实机菜单层级；
 不能退回由 overlay 持有菜单或把第三方类型泄漏到 runtime/UI。

@@ -17,7 +17,7 @@ Public keys are not secrets. Private keys and their passwords belong only in Git
 Actions secrets. Generate an application key pair with:
 
 ```sh
-just keygen ~/.bongocat/release.key
+just keygen ~/.peekapaw/release.key
 ```
 
 Replace `app.pub` with the generated public file after verifying the key ID.

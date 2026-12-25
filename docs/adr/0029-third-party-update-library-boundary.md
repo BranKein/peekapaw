@@ -48,7 +48,7 @@ detached Ed25519 清单签名、Development/Production channel 绑定、单调 `
   > 工具（无 `Extract`、无 `MoveAll`），这些能力只在它自己的 `update()` 编排内部使用」。该结论
   > **错误**，且是我此前一次 BSD `grep` 误用（`\|` 交替在 BSD grep 的 BRE 下不生效）造成的假阴性。
   > 上述可见性与行为均已重新按源码确认，并由
-  > `crates/bongocat-update/tests/multi_file_install_capability.rs` 在本机实测锁定。
+  > `crates/peekapaw-update/tests/multi_file_install_capability.rs` 在本机实测锁定。
 - 未启用任何 HTTP client feature 时 `self_update` **无法编译**，上游使用无条件 `compile_error!`。
   因此依赖它就必然引入其网络层。
 - 依赖 `ureq` feature 时，`self_update` 声明
@@ -63,7 +63,7 @@ detached Ed25519 清单签名、Development/Production channel 绑定、单调 `
 
 ## 决策
 
-- 删除 `bongocat-update` 的全部现有实现（9 个模块、4615 行），改为基于 `self_update 1.3.0`
+- 删除 `peekapaw-update` 的全部现有实现（9 个模块、4615 行），改为基于 `self_update 1.3.0`
   的薄封装。保留 crate 名称与诊断契约，其余全部替换。
 - 采用 `self_update` 的**完整信任模型**：`zipsign` ed25519 归档签名。不再有 detached 清单签名、
   不再有先验签后解析、不再有 manifest v1 schema 与 1 MiB 上限。
@@ -115,13 +115,13 @@ feature 与 `signatures` feature、install 阶段的 stash 回滚覆盖这些点
 已完成（2026-09-13）：
 
 - 依赖解析与编译：`self_update 1.3.0` 在 Rust 1.97.1 下与项目精确 pin 无冲突，
-  `cargo check -p bongocat-update` 通过。
+  `cargo check -p peekapaw-update` 通过。
 - 真实编译图增量实测为 +17 个包，且 `reqwest` / `aws-lc-rs` / `cmake` / `tower-http` /
   `cookie_store` / `rustls-platform-verifier` 均不在图中。
 - `cargo fmt --all --check` 通过。
 - `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` 零警告。
 - `cargo test --locked --workspace` 全部通过：497 passed / 0 failed / 5 ignored。新增 13 个单元
-  测试覆盖 channel 门禁、签名密钥失败关闭、错误码稳定性与诊断计数；既有 `bongocat-app` 诊断
+  测试覆盖 channel 门禁、签名密钥失败关闭、错误码稳定性与诊断计数；既有 `peekapaw-app` 诊断
   测试保持通过。
 - `cargo check --locked --workspace --release` 通过。
 - `./tools/check-dependencies.sh` 通过：四个首发 target 的 release 依赖树均无
@@ -142,26 +142,26 @@ feature 与 `signatures` feature、install 阶段的 stash 回滚覆盖这些点
   `Test workspace (ubuntu-latest)` / `(macos-latest)` / `(windows-latest)`、
   `Check dependency policy` 与全部平台 smoke。
 
-- `bongocat-config::StorageLayout` 的 `update_staging` 字段（`<env>/updates/staging/`）已移除：
+- `peekapaw-config::StorageLayout` 的 `update_staging` 字段（`<env>/updates/staging/`）已移除：
   `staging` 模块删除后该字段无任何写入方，`create_directories`、环境形状断言与 0700 权限断言
   已同步更新。
-- `RELEASE_BINARY_NAME` 原先声明为 `BongoCat`，与实际发布的可执行文件 `bongocat-app` 不一致。
+- `RELEASE_BINARY_NAME` 原先声明为 `BongoCat`，与实际发布的可执行文件 `peekapaw-app` 不一致。
   由于 `self_update` 用它派生 Windows 归档内的提取路径，这个偏差会让第一次真实更新在解压阶段
-  失败。已改为 `bongocat-app`，并新增 `tools/tests/test_update_release_contract.py` 把这层
-  编译期不可见的耦合固定下来：二进制名 ↔ `bongocat-app` 包名 ↔ `build-windows.ps1` 的 exe 名、
+  失败。已改为 `peekapaw-app`，并新增 `tools/tests/test_update_release_contract.py` 把这层
+  编译期不可见的耦合固定下来：二进制名 ↔ `peekapaw-app` 包名 ↔ `build-windows.ps1` 的 exe 名、
   bundle 名 ↔ `package-macos.sh` 的 `.app` 名、仓库 owner/name ↔ workspace manifest 的
   `repository`、四个 target ↔ `deny.toml` 的 `[graph] targets`。
 - 上述最后两项（`update_staging` 移除、`RELEASE_BINARY_NAME` 对齐与契约测试）由 run `34740872994`
   （commit `fe5a5de`）覆盖，同为 **23/23 作业全绿**；其中 `Validate shared fixtures` 作业运行
   `python3 -m unittest discover -s tools/tests`，即新增的契约测试已在 CI 上执行并通过。
-- `MoveAll` 的事务语义已在本机实测，不依赖文档：`crates/bongocat-update/tests/multi_file_install_capability.rs`
+- `MoveAll` 的事务语义已在本机实测，不依赖文档：`crates/peekapaw-update/tests/multi_file_install_capability.rs`
   验证「可执行文件 + 资源文件」两条移动全部生效，以及第二条源缺失时第一条已应用的移动被回滚、
   未被触及的目标保持原内容。该测试**不覆盖**本项目尚未实现的多文件编排路径，只锁定库原语语义。
-- 两种发行资产布局已在本机实测：`crates/bongocat-update/tests/archive_layout_capability.rs`
+- 两种发行资产布局已在本机实测：`crates/peekapaw-update/tests/archive_layout_capability.rs`
   用库自身的 `Extract` 验证 macOS 归档整包解压后 `BongoCat.app/` 位于归档根并携带
-  `Contents/Resources/`、Windows 归档根级的 `bongocat-app.exe` 可被取出、以及多包一层目录时
+  `Contents/Resources/`、Windows 归档根级的 `peekapaw.exe` 可被取出、以及多包一层目录时
   失败且目标目录保持为空。这三项均不依赖网络或签名密钥。
-- 完整安装链路已在本机端到端演练（`crates/bongocat-update/tests/local_install_rehearsal.rs`）：
+- 完整安装链路已在本机端到端演练（`crates/peekapaw-update/tests/local_install_rehearsal.rs`）：
   用 `backends::custom`（未门控，可接任意 `ReleaseSource`）配合一个只回放固定字节的 loopback
   HTTP 服务，跑通**资产按 target triple 选择 → 下载 → 按扩展名识别归档 → 解压配置路径 → 安装**
   全链路，且使用的就是生产常量 `RELEASE_BINARY_NAME` / `RELEASE_BUNDLE_NAME`。两项覆盖：
@@ -189,7 +189,7 @@ feature 与 `signatures` feature、install 阶段的 stash 回滚覆盖这些点
      再从解压根取 `bundle_path_in_archive`，因此归档根必须是 `BongoCat.app/` 目录
      （注意 `Extract::extract_file` 只能取单个文件，取目录会失败——这就是 bundle 模式用
      `extract_into` 的原因）。单文件模式下 `bin_path_in_archive` 由 `bin_name` 派生为
-     `bongocat-app.exe`，裸文件或归档内的该路径都必须是**根级**，多套一层目录会直接报错而非
+     `peekapaw.exe`，裸文件或归档内的该路径都必须是**根级**，多套一层目录会直接报错而非
      静默取错文件。
    - **现状**：`scripts/package-macos.sh` 只产出 `target/package/BongoCat.app`，**不产归档**；
      `scripts/build-windows.ps1` 只产出 NSIS 安装器 `BongoCat-$version-x64-setup.exe`。
@@ -198,14 +198,14 @@ feature 与 `signatures` feature、install 阶段的 stash 回滚覆盖这些点
      > Windows NSIS 安装器，**仍然不产可更新归档**，结论与上面一致：更新资产是一项未完成的
      > 发布门禁。ADR-0033 记录了新的打包链路与这条缺口。
    - 上述布局要求已在本机实测（不依赖网络）：
-     `crates/bongocat-update/tests/archive_layout_capability.rs` 用库自身的 `Extract` 验证
+     `crates/peekapaw-update/tests/archive_layout_capability.rs` 用库自身的 `Extract` 验证
      macOS 归档整包解压后 `BongoCat.app/` 位于根部且携带 `Resources/`、Windows 归档根级的
-     `bongocat-app.exe` 可被取出、以及被多包一层目录时会失败且不留残留。
+     `peekapaw.exe` 可被取出、以及被多包一层目录时会失败且不留残留。
    - **Windows 多文件更新需要自行编排**：`github::Update::update()` 的单文件模式只替换可执行文件，
      **不会更新 `resources/`**，预置模型或 `resources/` 内容的变更无法经由此路径下发。库为此提供了
      公开原语：用 `Download` + `Extract` 取得文件，再用 `MoveAll` 完成「二进制 + 附属资源」的事务式
      替换（全成或全回滚）。该语义已在本机实测确认，见
-     `crates/bongocat-update/tests/multi_file_install_capability.rs`。代价是这条路径**不走**
+     `crates/peekapaw-update/tests/multi_file_install_capability.rs`。代价是这条路径**不走**
      `update()` 编排，需自行保证暂存目录与目标同文件系统、zipsign 校验仍然执行、以及失败后的
      启动恢复。**本项目尚未实现这条路径。**
    - macOS 归档携带 ad-hoc 签名的 `.app`；本项目没有 Developer ID 签名证书，

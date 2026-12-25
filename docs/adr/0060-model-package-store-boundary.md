@@ -6,7 +6,7 @@
 
 ## Context
 
-`bongocat-model` combined two different responsibilities: read-only model3
+`peekapaw-model` combined two different responsibilities: read-only model3
 package parsing and the mutable lifecycle that copies external sources into an
 environment-owned store. The latter also owned UUID allocation, writer locks,
 staging and atomic commit, legacy Mver conversion, key-image normalization, and
@@ -17,7 +17,7 @@ validation types.
 
 ## Decision
 
-Create `bongocat-model-store` as the filesystem-facing persistence and import
+Create `peekapaw-model-store` as the filesystem-facing persistence and import
 layer. It owns:
 
 - `ModelStore`, its lock, recovery, staging, copy/validate/commit/delete flow,
@@ -27,7 +27,7 @@ layer. It owns:
 - Mver detection/conversion and PNG composition;
 - normalization of legacy key-image names inside the store's own staging copy.
 
-`bongocat-model` remains the read-only model domain layer. It continues to own
+`peekapaw-model` remains the read-only model domain layer. It continues to own
 model3/sidecar parsing, package limits and path safety, `ModelId`, immutable
 model metadata, `PreparedModel`, `CommittedModel`, `ModelSnapshot`, and the
 read-only `PresetModelCatalog`/`ModelCatalogEntry` projection. The preset
@@ -41,7 +41,7 @@ app ───────────────> model-store ─────�
 runtime/live2d/overlay ──────────────────> model
 ```
 
-`bongocat-model-store` receives roots and lock paths from the application; it
+`peekapaw-model-store` receives roots and lock paths from the application; it
 does not read `StorageLayout`, select Development/Production, or depend on
 config, platform, runtime, renderer, Live2D, or GPUI.
 
@@ -67,7 +67,7 @@ visibility provides that stronger guarantee.
   destinations are written;
 - `CommittedModel` construction is a documented store/preset product invariant,
   not a compiler-enforced sealed type in this slice;
-- Cubism Core lifecycle and Core-coupled parameter application remain in `bongocat-live2d`; pure motion/expression playback is owned by `bongocat-live2d-playback`.
+- Cubism Core lifecycle and Core-coupled parameter application remain in `peekapaw-live2d`; pure motion/expression playback is owned by `peekapaw-live2d-playback`.
 
 ## Rejected alternatives
 
@@ -77,7 +77,7 @@ visibility provides that stronger guarantee.
 - Moving the read-only preset catalog into the store crate: rejected for this
   slice because it would unnecessarily broaden the dependency graph of
   overlay, Live2D, and runtime.
-- Keeping the old modules in `bongocat-model` behind re-exports: rejected
+- Keeping the old modules in `peekapaw-model` behind re-exports: rejected
   because it would preserve the dependency direction this boundary is intended
   to remove.
 - Adding a new lower-level commit crate just to regain compile-time sealing:

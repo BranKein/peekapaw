@@ -12,11 +12,11 @@
 mod packs;
 mod views;
 
-use bongocat_plugin_sdk::{
+use packs::{PACKS, PackAsset};
+use peekapaw_plugin_sdk::{
     ConfigValue, Configuration, HostMessage, InputEventControl, Plugin, PluginInputEvent,
     PluginOutput, PluginView, SelectOption, UiNode,
 };
-use packs::{PACKS, PackAsset};
 use rodio::{Source as _, buffer::SamplesBuffer};
 use std::{
     collections::BTreeMap,
@@ -742,7 +742,7 @@ fn is_known_key(key: &str) -> bool {
 
 impl Plugin for KeySounds {
     fn id(&self) -> &'static str {
-        "com.bongocat.key-sounds"
+        "me.yeonhyuk.peekapaw.key-sounds"
     }
     fn handle(&mut self, message: HostMessage) -> Result<PluginOutput, String> {
         match message {
@@ -782,7 +782,7 @@ impl Plugin for KeySounds {
 }
 
 fn main() -> std::io::Result<()> {
-    bongocat_plugin_sdk::run(&mut KeySounds::default())
+    peekapaw_plugin_sdk::run(&mut KeySounds::default())
 }
 
 #[cfg(test)]

@@ -30,12 +30,12 @@ ADR-0043 把双平台启动项后端统一到 `auto-launch` 时，把 Developmen
 
 ### 1. 门禁放在应用层，按构建环境判定
 
-`bongocat-app` 的 `system_startup_item_state()` 与 `system_set_startup_item_enabled()` 在
+`peekapaw-app` 的 `system_startup_item_state()` 与 `system_set_startup_item_enabled()` 在
 `BUILD_ENVIRONMENT != Production` 时直接汇报
 `SettingsStartupItemState::Unsupported(BuildEnvironment)`：
 
 - 读取方向返回 `SettingsStartupItemStatus::State(Unsupported(BuildEnvironment))`，不调用
-  `bongocat-platform`，因此开发构建连"查询系统启动项"都不会发生。
+  `peekapaw-platform`，因此开发构建连"查询系统启动项"都不会发生。
 - 写入方向返回 `Ok(Unsupported(BuildEnvironment))`。这是一个 no-op 而不是错误：会发送该命令的开关
   已经被禁用，而残留窗口或脚本化客户端不应收到一个用户无法处理的失败。两个方向返回同一个值，
   客户端不会观察到能力在读取与写入之间变化。
@@ -44,8 +44,8 @@ ADR-0043 把双平台启动项后端统一到 `auto-launch` 时，把 Developmen
 而不是默认获得注册能力。
 
 选择应用层而不是平台层的理由与既有先例一致：`update_check_available()`（开发构建不安装发布产物）
-同样把"这个构建产物是否具备该能力"判定在 `bongocat-app`，`bongocat-update` 只被当作能力实现方使用。
-`bongocat-platform` 及其 `auto-launch` 后端、`StartupItemEnvironment`、两套 `app_name` 与 opt-in
+同样把"这个构建产物是否具备该能力"判定在 `peekapaw-app`，`peekapaw-update` 只被当作能力实现方使用。
+`peekapaw-platform` 及其 `auto-launch` 后端、`StartupItemEnvironment`、两套 `app_name` 与 opt-in
 lifecycle smoke 全部不变，Production 路径继续使用它们。
 
 ### 2. UI：整行按统一禁用样式置灰，并保留可见原因
@@ -78,7 +78,7 @@ lifecycle smoke 全部不变，Production 路径继续使用它们。
 - 开发构建不再能演练真实注册生命周期。该覆盖由 Production 构建的 `--startup-item-smoke`
   （`main.rs`，本就要求 `BUILD_ENVIRONMENT == Production`）与 CI 承担。
 - `StartupItemEnvironment::Development` 在平台契约中仍然存在，但生产路径不会再构造它——应用层只会把
-  `Production` 传下去。这条差异由 `bongocat-app` 的测试固定。
+  `Production` 传下去。这条差异由 `peekapaw-app` 的测试固定。
 - macOS 12 用户与 Windows 用户不受影响：门禁只看构建环境，与平台和 OS 版本无关。
 - 已发布构建里该行的行为不变：它只在"构建不提供该能力"时禁用，开发构建之外没有状态会让它变灰。
   初始化中与有待处理操作时，辅助功能节点仍报 disabled / 不可点击，而可见控件保持可用——这与改动前
@@ -101,13 +101,13 @@ lifecycle smoke 全部不变，Production 路径继续使用它们。
 
 已完成（2026-09-23，本机 macOS / aarch64）：
 
-- `bongocat-app`：`login_startup_is_gated_on_the_build_environment` 断言
+- `peekapaw-app`：`login_startup_is_gated_on_the_build_environment` 断言
   `startup_item_available()` 等于 `BUILD_ENVIRONMENT == Production`（同一用例在开发与
   `--features production` 两种特性下都成立）；
   `a_development_build_reports_login_startup_as_unavailable` 断言开发构建的读取返回
   `State(Unsupported(BuildEnvironment))`，且 `true`/`false` 两个写入方向都返回
   `Ok(Unsupported(BuildEnvironment))` 而不是错误。
-- `bongocat-ui`：`the_startup_row_is_disabled_exactly_where_the_build_cannot_offer_it` 对全部平台
+- `peekapaw-ui`：`the_startup_row_is_disabled_exactly_where_the_build_cannot_offer_it` 对全部平台
   状态 ×`blocked` 断言 `disabled` 恰好等于"构建环境不支持"；
   `a_development_build_disables_the_startup_row_with_visible_copy` 固定开发构建的可见文案
   （中文目录原文）；

@@ -25,7 +25,7 @@
    `Cache not found`，clippy / test / release check / release 构建全部冷跑。
 2. **同一份 release 依赖图被编译两遍。** storage-injection smoke 用
    `--target-dir target/storage-test-injection` 单独构建，而 `storage-test-injection` 是
-   `bongocat-app` 的叶子 feature，不激活任何依赖上的 feature。第二个 target 目录因此与前
+   `peekapaw-app` 的叶子 feature，不激活任何依赖上的 feature。第二个 target 目录因此与前
    面的 release 构建零共享：实测在 Windows 多编译 538 个 crate、耗时 14.2 分钟，在 macOS
    多编译 575 个 crate、耗时 8.4 分钟。
 
@@ -74,7 +74,7 @@ PR #1061 的 `product-smoke` 日志直接写了 `Cache not found`，尽管 maste
 | 作业 | 平台 | 内容 |
 | --- | --- | --- |
 | `workspace` | Windows + macOS | fmt、clippy、`cargo test --workspace`、`cargo check --workspace --release`、production feature check、provenance |
-| `product-smoke` | Windows + macOS | `bongocat-app` release 构建与全部默认 feature 的 product/storage smoke |
+| `product-smoke` | Windows + macOS | `peekapaw-app` release 构建与全部默认 feature 的 product/storage smoke |
 | `windows-platform-smoke` | Windows | startup item、missing-release recovery、D3D11 模型切换 |
 
 切分依据是**产物是否共享**，不是步骤数量：`just build` 为显式 target triple 构建，与
@@ -84,7 +84,7 @@ workflow 重复，保留的静态打包契约仍由 `fixtures` 执行。
 
 ### 3. storage-injection 构建与默认构建共用 target 目录
 
-`storage-test-injection` 只作用于 `bongocat-app` 自身，在同一 target 目录下构建只需重新
+`storage-test-injection` 只作用于 `peekapaw-app` 自身，在同一 target 目录下构建只需重新
 链接该 crate（实测本机 8 个 workspace crate、零第三方依赖），构建后把二进制复制到
 `target/storage-smoke/`，storage smoke 继续跑属于自己的一份产物。`product-smoke` 中所有
 读取默认 feature 二进制的步骤（single-instance、product icon、system menu）因此排在

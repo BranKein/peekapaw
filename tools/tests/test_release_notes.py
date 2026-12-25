@@ -18,9 +18,9 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(
             set(names),
             {
-                "com.bongocat.input-source",
-                "com.bongocat.key-sounds",
-                "com.bongocat.pomodoro",
+                "me.yeonhyuk.peekapaw.input-source",
+                "me.yeonhyuk.peekapaw.key-sounds",
+                "me.yeonhyuk.peekapaw.pomodoro",
             },
         )
 
@@ -39,7 +39,7 @@ class ReleaseNotesTests(unittest.TestCase):
             rendered,
         )
         self.assertNotIn("Published independently", rendered)
-        self.assertNotIn("`com.bongocat.input-source`", rendered)
+        self.assertNotIn("`me.yeonhyuk.peekapaw.input-source`", rendered)
         self.assertNotIn("latest.json", rendered)
         self.assertEqual(rendered, notes.render(ROOT, "v1.0.0"))
 

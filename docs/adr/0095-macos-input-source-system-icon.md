@@ -61,7 +61,7 @@ to the slot would be the second way to display something the system does not.
 
 ## Verification
 
-- `cargo test --locked -p bongocat-platform --lib` covers row normalization and
+- `cargo test --locked -p peekapaw-platform --lib` covers row normalization and
   the aspect-ratio fit; a manual smoke on a logged-in macOS desktop compares the
   model-window icon with the system input menu for ABC and a third-party input
   method.

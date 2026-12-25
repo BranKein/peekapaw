@@ -74,24 +74,24 @@ count 与已记录的历史 Web Core 观察一致。旧预置 Moc
 - 在 macOS x64 原生 Intel 主机重复 ABI 与模型验证，不能用 arm64 结果推断；
 - Windows ARM64 已由 ADR-0033 退役，不再等待 desktop Core；Windows on ARM 使用 Windows x64 构建，UWP artifact 仍只作 SDK inventory；
 - 取得带 r.5 offscreen/enhanced rendering 的合法 fixture 并验证非零数组；
-- 实现并评审产品 `bongocat-live2d` safe owner，随后接入 D3D11/Metal renderer；
+- 实现并评审产品 `peekapaw-live2d` safe owner，随后接入 D3D11/Metal renderer；
 - 完成 Framework 行为、发布授权、notice、签名和分发清单。
 
 ## 6. macOS x64 Rosetta Cross-ABI Smoke
 
 2026-09-06，在 macOS 26.5.2 Apple Silicon host 上为固定 Rust 1.97.1 安装
 `x86_64-apple-darwin` standard library target。`file` 确认生成的
-`bongocat_live2d-*` test executable 为 x86_64 Mach-O，并以
+`peekapaw_live2d-*` test executable 为 x86_64 Mach-O，并以
 `CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER='arch -x86_64'` 实际运行。产品
-`bongocat-live2d` build script 针对该 target 链接仓库固定的
+`peekapaw-live2d` build script 针对该 target 链接仓库固定的
 `Core/lib/macos/x86_64/libLive2DCubismCore.a`。
 
 以下 release tests 均通过并由 Core 返回 `6.0.1`：
 
 ```text
-cargo test --locked --target x86_64-apple-darwin -p bongocat-live2d --release \
+cargo test --locked --target x86_64-apple-darwin -p peekapaw-live2d --release \
   core::tests::preset_core_models_survive_repeated_load_update_and_drop_cycles --lib
-cargo test --locked --target x86_64-apple-darwin -p bongocat-live2d --release \
+cargo test --locked --target x86_64-apple-darwin -p peekapaw-live2d --release \
   core::tests::all_preset_models_produce_stable_drawable_snapshots --lib
 ```
 

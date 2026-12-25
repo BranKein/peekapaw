@@ -143,7 +143,7 @@ application identity, and it never switches an input method.
 
 ## Verification
 
-- `cargo test --locked -p bongocat-input-source`: handle classification, mode
+- `cargo test --locked -p peekapaw-input-source`: handle classification, mode
   markers, GUID and profile-key spelling, the identity of two input methods sharing
   one layout handle, mask decoding and icon fitting, plus the packaged-process
   protocol test. Clippy with `-D warnings`, `cargo fmt --check`, `cargo check

@@ -29,7 +29,7 @@ expression 合并列表。这只回答了「要不要随机」和「多久一次
 - 间隔在 mode 为 `off` 时仍须合法（`1..=3600`，默认 `30`），因此一个把越界值寄存
   在关闭状态下的配置会被拒绝，而不是等到用户打开时才发现。
 - runtime 与 settings protocol 各自拥有自己的 mode 枚举，与 log level 一样由
-  `bongocat-app` 的 `config_projection` 负责四处边界转换。runtime 的枚举紧挨着它过滤的
+  `peekapaw-app` 的 `config_projection` 负责四处边界转换。runtime 的枚举紧挨着它过滤的
   `ModelBehaviorSnapshot`，protocol 的枚举是窗口渲染下拉所需的完整目录。
 - 设置页用统一门禁规则（ADR-0053）：mode 下拉本身只被结构性阻塞禁用，两个下拉在开关关闭
   时置灰但保留已选值 —— 这里 mode 下拉扮演门禁控件的角色，所以它走 `disables_switch()`
@@ -43,15 +43,15 @@ expression 合并列表。这只回答了「要不要随机」和「多久一次
 
 ## 验证
 
-- `bongocat-config` 覆盖四个取值都通过文档往返、持久化拼写等于文档化的
+- `peekapaw-config` 覆盖四个取值都通过文档往返、持久化拼写等于文档化的
   `snake_case` 名、目录外的取值被拒而不是忽略、间隔在 `off` 下同样被校验；JSON Schema
   与全部共享 fixture 同步。
-- `bongocat-runtime` 覆盖 `off` 在 24 个 seed 下从不选择行为、每个单一类别 mode 在
+- `peekapaw-runtime` 覆盖 `off` 在 24 个 seed 下从不选择行为、每个单一类别 mode 在
   24 个 seed 下从不越界、合并 mode 确实能选到两类、模型只声明一类时另一类 mode 保持
   无操作、关闭 mode 与模型 commit 都清除待触发截止时间。
-- `bongocat-app` 覆盖 mode 经 config → runtime → settings 全链持久化并在重启后恢复，
+- `peekapaw-app` 覆盖 mode 经 config → runtime → settings 全链持久化并在重启后恢复，
   越界间隔仍使配置与 runtime 一起保持不变。
-- `bongocat-ui` 覆盖四个选项在全部语言下非空、唯一且可逆，mode 与待发间隔合成同一次
+- `peekapaw-ui` 覆盖四个选项在全部语言下非空、唯一且可逆，mode 与待发间隔合成同一次
   patch，`off` 保留用户已选的间隔，关闭状态下改间隔不触达服务，以及打开/关闭的连续选择
   排成一条 typed command 链；settings smoke 断言新增双语 key 非空。
 - 变异验证：把 `admits` 的两个类别对调、让 `off` 也进入候选过滤、把 `is_active` 反向读取、

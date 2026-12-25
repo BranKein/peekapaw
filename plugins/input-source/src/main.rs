@@ -11,11 +11,11 @@ mod input_source;
 #[path = "input_source/event_loop.rs"]
 mod event_loop;
 
-use bongocat_plugin_sdk::{
+use input_source::{InputSource, InputSourceError, InputSourceMonitor};
+use peekapaw_plugin_sdk::{
     Anchor, ConfigValue, Configuration, HostMessage, Plugin, PluginOutput, PluginView,
     SelectOption, StatusIcon, UiNode,
 };
-use input_source::{InputSource, InputSourceError, InputSourceMonitor};
 
 struct Copy {
     mode: &'static str,
@@ -198,7 +198,7 @@ impl InputSourceIndicator {
         }
         PluginOutput {
             errors: (status.is_none() && !self.paused)
-                .then(|| bongocat_plugin_sdk::PluginError {
+                .then(|| peekapaw_plugin_sdk::PluginError {
                     id: "input_source_unavailable".into(),
                     message: copy.unavailable.into(),
                 })
@@ -228,7 +228,7 @@ impl InputSourceIndicator {
 
 impl Plugin for InputSourceIndicator {
     fn id(&self) -> &'static str {
-        "com.bongocat.input-source"
+        "me.yeonhyuk.peekapaw.input-source"
     }
 
     fn handle(&mut self, message: HostMessage) -> Result<PluginOutput, String> {
@@ -288,7 +288,7 @@ fn main() -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
     return event_loop::run(&mut InputSourceIndicator::default());
     #[cfg(target_os = "windows")]
-    bongocat_plugin_sdk::run(&mut InputSourceIndicator::default())
+    peekapaw_plugin_sdk::run(&mut InputSourceIndicator::default())
 }
 
 #[cfg(test)]

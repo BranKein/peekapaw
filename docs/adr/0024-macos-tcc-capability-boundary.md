@@ -12,7 +12,7 @@ VoiceOver 等辅助技术公开自身的可访问语义。两种能力不能因�
 
 ## 决策
 
-- 全局键盘、鼠标和修饰键监听只使用 Input Monitoring。`bongocat-platform` 仅以
+- 全局键盘、鼠标和修饰键监听只使用 Input Monitoring。`peekapaw-platform` 仅以
   `CGPreflightListenEventAccess` 查询状态，并只在由用户发起的明确设置操作中允许调用
   `CGRequestListenEventAccess`；启动、轮询和服务恢复不得弹出请求或重复请求。
 - listen-only `CGEventTap`、`CGEventSourceKeyState` 和 `CGEventSourceButtonState` 都属于上述
@@ -49,4 +49,4 @@ ADR-0078 把 macOS 的引导动作换成 `permission-flow` 的浮动面板，并
   复查 → `PermissionDenied`），但**重新授权之后没有自动重启输入服务的触发点**：重置使运行中的
   tap 失效，用户重新授权后输入要等应用重启才恢复。这一缺口记录在 ADR-0078 的「未完成项」。
 - 能力面保持最小：`permission-flow` 虽然暴露 8 类权限，但产品只使用 `INPUT_MONITORING` 一项，
-  且其类型不离开 `bongocat-platform` 的私有 adapter。
+  且其类型不离开 `peekapaw-platform` 的私有 adapter。

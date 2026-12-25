@@ -793,432 +793,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "bongocat-agent-events"
-version = "2.4.1"
-dependencies = [
- "atomic-write-file",
- "bongocat-storage",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "bongocat-app"
-version = "2.4.1"
-dependencies = [
- "async-channel",
- "async-io",
- "atomic-write-file",
- "bongocat-agent-events",
- "bongocat-audio",
- "bongocat-config",
- "bongocat-i18n",
- "bongocat-input",
- "bongocat-live2d",
- "bongocat-live2d-render",
- "bongocat-log",
- "bongocat-model",
- "bongocat-model-store",
- "bongocat-overlay",
- "bongocat-platform",
- "bongocat-plugin-manager",
- "bongocat-plugin-service",
- "bongocat-render",
- "bongocat-runtime",
- "bongocat-storage",
- "bongocat-ui",
- "bongocat-ui-protocol",
- "bongocat-update",
- "clap",
- "embed-resource",
- "gpui-kit",
- "gpui-pre-reqwest-client",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "zip 9.0.2",
-]
-
-[[package]]
-name = "bongocat-audio"
-version = "2.4.1"
-dependencies = [
- "rodio",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-config"
-version = "2.4.1"
-dependencies = [
- "bongocat-input",
- "bongocat-storage",
- "dirs 7.0.0",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-i18n"
-version = "2.4.1"
-dependencies = [
- "rust-i18n",
- "serde_json",
-]
-
-[[package]]
-name = "bongocat-input"
-version = "2.4.1"
-dependencies = [
- "schemars",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-input-source"
-version = "1.0.0"
-dependencies = [
- "bongocat-plugin-sdk",
- "libc",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "serde_json",
- "thiserror 2.0.21",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "bongocat-key-sounds"
-version = "1.0.0"
-dependencies = [
- "bongocat-plugin-sdk",
- "rodio",
-]
-
-[[package]]
-name = "bongocat-layered-cat"
-version = "2.4.1"
-dependencies = [
- "bongocat-agent-events",
- "bongocat-i18n",
- "bongocat-live2d-render",
- "bongocat-model",
- "bongocat-render",
- "image",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-live2d"
-version = "2.4.1"
-dependencies = [
- "bongocat-live2d-playback",
- "bongocat-live2d-render",
- "bongocat-log",
- "bongocat-model",
- "bongocat-model-store",
- "bongocat-render",
- "bongocat-storage",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-live2d-playback"
-version = "2.4.1"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-live2d-render"
-version = "2.4.1"
-dependencies = [
- "bongocat-model",
- "bongocat-render",
- "image",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-log"
-version = "2.4.1"
-dependencies = [
- "bongocat-storage",
- "tempfile",
- "time",
-]
-
-[[package]]
-name = "bongocat-model"
-version = "2.4.1"
-dependencies = [
- "proptest",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-model-store"
-version = "2.4.1"
-dependencies = [
- "bongocat-model",
- "bongocat-render",
- "bongocat-storage",
- "image",
- "oxipng",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "uuid",
- "walkdir",
-]
-
-[[package]]
-name = "bongocat-overlay"
-version = "2.4.1"
-dependencies = [
- "block2 0.6.2",
- "bongocat-input",
- "bongocat-model",
- "bongocat-platform",
- "bongocat-plugin-hud",
- "bongocat-render",
- "bongocat-runtime",
- "core-graphics-types 0.2.0",
- "image",
- "metal",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-quartz-core 0.3.2",
- "raw-window-handle",
- "thiserror 2.0.21",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "bongocat-packaging"
-version = "2.4.1"
-dependencies = [
- "cargo-packager",
- "cargo-packager-updater",
- "flate2",
- "plist",
- "serde",
- "serde_json",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-platform"
-version = "2.4.1"
-dependencies = [
- "arboard",
- "async-io",
- "auto-launch",
- "block2 0.6.2",
- "bongocat-config",
- "bongocat-input",
- "bongocat-runtime",
- "dispatch2",
- "gilrs",
- "global-hotkey",
- "image",
- "libc",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-text",
- "objc2-foundation 0.3.2",
- "opener",
- "permission-flow",
- "raw-window-handle",
- "rfd",
- "sys-locale",
- "tempfile",
- "thiserror 2.0.21",
- "tray-icon",
- "url",
- "windows 0.62.2",
-]
-
-[[package]]
-name = "bongocat-plugin-hud"
-version = "2.4.1"
-dependencies = [
- "bongocat-plugin-sdk",
- "fontdue",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-plugin-manager"
-version = "2.4.1"
-dependencies = [
- "atomic-write-file",
- "base64 0.23.1",
- "bongocat-plugin-sdk",
- "bongocat-update",
- "cargo-packager",
- "cargo-packager-updater",
- "image",
- "minisign-verify 0.3.0",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "tempfile",
- "thiserror 2.0.21",
- "zip 9.0.2",
-]
-
-[[package]]
-name = "bongocat-plugin-packaging"
-version = "2.4.1"
-dependencies = [
- "base64 0.23.1",
- "bongocat-plugin-sdk",
- "flate2",
- "minisign 0.10.0",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "tempfile",
- "thiserror 2.0.21",
- "zip 9.0.2",
-]
-
-[[package]]
-name = "bongocat-plugin-sdk"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "bongocat-plugin-service"
-version = "2.4.1"
-dependencies = [
- "async-channel",
- "bongocat-plugin-hud",
- "bongocat-plugin-manager",
- "bongocat-plugin-sdk",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "zip 9.0.2",
-]
-
-[[package]]
-name = "bongocat-pomodoro"
-version = "1.0.0"
-dependencies = [
- "bongocat-plugin-sdk",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "bongocat-render"
-version = "2.4.1"
-dependencies = [
- "bongocat-input",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-runtime"
-version = "2.4.1"
-dependencies = [
- "bongocat-agent-events",
- "bongocat-audio",
- "bongocat-input",
- "bongocat-layered-cat",
- "bongocat-live2d",
- "bongocat-live2d-playback",
- "bongocat-live2d-render",
- "bongocat-model",
- "bongocat-model-store",
- "bongocat-render",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-storage"
-version = "2.4.1"
-dependencies = [
- "atomic-write-file",
- "tempfile",
-]
-
-[[package]]
-name = "bongocat-ui"
-version = "2.4.1"
-dependencies = [
- "async-channel",
- "bongocat-config",
- "bongocat-i18n",
- "bongocat-platform",
- "bongocat-plugin-manager",
- "bongocat-plugin-sdk",
- "bongocat-plugin-service",
- "bongocat-ui-protocol",
- "gpui-kit",
- "image",
- "serde",
- "serde_json",
- "tempfile",
- "zip 9.0.2",
-]
-
-[[package]]
-name = "bongocat-ui-protocol"
-version = "2.4.1"
-dependencies = [
- "async-channel",
- "bongocat-input",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "bongocat-update"
-version = "2.4.1"
-dependencies = [
- "bongocat-config",
- "cargo-packager",
- "cargo-packager-updater",
- "flate2",
- "serde_json",
- "tar",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "borsh"
 version = "1.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6325,6 +5899,432 @@ checksum = "f8ed6a7761f76e3b9f92dfb0a60a6a6477c61024b775147ff0973a02653abaf2"
 dependencies = [
  "digest 0.10.7",
  "hmac",
+]
+
+[[package]]
+name = "peekapaw-agent-events"
+version = "2.4.1"
+dependencies = [
+ "atomic-write-file",
+ "peekapaw-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "peekapaw-app"
+version = "2.4.1"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "atomic-write-file",
+ "clap",
+ "embed-resource",
+ "gpui-kit",
+ "gpui-pre-reqwest-client",
+ "peekapaw-agent-events",
+ "peekapaw-audio",
+ "peekapaw-config",
+ "peekapaw-i18n",
+ "peekapaw-input",
+ "peekapaw-live2d",
+ "peekapaw-live2d-render",
+ "peekapaw-log",
+ "peekapaw-model",
+ "peekapaw-model-store",
+ "peekapaw-overlay",
+ "peekapaw-platform",
+ "peekapaw-plugin-manager",
+ "peekapaw-plugin-service",
+ "peekapaw-render",
+ "peekapaw-runtime",
+ "peekapaw-storage",
+ "peekapaw-ui",
+ "peekapaw-ui-protocol",
+ "peekapaw-update",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.2",
+]
+
+[[package]]
+name = "peekapaw-audio"
+version = "2.4.1"
+dependencies = [
+ "rodio",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-config"
+version = "2.4.1"
+dependencies = [
+ "dirs 7.0.0",
+ "peekapaw-input",
+ "peekapaw-storage",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-i18n"
+version = "2.4.1"
+dependencies = [
+ "rust-i18n",
+ "serde_json",
+]
+
+[[package]]
+name = "peekapaw-input"
+version = "2.4.1"
+dependencies = [
+ "schemars",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-input-source"
+version = "1.0.0"
+dependencies = [
+ "libc",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "peekapaw-plugin-sdk",
+ "serde_json",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "peekapaw-key-sounds"
+version = "1.0.0"
+dependencies = [
+ "peekapaw-plugin-sdk",
+ "rodio",
+]
+
+[[package]]
+name = "peekapaw-layered-cat"
+version = "2.4.1"
+dependencies = [
+ "image",
+ "peekapaw-agent-events",
+ "peekapaw-i18n",
+ "peekapaw-live2d-render",
+ "peekapaw-model",
+ "peekapaw-render",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-live2d"
+version = "2.4.1"
+dependencies = [
+ "peekapaw-live2d-playback",
+ "peekapaw-live2d-render",
+ "peekapaw-log",
+ "peekapaw-model",
+ "peekapaw-model-store",
+ "peekapaw-render",
+ "peekapaw-storage",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-live2d-playback"
+version = "2.4.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-live2d-render"
+version = "2.4.1"
+dependencies = [
+ "image",
+ "peekapaw-model",
+ "peekapaw-render",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-log"
+version = "2.4.1"
+dependencies = [
+ "peekapaw-storage",
+ "tempfile",
+ "time",
+]
+
+[[package]]
+name = "peekapaw-model"
+version = "2.4.1"
+dependencies = [
+ "proptest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-model-store"
+version = "2.4.1"
+dependencies = [
+ "image",
+ "oxipng",
+ "peekapaw-model",
+ "peekapaw-render",
+ "peekapaw-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+ "walkdir",
+]
+
+[[package]]
+name = "peekapaw-overlay"
+version = "2.4.1"
+dependencies = [
+ "block2 0.6.2",
+ "core-graphics-types 0.2.0",
+ "image",
+ "metal",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "peekapaw-input",
+ "peekapaw-model",
+ "peekapaw-platform",
+ "peekapaw-plugin-hud",
+ "peekapaw-render",
+ "peekapaw-runtime",
+ "raw-window-handle",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "peekapaw-packaging"
+version = "2.4.1"
+dependencies = [
+ "cargo-packager",
+ "cargo-packager-updater",
+ "flate2",
+ "plist",
+ "serde",
+ "serde_json",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-platform"
+version = "2.4.1"
+dependencies = [
+ "arboard",
+ "async-io",
+ "auto-launch",
+ "block2 0.6.2",
+ "dispatch2",
+ "gilrs",
+ "global-hotkey",
+ "image",
+ "libc",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-text",
+ "objc2-foundation 0.3.2",
+ "opener",
+ "peekapaw-config",
+ "peekapaw-input",
+ "peekapaw-runtime",
+ "permission-flow",
+ "raw-window-handle",
+ "rfd",
+ "sys-locale",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tray-icon",
+ "url",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "peekapaw-plugin-hud"
+version = "2.4.1"
+dependencies = [
+ "fontdue",
+ "peekapaw-plugin-sdk",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-plugin-manager"
+version = "2.4.1"
+dependencies = [
+ "atomic-write-file",
+ "base64 0.23.1",
+ "cargo-packager",
+ "cargo-packager-updater",
+ "image",
+ "minisign-verify 0.3.0",
+ "peekapaw-plugin-sdk",
+ "peekapaw-update",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.2",
+]
+
+[[package]]
+name = "peekapaw-plugin-packaging"
+version = "2.4.1"
+dependencies = [
+ "base64 0.23.1",
+ "flate2",
+ "minisign 0.10.0",
+ "peekapaw-plugin-sdk",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.2",
+]
+
+[[package]]
+name = "peekapaw-plugin-sdk"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "peekapaw-plugin-service"
+version = "2.4.1"
+dependencies = [
+ "async-channel",
+ "peekapaw-plugin-hud",
+ "peekapaw-plugin-manager",
+ "peekapaw-plugin-sdk",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.2",
+]
+
+[[package]]
+name = "peekapaw-pomodoro"
+version = "1.0.0"
+dependencies = [
+ "peekapaw-plugin-sdk",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "peekapaw-render"
+version = "2.4.1"
+dependencies = [
+ "peekapaw-input",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-runtime"
+version = "2.4.1"
+dependencies = [
+ "peekapaw-agent-events",
+ "peekapaw-audio",
+ "peekapaw-input",
+ "peekapaw-layered-cat",
+ "peekapaw-live2d",
+ "peekapaw-live2d-playback",
+ "peekapaw-live2d-render",
+ "peekapaw-model",
+ "peekapaw-model-store",
+ "peekapaw-render",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-storage"
+version = "2.4.1"
+dependencies = [
+ "atomic-write-file",
+ "tempfile",
+]
+
+[[package]]
+name = "peekapaw-ui"
+version = "2.4.1"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "image",
+ "peekapaw-config",
+ "peekapaw-i18n",
+ "peekapaw-platform",
+ "peekapaw-plugin-manager",
+ "peekapaw-plugin-sdk",
+ "peekapaw-plugin-service",
+ "peekapaw-ui-protocol",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "zip 9.0.2",
+]
+
+[[package]]
+name = "peekapaw-ui-protocol"
+version = "2.4.1"
+dependencies = [
+ "async-channel",
+ "peekapaw-input",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "peekapaw-update"
+version = "2.4.1"
+dependencies = [
+ "cargo-packager",
+ "cargo-packager-updater",
+ "flate2",
+ "peekapaw-config",
+ "serde_json",
+ "tar",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

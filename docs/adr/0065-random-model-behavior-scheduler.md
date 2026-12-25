@@ -17,7 +17,7 @@ GPUI 或 renderer 自己决定业务行为的情况下启用周期性随机播�
 
 - `model.random_behavior.enabled` 是唯一的启用门禁，默认 `false`；
   `model.random_behavior.interval_seconds` 默认 `30`，持久化范围为 `1..=3600`。
-- `bongocat-runtime::RandomBehaviorSettings` 是 runtime 的唯一设置类型。
+- `peekapaw-runtime::RandomBehaviorSettings` 是 runtime 的唯一设置类型。
   `SetRandomBehaviorSettings` 携带 expected config revision 对应的强类型 command，并在
   `RuntimeSnapshot` 中回显；非法间隔在 runtime 和 config 边界都拒绝。
 - runtime 从当前已成功提交的 model index 声明的 motion 与 expression 中均匀选择一个；
@@ -40,7 +40,7 @@ GPUI 或 renderer 自己决定业务行为的情况下启用周期性随机播�
 
 ## 验证
 
-- `bongocat-config` fixture 覆盖默认 round-trip 和非法间隔；协议测试覆盖 typed command。
+- `peekapaw-config` fixture 覆盖默认 round-trip 和非法间隔；协议测试覆盖 typed command。
 - runtime scheduler 单元测试覆盖固定 seed、间隔等待、禁用/模型切换重锚和时钟回退；另一个
   Core-backed runtime 集成测试验证模型在一个间隔后确实产生 motion 或 expression。固定 seed 的
   Core-backed 构造器仍属于后续测试基础设施，不把生产 seed 当作可重复性证据。

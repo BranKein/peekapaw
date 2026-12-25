@@ -10,7 +10,7 @@ BongoCat 的 配置已经包含水平镜像、镜像指针跟随和忽略指针�
 
 ## 决策
 
-- `bongocat-runtime::ModelSettings` 是六项模型交互设置的唯一 runtime 类型，并通过
+- `peekapaw-runtime::ModelSettings` 是六项模型交互设置的唯一 runtime 类型，并通过
   `RuntimeCommand::SetModelSettings` 写入、`RuntimeSnapshot::model_settings` 读回。
 - `mirror` 由 runtime 写入 `RenderSnapshot::mirror_horizontal`；Windows D3D11 和 macOS
   Metal 只依据该不可变字段对模型中心执行水平变换，不读取配置或 UI 状态。

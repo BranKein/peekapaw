@@ -4,7 +4,7 @@
 
 ## Schema generation
 
-`config.schema.json` 与 `window-state.schema.json` 是由 `bongocat-config` 的 Rust 类型通过
+`config.schema.json` 与 `window-state.schema.json` 是由 `peekapaw-config` 的 Rust 类型通过
 `just schema` 离线生成的当前 v1 契约，不应手工编辑。配置类型变更后必须重新生成并通过
 Rust schema drift test 与独立的 Draft 2020-12 fixture validator；产品运行时不加载或写入这些文件。
 JSON Schema 负责结构和可表达的范围约束；模型 ID 的保留名规则、快捷键语义及其它跨字段不变量
@@ -140,7 +140,7 @@ pressed state、释放校正、设备生命周期 Reset、诊断以及独立快�
 「按下时间 + 可靠输入队列的 sequence」，两者共同构成一个全序：单调时钟是毫秒精度，快速连击完全可能
 落在同一毫秒内，只有 sequence 能把它们分开。
 
-按键层有固定容量（`bongocat_render::KeyPressSet::CAPACITY`，64）。设备报告的按键数超过该上限时
+按键层有固定容量（`peekapaw_render::KeyPressSet::CAPACITY`，64）。设备报告的按键数超过该上限时
 丢最早按下的那几个，而不是丢用户此刻正按着的——堆叠的底部是历史，顶层才是用户正在看的。释放仍然只
 由可靠的 KeyUp、状态校正或 Reset 触发，经过的时间不构成释放。
 
@@ -166,7 +166,7 @@ Overlay 可见性是 runtime 会话状态，不写入 `config.json`。每次启�
 窗口渲染 alpha 在 300ms 内降到 `0`，同时指针事件立即穿透；指针离开后 alpha 在 300ms 内恢复，
 穿透状态回到 `overlay.click_through`。窗口本身不隐藏、不销毁，也不改变
 runtime 的 overlay visibility。延迟值在首版收窄为 `0..=60` 秒，理由见
-`bongocat-config` 中 `OverlayConfig::hide_on_pointer_hover_delay_seconds` 的文档注释。该字段以
+`peekapaw-config` 中 `OverlayConfig::hide_on_pointer_hover_delay_seconds` 的文档注释。该字段以
 整秒存储，与设置页显示和输入的单位一致；overlay frame loop 仍以毫秒计时，只在
 `OverlaySessionOptions` 边界换算一次。
 
@@ -305,7 +305,7 @@ typed command 与配置校验两处都被拒绝并保留旧值。语义来源与
 自动分配的契约与旧版一致：`primary` 在 macOS 是 `Command`、其它平台是 `Control`；分层顺序为
 `[primary]`、`[primary, Shift]`、`[primary, Alt]`、`[primary, Shift, Alt]`；每层先走数字
 `1234567890` 再走字母 `QWERTYUIOPASDFGHJKLZXCVBNM`，共 `4 × (10 + 26) = 144` 个名额
-（`bongocat_config::BEHAVIOR_SHORTCUT_CAPACITY`）。模型的行为顺序是声明顺序：先按 motion group
+（`peekapaw_config::BEHAVIOR_SHORTCUT_CAPACITY`）。模型的行为顺序是声明顺序：先按 motion group
 的声明顺序遍历组内 motion，再遍历 expression；行为 id 沿用 `motion:{group}:{index}` 与
 `expression:{name}`。超过 144 个的行为保持未绑定，与旧版返回空字符串一致。
 
@@ -329,7 +329,7 @@ typed command 与配置校验两处都被拒绝并保留旧值。语义来源与
 `shortcuts.model_behavior_bindings` **不是**——下一次模型激活（重启、切换模型，或再次激活同一个模型）会把
 该模型未绑定的行为重新补上默认组合键。这是旧版行为的直接结果（旧版每次模型加载都无条件重分配、
 没有开关），所以"让这些组合键不生效"的正确手段是 `shortcuts.model_behaviors_enabled` 开关，而不是
-靠清空。`bongocat-app` 的
+靠清空。`peekapaw-app` 的
 `clearing_all_shortcuts_does_not_survive_the_next_activation` 把这个不对称钉住：改动任一侧都必须
 是显式决定，而不是顺手改掉。
 

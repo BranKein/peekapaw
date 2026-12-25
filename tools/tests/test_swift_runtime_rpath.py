@@ -1,6 +1,6 @@
 """Keep the Swift runtime rpath on every package whose binaries link it.
 
-`bongocat-platform` links the Swift static library that backs the macOS permission
+`peekapaw-platform` links the Swift static library that backs the macOS permission
 flow (ADR-0078). A library dependency's `rustc-link-arg` does not reach the binary
 that finally links, so each package whose binaries pull that library in has to add
 the flag itself. A package that forgets it still compiles and still passes
@@ -9,7 +9,7 @@ the flag itself. A package that forgets it still compiles and still passes
     dyld: Library not loaded: @rpath/libswift_Concurrency.dylib
 
 so nothing but this test catches the omission before a user does. Adding a new
-crate that depends on `bongocat-platform` is exactly the case it exists for.
+crate that depends on `peekapaw-platform` is exactly the case it exists for.
 """
 
 import re
@@ -25,9 +25,9 @@ CRATES = ROOT / "crates"
 RPATH_FLAG = "-Wl,-rpath,/usr/lib/swift"
 
 #: The package that links the Swift library.
-SWIFT_LINKER = "bongocat-platform"
+SWIFT_LINKER = "peekapaw-platform"
 
-DEPENDENCY = re.compile(r"^\s*(bongocat-[a-z0-9-]+)\s*(?:\.workspace\s*)?=", re.MULTILINE)
+DEPENDENCY = re.compile(r"^\s*(peekapaw-[a-z0-9-]+)\s*(?:\.workspace\s*)?=", re.MULTILINE)
 
 
 def package_dependencies(crate: Path) -> set:
@@ -99,18 +99,18 @@ class SwiftRuntimeRpathContractTests(unittest.TestCase):
         # dependency pattern would turn the assertion above into an empty one.
         linking = packages_linking_swift()
         self.assertIn(SWIFT_LINKER, linking)
-        self.assertIn("bongocat-app", linking)
-        self.assertIn("bongocat-overlay", linking)
-        self.assertIn("bongocat-ui", linking)
+        self.assertIn("peekapaw-app", linking)
+        self.assertIn("peekapaw-overlay", linking)
+        self.assertIn("peekapaw-ui", linking)
         # A package with no path to the linker must not be dragged in.
-        self.assertNotIn("bongocat-log", linking)
+        self.assertNotIn("peekapaw-log", linking)
 
     def test_a_build_script_without_the_flag_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / SWIFT_LINKER).mkdir()
             (root / SWIFT_LINKER / "Cargo.toml").write_text(
-                '[package]\nname = "bongocat-platform"\n', encoding="utf-8"
+                '[package]\nname = "peekapaw-platform"\n', encoding="utf-8"
             )
             (root / SWIFT_LINKER / "build.rs").write_text(
                 'fn main() {\n    println!("cargo:rerun-if-changed=src");\n}\n',

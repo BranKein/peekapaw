@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "id": "com.bongocat.input-source",
+    "id": "me.yeonhyuk.peekapaw.input-source",
     "name": "Input Source",
     "description": "Shows the current input source in real time, so you always know the input state.",
     "version": "1.0.0",
     "app_versions": ">=2.3.1",
     "protocol_version": 1,
-    "entry": "bongocat-input-source",
+    "entry": "peekapaw-input-source",
     "icon": { "type": "local_image", "value": "resources/icon.png" },
     "capabilities": [
       "model_ui",

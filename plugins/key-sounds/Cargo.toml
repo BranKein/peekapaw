@@ -1,5 +1,5 @@
 [package]
-name = "bongocat-key-sounds"
+name = "peekapaw-key-sounds"
 version = "1.0.0"
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-bongocat-plugin-sdk.workspace = true
+peekapaw-plugin-sdk.workspace = true
 rodio = { workspace = true, features = ["wav"] }
 
 [lints]

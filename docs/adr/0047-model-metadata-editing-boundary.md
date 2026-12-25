@@ -86,14 +86,14 @@ canonicalize，再进入既有的来源检查、转换选择、导入和封面�
   页面不扫描资源、不解析标题。installed 的模式在导入 metadata 中持久化，普通包若无法通过
   `left-keys`/`right-keys` 资源判定则不会进入 store；详见 ADR-0065。
 - **封面**写进 `StorageLayout::model_overrides`（`<data>/model-overrides/<id>/resources/cover.png`），
-  由 `bongocat-model-store::PresetCoverStore` 提供唯一写入口，布局与包内封面共用
+  由 `peekapaw-model-store::PresetCoverStore` 提供唯一写入口，布局与包内封面共用
   `package_cover_path`。快照投影优先取这份替换封面，包内封面只作为回退。
-- 预置**包本身永远不被写入**：`crates/bongocat-app/src/settings.rs` 的
+- 预置**包本身永远不被写入**：`crates/peekapaw-app/src/settings.rs` 的
   `service_renames_and_covers_a_model_of_either_origin` 断言替换后包内 `cover.png` 逐字节不变。
 
 ### 3. 封面位置成为跨 crate 契约
 
-`bongocat-model` 公开布局事实，`bongocat-model-store` 提供两个用户侧写入口：
+`peekapaw-model` 公开布局事实，`peekapaw-model-store` 提供两个用户侧写入口：
 
 - `PACKAGE_RESOURCES_DIRECTORY`、`PACKAGE_COVER_FILE`、`package_cover_path(root)` 是唯一来源，
   BongoCatMver 转换改用同一组常量（原先的私有 `OUTPUT_*` 常量删除）。
@@ -113,7 +113,7 @@ canonicalize，再进入既有的来源检查、转换选择、导入和封面�
 
 ### 5. 「打开所在文件夹」沿用备份目录的能力注入
 
-`bongocat-platform::open_directory` 已有实现（`opener` + 绝对路径/存在性校验），复用即可；
+`peekapaw-platform::open_directory` 已有实现（`opener` + 绝对路径/存在性校验），复用即可；
 settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录同一 seam。原因是单元测试必须能
 断言「打开所在文件夹」的结果，而真实实现会启动系统文件管理器。
 
@@ -140,7 +140,7 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 语义；蒙层出现后仍需保留自己的 drop handler，不能只依赖根视图的命中测试。
 
 - `Ready`：恰好一个路径且当前没有其它模型来源操作；松手后先在 background executor 调用
-  `bongocat_platform::validate_model_folder`，只把 canonical directory 交给既有 `InspectModelSource`
+  `peekapaw_platform::validate_model_folder`，只把 canonical directory 交给既有 `InspectModelSource`
   流程。`Ready`、`Busy` 和 `InvalidSelection` 都只显示各自标题，不显示额外说明。
 - `Busy`：已有 picker、drop 校验、来源检查、转换对话框、导入或封面截取；松手不启动第二条流程。
 - `InvalidSelection`：零个或多个路径；蒙层立即说明“一次一个模型文件夹”，松手后通过稳定错误通知
@@ -214,18 +214,18 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 已完成（2026-09-18，本机 macOS arm64，固定工具链 1.97.1。**历史记录**：「预置模型只读」相关的
 几条已被 2026-09-22 的修订取代，见下文）：
 
-- `bongocat-model` 95 测试（新增 2）：`a_cover_replacement_lands_on_the_package_cover_and_leaves_no_staging_file`
+- `peekapaw-model` 95 测试（新增 2）：`a_cover_replacement_lands_on_the_package_cover_and_leaves_no_staging_file`
   断言替换落在 `<包根>/resources/cover.png`、内容逐字节相等且不留 `.cover.png.new`；
   `a_cover_cannot_be_replaced_on_a_model_that_is_not_installed` 断言缺失模型返回 `NotFound`。
-- `bongocat-platform` 58 测试（新增 1，改写 1）：`a_cover_selection_is_a_canonical_regular_file`
+- `peekapaw-platform` 58 测试（新增 1，改写 1）：`a_cover_selection_is_a_canonical_regular_file`
   断言封面选择器只要求「真实常规文件」并把选择 canonical 化，目录与缺失文件仍报
   `SelectionInvalid`；后台线程用例扩展到 `pick_model_cover`。
-- `bongocat-app` 130 测试（新增 2，改写 2）：`service_renames_and_recovers_an_installed_models_title_and_cover`
+- `peekapaw-app` 130 测试（新增 2，改写 2）：`service_renames_and_recovers_an_installed_models_title_and_cover`
   走完整服务链路断言改名持久化到配置、空标题报 `ModelTitleInvalid`、封面字节落到包内并出现在快照、
   非 PNG 报 `ModelCoverInvalid` 且原封面不变、预设改名/换封面报 `PresetModelMetadataImmutable`；
   `service_opens_a_models_own_folder_without_advancing_revision` 用注入的文件管理器断言打开的正是
   模型目录、配置 revision 不变、后端拒绝与模型目录消失都报 `ModelLocationOpenFailed`。
-- `bongocat-ui` 115 测试（改写 6）：`model_row_actions` 断言预置恒不可编辑/删除、目录缺失不呈现
+- `peekapaw-ui` 115 测试（改写 6）：`model_row_actions` 断言预置恒不可编辑/删除、目录缺失不呈现
   打开入口；tab 顺序断言覆盖五个控件与确认删除态；导入状态断言改为「失败态内联文本为空、
   失败经通知呈现」；行为标识的作用域改由快捷键行断言（`shortcut_behavior_rows` 区分同一模型的
   motion/expression，也区分两个模型的同一行为）。
@@ -247,16 +247,16 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 
 本机 macOS arm64，固定工具链 1.97.1：
 
-- `bongocat-ui` 新增 `opening_a_models_editor_does_not_change_the_card`：用真实卡片渲染模型页，
+- `peekapaw-ui` 新增 `opening_a_models_editor_does_not_change_the_card`：用真实卡片渲染模型页，
   记录卡片与标题行的 `Bounds`，经 `ModelRowAction::Edit` 打开编辑器后重新渲染，断言卡片与标题行
   的 bounds 完全相等、输入框自身的盒子（含边框）等于标题行的盒子；另外断言卡片高度等于
   `MODEL_CARD_MIN_HEIGHT`（否则两面可能只是在被网格拉伸过的单元格里相等），以及封面按钮落在
   标题行上方（即画在封面上，而不是下方新增一行）。
 - 文案：`models.edit.cover.choose`/`.replace` 合并为 `models.edit.cover.label`，两个 locale 同步
-  （239 键 × 2），`tools/validate-locales.py` 通过；`bongocat-i18n` 的两条目录扫描测试通过
+  （239 键 × 2），`tools/validate-locales.py` 通过；`peekapaw-i18n` 的两条目录扫描测试通过
   （新字面量可解析、无孤立键）。
 - `just check` 六道门全过：`cargo fmt --all -- --check`、三组严格 Clippy、`cargo test --locked
-  --workspace`（`bongocat-ui` 141，全绿）、`cargo check --locked --workspace --release`。
+  --workspace`（`peekapaw-ui` 141，全绿）、`cargo check --locked --workspace --release`。
 - Python：`tools/validate-fixtures.py`、`tools/validate-json-schema.py` 与 `tools/tests`（63 项）通过。
 
 **未运行**：双平台实机点击（打开编辑器、点「更改封面图」、保存/取消）、深色主题下的实机外观检查、
@@ -266,15 +266,15 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 
 本机 macOS arm64，固定工具链 1.97.1：
 
-- `bongocat-model` 新增 4 个 `preset_covers` 测试：替换落在
+- `peekapaw-model` 新增 4 个 `preset_covers` 测试：替换落在
   `<override 根>/<id>/resources/cover.png`（与 `package_cover_path` 同形）、不留 `.new` 暂存文件、
   二次替换覆盖前一次、未替换时读路径不创建任何东西、且根目录/`<id>`/`resources` 为 `0o700`、
   文件为 `0o600`。
-- `bongocat-app` 改写 `service_renames_and_covers_a_model_of_either_origin`（原
+- `peekapaw-app` 改写 `service_renames_and_covers_a_model_of_either_origin`（原
   `service_renames_and_recovers_an_installed_models_title_and_cover`）：走完整服务链路断言
   预置改名后快照标题变化、`config.model.built_in_models` 恰好一条记录（installed 记录不受影响）、
   换封面后快照指向用户侧覆盖文件且字节一致，并断言**包内 `cover.png` 逐字节不变**。
-- `bongocat-ui`：`model_row_actions_preserve_origin_availability_and_active_identity` 断言预置
+- `peekapaw-ui`：`model_row_actions_preserve_origin_availability_and_active_identity` 断言预置
   `can_edit == true` 且 `can_delete == false`；新增
   `a_preset_models_card_opens_the_same_in_place_editor` 打开预置卡片的编辑器，断言草稿的
   origin/id/初始标题正确、并在重新投影后存活，且卡片同时画出标题输入框与封面按钮。
@@ -295,7 +295,7 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 - `just check` 六道门全过（`cargo test --locked --workspace`：ui 142、app 138 + bin 22、model 88、
   config 57、runtime 75、platform 64、live2d 55、overlay 52、i18n 11 等，34 个测试二进制无失败）；
   Python 三个校验器与 `tools/tests`（63 项）通过。
-- 实机：`cargo run --locked -p bongocat-app --release --features storage-test-injection
+- 实机：`cargo run --locked -p peekapaw-app --release --features storage-test-injection
   --target-dir target/storage-test-injection -- --models-page-smoke --run-seconds 4` 退出 0 且
   stderr 为空。它用真实窗口、真实设置服务与仓库内三个预置跑完整条模型页检查，覆盖了本决策新增的
   「必须至少有一个可编辑的预置」smoke 断言。
@@ -305,9 +305,9 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
 
 ### 修订（2026-09-24，窗口级文件拖放）已完成自动化部分
 
-- `bongocat-platform` 公开 `validate_model_folder`，复用原生文件夹选择器的绝对路径、目录类型和
+- `peekapaw-platform` 公开 `validate_model_folder`，复用原生文件夹选择器的绝对路径、目录类型和
   canonicalize 复验；调用点明确放在 `background_executor`，UI 不执行文件 I/O。
-- `bongocat-ui` 新增 `ModelImportState::ValidatingDrop`、窗口级 `ModelDragOverlayState` 和主题化蒙层。
+- `peekapaw-ui` 新增 `ModelImportState::ValidatingDrop`、窗口级 `ModelDragOverlayState` 和主题化蒙层。
   选择器取得路径后的 `Inspecting` 状态与拖放复验共用
   `models.import.step.validating_source` 的文件夹读取文案。
   根视图与蒙层都注册 `ExternalPaths` drag/drop handler，paint-phase window listener 接收离开事件；
@@ -316,7 +316,7 @@ settings 服务通过 `ModelLocationCapability` 注入，与配置备份目录�
   背景色，只保留主题化图标与文字层次。
 - 自动化覆盖：完整 viewport 蒙层与离开清理（含指针移出 viewport）、忙碌状态不启动第二条来源流程、
   单目录进入既有 `InspectModelSource` command、多项目拒绝，以及选择器取得路径后与拖放共用文件夹读取
-  文案和状态转换；`bongocat-platform`、`bongocat-ui-protocol`、`bongocat-ui` 定向测试和 locale validator
+  文案和状态转换；`peekapaw-platform`、`peekapaw-ui-protocol`、`peekapaw-ui` 定向测试和 locale validator
   已通过。
 - **未运行**：Windows Explorer 与 macOS Finder 的真实文件拖放、拖动时不同页面的目视命中、双平台
   DPI/Retina 主题布局和真实键盘/指针交互。因此本 ADR 的实现决策已进入代码，但双平台实机验收仍未完成，

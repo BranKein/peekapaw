@@ -20,7 +20,7 @@ Action buttons are identified by meaning, never by string. Package lifecycle
 operations are host-owned and map to fixed host glyphs (install → download,
 update → refresh, reset → eraser, uninstall → trash, enable/disable remains a
 `Switch`, which cannot spin). Icons a plugin asks for travel in the protocol as
-the closed `bongocat-plugin-sdk::ActionIcon` enum (`play`, `pause`, `restart`,
+the closed `peekapaw-plugin-sdk::ActionIcon` enum (`play`, `pause`, `restart`,
 `volume`), added to `UiNode::Button` as `Option<ActionIcon>` with
 `#[serde(default)]`. The host keeps one translation table from that enum to
 `IconName`; a button that declares no icon keeps the neutral action glyph. The
@@ -87,7 +87,7 @@ of that start, so there is exactly one delivery path. The capability gates
 delivery so a plugin that does not localize its views is never sent a frame it
 cannot parse; one that advertises the capability but refuses the exchange fails
 like any other faulty tick. Framework copy (page title, card chrome and settings panel
-chrome) stays in `bongocat-i18n` and follows the application's language.
+chrome) stays in `peekapaw-i18n` and follows the application's language.
 
 Every button declares a glyph, and every action the host draws maps to artwork
 the bundled `gpui-kit` assets ship, so no button depends on a font glyph for its

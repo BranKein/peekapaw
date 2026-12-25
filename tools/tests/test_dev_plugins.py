@@ -81,7 +81,7 @@ class DevPluginsTests(unittest.TestCase):
             triple, catalog = DEV.prepare_catalog()
         self.assertEqual(triple, "aarch64-apple-darwin")
         command = commands[0][0]
-        self.assertIn("bongocat-plugin-packaging", command)
+        self.assertIn("peekapaw-plugin-packaging", command)
         self.assertEqual(command[-1], str(Path(directory)))
 
 

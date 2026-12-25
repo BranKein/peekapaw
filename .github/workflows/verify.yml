@@ -46,13 +46,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-filter-paths
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -87,13 +87,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-toolchain
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -119,13 +119,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-fixtures
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -159,13 +159,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-dependency-policy
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -206,15 +206,15 @@ jobs:
         run: cargo fmt --manifest-path Cargo.toml --all -- --check
       - name: Run Clippy
         run: |
-          cargo clippy --manifest-path Cargo.toml --locked --workspace --all-targets --all-features --exclude bongocat-app -- -D warnings
-          cargo clippy --manifest-path Cargo.toml --locked -p bongocat-app --all-targets --features storage-test-injection -- -D warnings
-          cargo clippy --manifest-path Cargo.toml --locked -p bongocat-app --all-targets --features production -- -D warnings
+          cargo clippy --manifest-path Cargo.toml --locked --workspace --all-targets --all-features --exclude peekapaw-app -- -D warnings
+          cargo clippy --manifest-path Cargo.toml --locked -p peekapaw-app --all-targets --features storage-test-injection -- -D warnings
+          cargo clippy --manifest-path Cargo.toml --locked -p peekapaw-app --all-targets --features production -- -D warnings
       - name: Run tests
         run: cargo test --manifest-path Cargo.toml --locked --workspace
       - name: Check release build
         run: cargo check --manifest-path Cargo.toml --locked --workspace --release
       - name: Check production environment build
-        run: cargo check --manifest-path Cargo.toml --locked -p bongocat-app --release --features production
+        run: cargo check --manifest-path Cargo.toml --locked -p peekapaw-app --release --features production
       - name: Record build provenance
         shell: bash
         run: |
@@ -233,13 +233,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-workspace-${{ matrix.os }}
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -275,20 +275,20 @@ jobs:
         env:
           RUST_BACKTRACE: full
         run: |
-          cargo run --manifest-path Cargo.toml --locked --release -p bongocat-platform --example model_source_picker_smoke -- --expect-cancel --auto
+          cargo run --manifest-path Cargo.toml --locked --release -p peekapaw-platform --example model_source_picker_smoke -- --expect-cancel --auto
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
           # A model source is recognised from its own content, so the harness takes
           # no kind: a folder is what the picker asks for on both platforms.
-          cargo run --manifest-path Cargo.toml --locked --release -p bongocat-platform --example model_source_picker_smoke -- --expect-selected-any --auto
+          cargo run --manifest-path Cargo.toml --locked --release -p peekapaw-platform --example model_source_picker_smoke -- --expect-selected-any --auto
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
       - name: Smoke Windows D3D11 product overlay
         if: matrix.os == 'windows-latest'
         shell: pwsh
-        # This step owns the first release link of `bongocat-app` in this job,
+        # This step owns the first release link of `peekapaw-app` in this job,
         # and `cargo check --release` in the workspace job produces metadata
         # rather than code, so nothing warms the linker ahead of it. That build
         # alone has run past 12 minutes on this runner, and the five 30-second
@@ -298,7 +298,7 @@ jobs:
         env:
           RUST_BACKTRACE: full
         run: |
-          cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
+          cargo build --manifest-path Cargo.toml --locked -p peekapaw-app --release
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
@@ -332,8 +332,8 @@ jobs:
           }
           $childrenScope = [System.Windows.Automation.TreeScope]::Children
           1..5 | ForEach-Object {
-            $stdout = Join-Path $env:RUNNER_TEMP "bongocat-product-$_.stdout.log"
-            $stderr = Join-Path $env:RUNNER_TEMP "bongocat-product-$_.stderr.log"
+            $stdout = Join-Path $env:RUNNER_TEMP "peekapaw-product-$_.stdout.log"
+            $stderr = Join-Path $env:RUNNER_TEMP "peekapaw-product-$_.stderr.log"
             $arguments = if ($_ -eq 1) {
               @("--run-seconds", "30", "--settings-window-open-smoke")
             } else {
@@ -401,14 +401,14 @@ jobs:
         if: matrix.os == 'macos-latest'
         timeout-minutes: 30
         run: |
-          cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
+          cargo build --manifest-path Cargo.toml --locked -p peekapaw-app --release
           target/release/peekapaw --run-seconds 8 --settings-window-smoke --models-page-smoke
       - name: Smoke hidden overlay model switching
         if: matrix.os != 'ubuntu-latest'
         timeout-minutes: 5
         shell: bash
         run: |
-          cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
+          cargo build --manifest-path Cargo.toml --locked -p peekapaw-app --release
           if [ -f target/release/peekapaw.exe ]; then
             target/release/peekapaw.exe --run-seconds 20 --hidden-model-switch-smoke
           else
@@ -531,7 +531,7 @@ jobs:
           using System;
           using System.Runtime.InteropServices;
 
-          public static class BongoCatIconProbe
+          public static class peekapawIconProbe
           {
               [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
               public static extern uint ExtractIconEx(
@@ -542,7 +542,7 @@ jobs:
                   uint iconCount);
           }
           '@
-          $iconCount = [BongoCatIconProbe]::ExtractIconEx(
+          $iconCount = [peekapawIconProbe]::ExtractIconEx(
             $executable,
             -1,
             $null,
@@ -557,7 +557,7 @@ jobs:
         shell: bash
         timeout-minutes: 10
         run: |
-          cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
+          cargo build --manifest-path Cargo.toml --locked -p peekapaw-app --release
           if [ -f target/release/peekapaw.exe ]; then
             target/release/peekapaw.exe --run-seconds 10 --system-menu-smoke
           else
@@ -565,7 +565,7 @@ jobs:
           fi
       - name: Build isolated storage smoke executable
         if: matrix.os != 'ubuntu-latest'
-        # `storage-test-injection` is a leaf feature of `bongocat-app`, so this
+        # `storage-test-injection` is a leaf feature of `peekapaw-app`, so this
         # used to share nothing with the build above and recompiled the whole
         # release dependency graph into a second target directory: 14 minutes on
         # Windows and 8 on macOS, per run. Building into the same directory
@@ -574,7 +574,7 @@ jobs:
         shell: bash
         timeout-minutes: 30
         run: |
-          cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release --features storage-test-injection
+          cargo build --manifest-path Cargo.toml --locked -p peekapaw-app --release --features storage-test-injection
           mkdir -p target/storage-smoke
           if [ -f target/release/peekapaw.exe ]; then
             cp target/release/peekapaw.exe target/storage-smoke/peekapaw.exe
@@ -626,8 +626,8 @@ jobs:
           if (-not (Test-Path $executable)) {
             throw "storage injection smoke executable was not built"
           }
-          $stateStdout = Join-Path $env:RUNNER_TEMP "bongocat-settings-window-state.stdout.log"
-          $stateStderr = Join-Path $env:RUNNER_TEMP "bongocat-settings-window-state.stderr.log"
+          $stateStdout = Join-Path $env:RUNNER_TEMP "peekapaw-settings-window-state.stdout.log"
+          $stateStderr = Join-Path $env:RUNNER_TEMP "peekapaw-settings-window-state.stderr.log"
           Remove-Item $stateStdout, $stateStderr -Force -ErrorAction SilentlyContinue
           $stateProcess = Start-Process `
             -FilePath $executable `
@@ -694,13 +694,13 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-product-${{ matrix.os }}
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
 
@@ -730,26 +730,26 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-product-
       - name: Smoke Windows startup item lifecycle
-        run: cargo test --manifest-path Cargo.toml --locked --release -p bongocat-platform windows_startup_item_registry_smoke_restores_original_value -- --ignored
+        run: cargo test --manifest-path Cargo.toml --locked --release -p peekapaw-platform windows_startup_item_registry_smoke_restores_original_value -- --ignored
       - name: Smoke formal Windows missing-release recovery
-        run: cargo test --manifest-path Cargo.toml --locked -p bongocat-platform --lib --release windows::tests::synthetic_missing_release_is_reconciled_in_formal_runtime -- --ignored --exact
+        run: cargo test --manifest-path Cargo.toml --locked -p peekapaw-platform --lib --release windows::tests::synthetic_missing_release_is_reconciled_in_formal_runtime -- --ignored --exact
       # The retired `windows-input-spike` job was the only caller of this
       # example. Keep the WGI context startup/shutdown evidence on the real
       # Windows runner without reviving the spike workspace.
       - name: Smoke Windows gilrs gamepad context startup and shutdown (no-device)
-        run: cargo run --manifest-path Cargo.toml --locked -p bongocat-platform --example gilrs_gamepad_smoke
+        run: cargo run --manifest-path Cargo.toml --locked -p peekapaw-platform --example gilrs_gamepad_smoke
       - name: Smoke transactional Windows D3D11 model switching
-        run: cargo run --manifest-path Cargo.toml --locked -p bongocat-overlay --release -- standard 0 --switch-cycles 3
+        run: cargo run --manifest-path Cargo.toml --locked -p peekapaw-overlay --release -- standard 0 --switch-cycles 3
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-windows-platform
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
   cubism-binding-contract:
@@ -792,7 +792,7 @@ jobs:
         run: cargo run --manifest-path tools/cubism-bindgen/Cargo.toml --locked -- check-fixtures
       - name: Compile Core probe against synthetic bindings
         env:
-          BONGOCAT_CUBISM_BINDINGS: ${{ github.workspace }}/tools/cubism-bindgen/fixtures/expected/x86_64-pc-windows-msvc.rs
+          PEEKAPAW_CUBISM_BINDINGS: ${{ github.workspace }}/tools/cubism-bindgen/fixtures/expected/x86_64-pc-windows-msvc.rs
         run: |
           cargo fmt --manifest-path tools/cubism-core-probe/Cargo.toml -- --check
           cargo clippy --manifest-path tools/cubism-core-probe/Cargo.toml --locked --all-targets --target-dir tools/cubism-bindgen/target/core-probe -- -D warnings
@@ -828,12 +828,12 @@ jobs:
       - name: Collect redacted failure evidence
         if: ${{ failure() }}
         shell: bash
-        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/bongocat-failure-evidence" --platform "${{ runner.os }}"
+        run: python3 tools/collect-failure-evidence.py --input "$RUNNER_TEMP" --output "$RUNNER_TEMP/peekapaw-failure-evidence" --platform "${{ runner.os }}"
       - name: Upload redacted failure evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
           name: failure-evidence-cubism-binding
-          path: ${{ runner.temp }}/bongocat-failure-evidence
+          path: ${{ runner.temp }}/peekapaw-failure-evidence
           if-no-files-found: error
           retention-days: 7
