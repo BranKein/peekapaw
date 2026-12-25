@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### ✨ Features
+
+- Introduced peekapaw, an app of its own built on BongoCat, with five new cats. They type along, watch and bat at your pointer, react to clicks, petting and being picked up, fall asleep when you are away, cover their eyes while you enter a password on macOS, and tell you when Claude Code, Codex or T3 Code finishes or needs you. Choose the cat, its habits and the agents it listens to in Settings; on macOS the Dock icon follows the cat. peekapaw installs beside BongoCat and does not take over its settings or models, so permissions have to be granted again, and it does not update itself yet.
+
 ## 2.4.1 - 2026-10-28
 
 ### 🎨 Interface

@@ -43,8 +43,8 @@ use bongocat_render::BlendMode;
 use bongocat_render::CanvasInfo;
 use bongocat_render::{RenderConsumer, RenderTransportDiagnostics};
 use bongocat_runtime::{
-    DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS, OverlaySettings, RuntimeClient, hover_hide_delay_ms,
-    idle_hide_delay_ms,
+    CompanionSignals, DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS, OverlaySettings, RuntimeClient,
+    WindowPointer, hover_hide_delay_ms, idle_hide_delay_ms,
 };
 use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 use std::collections::BTreeSet;

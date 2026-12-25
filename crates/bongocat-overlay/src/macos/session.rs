@@ -275,9 +275,6 @@ impl ProductOverlaySession {
                     };
                     self.overlay.resize(bounds)?;
                 }
-                if next_options.always_on_top != self.options.always_on_top {
-                    self.overlay.set_always_on_top(next_options.always_on_top);
-                }
             }
             self.options = next_options;
         }
@@ -499,14 +496,17 @@ impl ProductOverlaySession {
         if !overlay_visible {
             return Ok(OverlayTickOutcome::Hidden);
         }
-        match self.overlay.draw(self.frames_presented == 0) {
-            Ok(()) => self.retry_backoff.record_success(),
-            Err(error) if error.is_temporary_presentation_unavailable() => {
-                return Ok(self.defer_drawable_unavailable());
+        // The window keeps showing its last frame until there is another one.
+        if self.overlay.needs_draw {
+            match self.overlay.draw(self.frames_presented == 0) {
+                Ok(()) => self.retry_backoff.record_success(),
+                Err(error) if error.is_temporary_presentation_unavailable() => {
+                    return Ok(self.defer_drawable_unavailable());
+                }
+                Err(error) => return Err(error),
             }
-            Err(error) => return Err(error),
+            self.frames_presented = self.frames_presented.saturating_add(1);
         }
-        self.frames_presented = self.frames_presented.saturating_add(1);
         self.overlay.set_visible(true)?;
         Ok(OverlayTickOutcome::Presented)
     }
@@ -546,8 +546,25 @@ impl ProductOverlaySession {
         // read fresh every frame, so releasing the key restores both settings on
         // the next one without either of them being touched.
         let held = options.hold_modifier_pressed(pressed_modifiers);
-        let point = cursor
-            .filter(|_| input_running && (!options.click_through || held))
+        // The settings window is there to be used: the cat waits behind it, and what
+        // the pointer does over it is not meant for the cat.
+        let front = self
+            .application
+            .keyWindow()
+            .filter(|window| windows_overlap(window.frame(), self.overlay.panel.frame()));
+        if self.overlay.panel.isVisible() {
+            self.overlay
+                .apply_level(options.always_on_top, front.as_deref());
+        }
+        let on_front = front.is_some_and(|window| {
+            let frame = window.frame();
+            let NSPoint { x, y } = NSEvent::mouseLocation();
+            (frame.origin.x..frame.origin.x + frame.size.width).contains(&x)
+                && (frame.origin.y..frame.origin.y + frame.size.height).contains(&y)
+        });
+        let takes_pointer = (!options.click_through || held) && !on_front;
+        let pointer = cursor
+            .filter(|_| input_running)
             .and_then(|sample| appkit_pointer_position(sample.pointer, mtm))
             .map(|position| {
                 let scale = self.overlay.panel.backingScaleFactor();
@@ -557,7 +574,10 @@ impl ProductOverlaySession {
                         as f32,
                 )
             });
-        if self.hud_layer.update_pointer(point) {
+        if self
+            .hud_layer
+            .update_pointer(pointer.filter(|_| takes_pointer))
+        {
             upload_plugin_layer(&mut self.overlay, self.hud_layer.layer());
         }
 
@@ -596,6 +616,15 @@ impl ProductOverlaySession {
             alpha,
             (options.click_through && !held) || self.hover.hidden() || self.idle.hidden(),
         );
+        let scale = self.overlay.panel.backingScaleFactor() as f32;
+        self.runtime_client.set_companion_signals(companion_signals(
+            pointer,
+            cursor.map(|sample| (sample.pointer.x, sample.pointer.y)),
+            (bounds.width as f32 * scale, bounds.height as f32 * scale),
+            [bounds.x, bounds.y],
+            takes_pointer && !self.hover.hidden() && !self.idle.hidden(),
+            self.hud_layer.targets(),
+        ));
         Ok(())
     }
 
@@ -631,6 +660,20 @@ impl ProductOverlaySession {
             rounded_u32(frame.size.height)?,
         )
         .validate()
+    }
+
+    /// Whether the window changes by itself, without news from the runtime: a fade, a
+    /// resize drag, or plugin panels, which are composed elsewhere.
+    pub(crate) fn needs_every_frame(&self) -> bool {
+        let fading = |visible: f64| visible > 0.0 && visible < 1.0;
+        fading(self.hover.visible())
+            || fading(self.idle.visible())
+            || self.hud_layer.layer().is_some()
+            || self.pending_model_frame.is_some()
+            || self
+                .right_button_monitor
+                .as_ref()
+                .is_some_and(RightButtonMonitor::is_resize_dragging)
     }
 
     pub(crate) fn is_visible(&self) -> bool {

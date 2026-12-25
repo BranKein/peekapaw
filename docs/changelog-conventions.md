@@ -72,11 +72,11 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 需要词表里没有的分段时，**在词表里加一行**，同时给出英文和中文，再在两份 changelog 里使用。
 不要只在一侧新增后靠人工翻译——那正是本规范要消除的情况。
 
-### 1.3 下载链接、模型库与赞助不进 changelog
+### 1.3 下载链接与模型库不进 changelog
 
 发布说明不只有 changelog 条目。`bongocat-packaging` 给每个语言块**生成**一个
 `## Changelog` / `## 更新日志` 标题，并在块末尾生成一节下载链接、一节模型库
-（Awesome-BongoCat）和一节赞助（见 §1.4），再与两份 changelog 的条目合成同一份文件。
+（Awesome-BongoCat，见 §1.4），再与两份 changelog 的条目合成同一份文件。
 **不要把这些内容写进 `CHANGELOG.md` 或 `CHANGELOG.zh-CN.md`**：
 
 - 它们的每一项事实都由打包工具已经持有的值生成——产物名来自 `ReleaseTarget::download_asset`，
@@ -86,8 +86,8 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 - 词表管的是 changelog **条目内**的 `###` 分段。生成块用的是 `##`，因此**不需要**在词表里
   加行，加了反而会让门禁去校验一份根本不由人写的文案。
 
-要改文案、换赞助或加赞助商，改 `crates/bongocat-packaging/src/main.rs` 里的
-`APPENDIX_ENGLISH`、`APPENDIX_CHINESE` 和 `RELEASE_SPONSORS`，两份 changelog 不动。
+要改文案，改 `crates/bongocat-packaging/src/main.rs` 里的
+`APPENDIX_ENGLISH` 和 `APPENDIX_CHINESE`，两份 changelog 不动。
 
 ### 1.4 生成块的形状
 
@@ -95,7 +95,7 @@ release 正文和 App 内更新窗口读的是同一个文件），读者会在�
 → 条目 → 生成块」。每个语言块内，changelog 条目在前、生成块在后：条目通常以「⚠️ 升级说明」
 开头，而 2.0.0 这类版本要求先卸载旧版本再装新版本，读者应当先读到这句再点到下载链接。
 
-条目自己只写 `###` 分段，而生成块的三节都是 `##`。所以**条目前面必须由工具补一个
+条目自己只写 `###` 分段，而生成块的两节都是 `##`。所以**条目前面必须由工具补一个
 `## Changelog` / `## 更新日志`**：没有它，条目会顶着文档开头，它的 `###` 看上去像是属于
 前一个块，而读者分不清哪一半是人写的、哪一半是发版时生成的。这个 `##` 同样**不要**写进
 changelog 文件——门禁会把粘进去的写法拦下来。
@@ -196,8 +196,8 @@ changelog 和提交标题，再构建三个平台并以非 Latest Release 发布
 
 **规则：Release 标题是「产品名 + 裸版本号」，不带 tag 的 `v` 前缀。**
 
-- 应用：`BongoCat <version>`，例如 `BongoCat 2.4.0`。
-- 插件：`BongoCat Plugins <version>`，例如 `BongoCat Plugins 1.0.0`。
+- 应用：`peekapaw <version>`，例如 `peekapaw 2.4.0`。
+- 插件：`peekapaw Plugins <version>`，例如 `peekapaw Plugins 1.0.0`。
 
 版本号取 `just version` 打印的裸值，`v` 只是 tag 命名空间，不进入面向用户的标题。
 字段来源与呈现分工：产物的 `CFBundleShortVersionString`、更新 manifest、App 内 About、
@@ -205,7 +205,7 @@ changelog 版本标题全是裸 `x.y.z`，Release 标题与它们保持一致；
 `gh release list` 的 tag 列单独显示，不需要写进标题。
 
 标题由流水线生成，不手写：应用在 `.github/workflows/app-release.yml` 的 publish job 用
-`--title "BongoCat ${GITHUB_REF_NAME#v}"`，插件在 `.github/workflows/plugin-release.yml`
-用 `--title "BongoCat Plugins ${RELEASE_TAG#plugins-v}"`。回填或更正历史 Release 标题时用
+`--title "peekapaw ${GITHUB_REF_NAME#v}"`，插件在 `.github/workflows/plugin-release.yml`
+用 `--title "peekapaw Plugins ${RELEASE_TAG#plugins-v}"`。回填或更正历史 Release 标题时用
 同一条「产品名 + 裸版本号」规则，不改 tag、不改发布 commit 标题。
 

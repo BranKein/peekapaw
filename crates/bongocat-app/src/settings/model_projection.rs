@@ -6,6 +6,7 @@
 use super::*;
 
 use super::error_mapping::*;
+use crate::model_listing::preset_model_name;
 
 pub(super) const fn settings_import_progress(
     progress: ModelImportProgress,
@@ -91,13 +92,16 @@ pub(super) fn settings_model_entry(
     let id = entry.id().as_str().to_owned();
     let model_origin = entry.origin();
     let origin = settings_origin_from_model(model_origin);
-    // The title is user-editable metadata; a model that was never renamed —
-    // which is every preset the user has not customised — displays the stable
-    // id instead of inventing a name.
+    // The title is user-editable metadata; a model that was never renamed is
+    // shown by the name the build gives it, or by its stable id when it has none.
     let title = application
         .recorded_model_title(model_origin, &id)
-        .map(str::to_owned)
-        .unwrap_or_else(|| id.clone());
+        .or_else(|| {
+            let locale = application.effective_language().code();
+            preset_model_name(&id, locale).filter(|_| model_origin == ModelOrigin::Preset)
+        })
+        .unwrap_or(&id)
+        .to_owned();
     let input_mode = application
         .model_input_mode(model_origin, &id)
         .map(settings_model_mode);

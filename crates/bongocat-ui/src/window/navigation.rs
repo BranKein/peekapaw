@@ -19,6 +19,7 @@ pub(super) enum SettingsNavigationPage {
     InputInteraction,
     Shortcuts,
     Plugins,
+    CodingAgents,
     AppSystem,
     About,
 }
@@ -69,7 +70,7 @@ impl SettingsNavigationMemory {
 }
 
 impl SettingsNavigationPage {
-    const fn index(self) -> usize {
+    pub(super) const fn index(self) -> usize {
         match self {
             Self::Appearance => 0,
             Self::ModelLibrary => 1,
@@ -77,13 +78,14 @@ impl SettingsNavigationPage {
             Self::ModelWindow => 3,
             Self::InputInteraction => 4,
             Self::Shortcuts => 5,
-            Self::AppSystem => 7,
             Self::Plugins => 6,
-            Self::About => 8,
+            Self::CodingAgents => 7,
+            Self::AppSystem => 8,
+            Self::About => 9,
         }
     }
 
-    pub(super) const ALL: [Self; 9] = [
+    pub(super) const ALL: [Self; 10] = [
         Self::Appearance,
         Self::ModelLibrary,
         Self::ModelBehavior,
@@ -91,6 +93,7 @@ impl SettingsNavigationPage {
         Self::InputInteraction,
         Self::Shortcuts,
         Self::Plugins,
+        Self::CodingAgents,
         Self::AppSystem,
         Self::About,
     ];
@@ -106,6 +109,7 @@ impl SettingsNavigationPage {
             Self::AppSystem => "navigation.app_system.title",
             Self::About => "navigation.about.title",
             Self::Plugins => "navigation.plugins.title",
+            Self::CodingAgents => "navigation.coding_agents.title",
         }
     }
 
@@ -123,6 +127,7 @@ impl SettingsNavigationPage {
             Self::Shortcuts => IconName::Keyboard,
             Self::AppSystem => IconName::Cog,
             Self::Plugins => IconName::Package,
+            Self::CodingAgents => IconName::SquareTerminal,
             Self::About => IconName::Info,
         }
     }
@@ -169,6 +174,7 @@ impl SettingsNavigationPage {
             Self::InputInteraction => &["Interaction", "Input", "交互", "输入"],
             Self::Plugins => &["Extensions", "Add-ons", "扩展", "插件"],
             Self::Shortcuts => &[],
+            Self::CodingAgents => &["Claude Code", "Codex", "T3 Code", "Notifications", "알림"],
             Self::AppSystem => &[
                 "Application",
                 "应用",
@@ -177,7 +183,7 @@ impl SettingsNavigationPage {
                 "System icons",
                 "系统图标",
             ],
-            Self::About => &["About BongoCat", "关于 BongoCat"],
+            Self::About => &["About peekapaw", "关于 peekapaw"],
         }
     }
 }
@@ -233,6 +239,7 @@ mod tests {
                 SettingsNavigationPage::InputInteraction,
                 SettingsNavigationPage::Shortcuts,
                 SettingsNavigationPage::Plugins,
+                SettingsNavigationPage::CodingAgents,
                 SettingsNavigationPage::AppSystem,
                 SettingsNavigationPage::About,
             ]

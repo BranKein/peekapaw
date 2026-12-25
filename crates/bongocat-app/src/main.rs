@@ -19,9 +19,12 @@
 //! protocol, `product_windows` the product's windows, and the rest one concern
 //! each.
 
+mod agent_watcher;
 #[cfg(test)]
 mod binary_tests;
 mod dev_plugins;
+#[cfg(target_os = "macos")]
+mod frame_wake;
 mod gamepad_observer;
 #[cfg(target_os = "macos")]
 mod macos_menu;
@@ -154,7 +157,7 @@ fn gpui_application() -> GpuiApplication {
 
 fn product_user_agent() -> String {
     format!(
-        "BongoCat/{} ({}/{})",
+        "peekapaw/{} ({}/{})",
         bongocat_app::PRODUCT_VERSION,
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -222,6 +225,7 @@ struct ProductCoordinator {
     /// the settings window is closed, and the model window draws the panels the
     /// service composes.
     plugin_service: Option<bongocat_plugin_service::PluginService>,
+    agent_watcher: Option<agent_watcher::AgentWatcher>,
     /// The currently open settings window, if any; close destroys it.
     settings_window: Option<SettingsWindowHandle>,
     /// Process-local memory for the last settings sidebar page.
@@ -296,6 +300,10 @@ fn build_single_instance_environment() -> SingleInstanceEnvironment {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // An agent waits for its hook to exit, so this comes before everything else.
+    if let Some(code) = agent_watcher::run_command() {
+        std::process::exit(code);
+    }
     let run_options = match RunOptions::parse(env::args().skip(1)) {
         Ok(options) => options,
         Err(error) if error.help => {
@@ -383,6 +391,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(service) = &plugin_service {
         application.attach_plugin_service(service.client());
     }
+    let agent_watcher = agent_watcher::AgentWatcher::start(
+        application.storage_root(),
+        application.runtime_client(),
+    )
+    .inspect_err(|_| {
+        application.record_log_once(
+            ApplicationLogEvent::new(ApplicationLogCode::ServiceDegraded)
+                .with_context(ApplicationLogContext::Service("agent_events"))
+                .with_context(ApplicationLogContext::Reason(
+                    "agent_event_spool_unavailable",
+                )),
+        );
+    })
+    .ok();
     application.install_process_panic_hook();
     let core_log = CoreLogHandle::install(
         application.logs_directory(),
@@ -452,7 +474,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         taskbar_icon_visible: application.config().system.show_taskbar_icon,
     };
     // Startup model restore: activate the configured selection, or fall back
-    // to the always-available standard preset when it is missing or unusable;
+    // to the always-available default preset when it is missing or unusable;
     // see `Application::restore_startup_model`.
     application.restore_startup_model()?;
     let runtime_client = application.runtime_client();
@@ -677,6 +699,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             overlay,
             settings_service: Some(settings_service),
             plugin_service,
+            agent_watcher,
             settings_window: None,
             settings_navigation_memory: SettingsNavigationMemory::new(),
             update_service: Some(update_service),
@@ -882,6 +905,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // switch re-arm this schedule without rebuilding the model-catalog snapshot.
         let automatic_check_client = settings_client.clone();
         cx.spawn(async move |cx| {
+            if !bongocat_app::update_check_available() {
+                return;
+            }
             Timer::after(AUTOMATIC_UPDATE_CHECK_STARTUP_DELAY).await;
             let mut settings = loop {
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
@@ -995,17 +1021,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let system_menu_action_client = system_menu_client.clone();
         cx.spawn(async move |cx| {
             let mut last_menu_revision = None;
+            #[cfg(target_os = "macos")]
+            let (mut dock_icon, mut shown_dock_icon) = (None, None);
             loop {
-                Timer::after(Duration::from_millis(50)).await;
+                Timer::after(Duration::from_millis(500)).await;
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
                     break;
                 }
-                // Ask for the revision first. This loop runs at 20 Hz for the whole
+                // The Dock shows the selected cat. A tile that just appeared needs its
+                // icon again; a failure is tried again on the next tick.
+                #[cfg(target_os = "macos")]
+                cx.update(|_| {
+                    let wanted = dock_icon.zip(bongocat_platform::dock_icon_is_visible().ok());
+                    if let Some((icon, true)) = wanted
+                        && shown_dock_icon != wanted
+                        && bongocat_platform::set_application_icon(icon).is_err()
+                    {
+                        return;
+                    }
+                    shown_dock_icon = wanted;
+                });
+                // Ask for the revision first. This loop runs twice a second for the whole
                 // product lifetime, and a full snapshot also scans the model catalog —
                 // work the menu cannot act on. The revision is a cheap comparison
                 // against state the service already holds, and a menu update only needs
                 // the snapshot once the revision has actually moved.
-                let Ok(revision) = system_menu_client.read_snapshot_revision().await else {
+                let Ok(revision) = system_menu_client.read_presentation_revision().await else {
                     continue;
                 };
                 if last_menu_revision == Some(revision) {
@@ -1015,6 +1056,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let presentation = system_menu_presentation(&snapshot);
                     let language = snapshot.resolved_language;
                     let appearance_theme = snapshot.appearance_theme;
+                    #[cfg(target_os = "macos")]
+                    {
+                        dock_icon = Some(bongocat_app::dock_icon(&snapshot));
+                    }
                     let result = cx.update(|cx| {
                         if !cx.has_global::<ProductCoordinator>() {
                             return Ok(());
@@ -1045,7 +1090,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let system_menu_failures = Arc::clone(&run_failures);
         cx.spawn(async move |cx| {
             loop {
-                Timer::after(Duration::from_millis(50)).await;
+                Timer::after(Duration::from_millis(100)).await;
                 if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
                     break;
                 }                while let Ok(request) = status_icon_receiver.try_recv() {
@@ -1204,7 +1249,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let mut gamepad_connections = GamepadConnectionObserver::default();
             let mut retry_delay = None;
             let mut frame_pacer: Option<bongocat_runtime::FramePacer> = None;
+            #[cfg(target_os = "macos")]
+            let mut frame_wake = frame_wake::FrameWake::new(
+                &frame_runtime_client,
+                bongocat_runtime::HIDDEN_OVERLAY_FRAME_INTERVAL,
+            );
+            #[cfg(target_os = "macos")]
+            let mut every_frame = true;
             loop {
+                // A cat that rests costs nothing: the next tick waits for news, and
+                // the hidden-overlay cadence covers what nobody announces. The Windows
+                // tick also pumps the window's messages, so it keeps its pace.
+                #[cfg(target_os = "macos")]
+                let news = !every_frame && retry_delay.is_none();
+                #[cfg(target_os = "windows")]
+                let news = false;
+                #[cfg(target_os = "macos")]
+                if news {
+                    frame_wake.next().await;
+                }
                 // Only the pacing inputs are read here. The overlay session reads
                 // the full snapshot inside `tick`, so asking for a second copy per
                 // frame just to learn the frame rate reallocated the active model's
@@ -1230,22 +1293,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         })
                         .wait(Instant::now(), frame_interval)
                 };
-                Timer::after(wait).await;
+                // The runtime already paces what it announces, so news is only held back
+                // when it follows the previous tick unusually closely.
+                let wait = if news {
+                    wait.saturating_sub(frame_interval / 2)
+                } else {
+                    wait
+                };
+                if !(news && wait.is_zero()) {
+                    Timer::after(wait).await;
+                }
                 if frame_source_shutdown.stop_requested() {
                     break;
                 }
                 let context_menu_requested = context_menu_receiver.try_recv().is_ok();
                 let resize_outcome = resize_receiver.try_recv().ok();
                 #[cfg(target_os = "macos")]
-                let (keep_running, next_retry_delay) = cx.update(|cx| {
+                let (keep_running, next_retry_delay, next_every_frame) = cx.update(|cx| {
                     if !cx.has_global::<ProductCoordinator>() {
-                        return (false, None);
+                        return (false, None, true);
                     }
                     handle_shortcut_toggle_settings(cx);
                     let (keep_running, failure, settings_window, failures, next_retry_delay) = {
                         let coordinator = cx.global_mut::<ProductCoordinator>();
                         if !coordinator.frame_source_running {
-                            return (false, None);
+                            return (false, None, true);
                         }
                         let result = coordinator
                             .overlay
@@ -1324,11 +1396,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             );
                         });
                     }
-                    (keep_running, next_retry_delay)
+                    let every_frame = cx
+                        .global::<ProductCoordinator>()
+                        .overlay
+                        .as_ref()
+                        .is_none_or(ProductOverlaySession::needs_every_frame);
+                    (keep_running, next_retry_delay, every_frame)
                 });
                 #[cfg(target_os = "macos")]
                 {
                     retry_delay = next_retry_delay;
+                    every_frame = next_every_frame;
                 }
                 #[cfg(target_os = "windows")]
                 let (tick_result, system_termination_requested) = if frame_active {
@@ -1989,8 +2067,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 for _ in 0..SMOKE_FIRST_FRAME_WAIT_TICKS {
                     Timer::after(Duration::from_millis(50)).await;
                     let verified = cx.update(|cx| -> Result<bool, String> {
-                        if cx.windows().len() != 1 {
-                            return Err("Open Settings created a duplicate GPUI window".to_owned());
+                        match cx.windows().len() {
+                            // The menu loop has not picked the request up yet.
+                            0 => return Ok(false),
+                            1 => {}
+                            _ => {
+                                return Err(
+                                    "Open Settings created a duplicate GPUI window".to_owned()
+                                );
+                            }
                         }
                         let window = cx
                             .global::<ProductCoordinator>()

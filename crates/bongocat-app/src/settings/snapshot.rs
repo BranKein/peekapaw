@@ -12,6 +12,8 @@ use super::*;
 
 use super::model_projection::*;
 use super::projection::*;
+use crate::model_listing::is_cat_model;
+use bongocat_config::ModelSource;
 
 /// What each of the active model's behaviors is called.
 ///
@@ -98,6 +100,8 @@ impl InputCapabilityCache {
 
 pub(super) struct SettingsSnapshotClock {
     pub(super) revision: u64,
+    /// Moves with `revision`, except for the input counters.
+    pub(super) presentation_revision: u64,
     observed_config_revision: Option<u64>,
     observed_runtime_diagnostics: Option<SettingsRuntimeDiagnostics>,
     observed_input_diagnostics: Option<SettingsInputDiagnostics>,
@@ -111,6 +115,7 @@ impl SettingsSnapshotClock {
     pub(super) const fn new(config_revision: Option<u64>) -> Self {
         Self {
             revision: 0,
+            presentation_revision: 0,
             observed_config_revision: config_revision,
             observed_runtime_diagnostics: None,
             observed_input_diagnostics: None,
@@ -138,6 +143,7 @@ impl SettingsSnapshotClock {
 
     pub(super) fn mark_changed(&mut self) {
         self.revision = self.revision.saturating_add(1);
+        self.presentation_revision = self.presentation_revision.saturating_add(1);
     }
 
     pub(super) fn mark_catalog_changed(&mut self) {
@@ -157,7 +163,7 @@ impl SettingsSnapshotClock {
     ) -> Option<SettingsInputDiagnostics> {
         let previous = self.observed_input_diagnostics.replace(diagnostics);
         if previous.is_some_and(|previous| previous != diagnostics) {
-            self.mark_changed();
+            self.revision = self.revision.saturating_add(1);
         }
         previous
     }
@@ -219,6 +225,7 @@ pub(super) fn snapshot(
                 BuildEnvironment::Production => SettingsBuildEnvironment::Production,
             },
             cubism_core_version: bongocat_live2d::CUBISM_CORE_VERSION_TEXT.to_owned(),
+            updates_available: crate::update_check_available(),
         },
         runtime_health: if input_service_is_degraded(input_diagnostics.service_status) {
             RuntimeHealth::Degraded
@@ -295,6 +302,10 @@ pub(super) fn snapshot(
         remember_last_expression: application.config().model.remember_last_expression,
         toggle_repeated_expression: application.config().model.toggle_repeated_expression,
         allow_motion_overlap: application.config().model.allow_motion_overlap,
+        cat: settings_cat_from_config(&application.config().cat),
+        active_model_is_cat: application
+            .live_model_identity()
+            .is_some_and(|model| model.source == ModelSource::BuiltIn && is_cat_model(&model.id)),
         logging: settings_logging_from_config(&application.config().logging),
         shortcuts: settings_shortcuts(application.config()),
         model_behavior_names: model_behavior_names(application, &model_catalog),

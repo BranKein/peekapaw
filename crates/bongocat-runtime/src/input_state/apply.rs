@@ -175,10 +175,25 @@ impl InputState {
                         self.missing_confirmations.remove(&control);
                         match self.pressed.entry(control) {
                             std::collections::btree_map::Entry::Vacant(entry) => {
+                                let presses = match control {
+                                    InputControl::Key(_) => Some(&mut self.presses[0]),
+                                    InputControl::Gamepad(_) => Some(&mut self.presses[1]),
+                                    InputControl::Mouse(_) => None,
+                                };
+                                if control == InputControl::Mouse(MouseButton::Left) {
+                                    self.mouse_left_presses =
+                                        self.mouse_left_presses.wrapping_add(1);
+                                }
+                                let press_number = presses.map_or(0, |presses| {
+                                    let number = *presses;
+                                    *presses = presses.wrapping_add(1);
+                                    number
+                                });
                                 entry.insert(PressedRecord {
                                     source,
                                     pressed_at: at,
                                     pressed_sequence: sequence,
+                                    press_number,
                                     last_reconciled_at: None,
                                 });
                                 if matches!(control, InputControl::Key(_)) {

@@ -22,6 +22,7 @@ mod tests;
 mod transport;
 mod worker;
 
+pub use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
 use bongocat_audio::{
     MotionAudioClient, MotionAudioCommand, MotionAudioDiagnostics, MotionAudioStopReason,
     MotionAudioVolume,
@@ -54,6 +55,7 @@ pub use bongocat_input::{
     is_stable_platform_input_error_code,
 };
 use bongocat_input::{CursorSmoother, DEFAULT_GAMEPAD_AXIS_CAPACITY};
+pub use bongocat_layered_cat::{CatSettings, CompanionSignals, WindowPointer};
 pub use client::RuntimeClient;
 use input_state::{InputDisposition, InputState};
 pub use input_state::{InputSnapshot, ModelInputSnapshot};
@@ -73,6 +75,10 @@ pub const DEFAULT_MAXIMUM_FPS: u16 = 60;
 pub const MINIMUM_FPS: u16 = 15;
 pub const MAXIMUM_FPS: u16 = 240;
 pub const HIDDEN_OVERLAY_FRAME_INTERVAL: Duration = Duration::from_millis(100);
+/// How long the input has to be quiet before the worker stops waking for every frame.
+pub(crate) const RESTING_AFTER: Duration = Duration::from_millis(500);
+/// How late the first pointer move may be noticed then.
+pub(crate) const LONGEST_REST: Duration = Duration::from_millis(66);
 // Automatic playback uses the upper half of the runtime event sequence space.
 // Audio commands use their own client-allocated sequence domain, so automatic
 // playback can never collide with a product command or an audio waiter.
@@ -294,6 +300,8 @@ pub struct ModelSettings {
     /// Whether distinct motion identities retain independently timed layers.
     pub allow_motion_overlap: bool,
     pub ignore_pointer: bool,
+    /// What only the layered cats listen to.
+    pub cat: CatSettings,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -497,6 +505,8 @@ pub enum RuntimeCommand {
     /// current run, so a later stop for the same ID intentionally targets it.
     StopMotion(MotionId),
     SetExpression(ExpressionId),
+    /// A coding agent finished or needs the user. Only the layered cat shows it.
+    NotifyAgent(AgentEvent),
 }
 
 impl ShortcutAction {

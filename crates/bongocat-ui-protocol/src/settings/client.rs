@@ -75,6 +75,21 @@ impl SettingsClient {
             .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))
     }
 
+    /// The revision of everything in the snapshot but the input counters.
+    pub async fn read_presentation_revision(&self) -> Result<u64, SettingsError> {
+        let (reply, receiver) = async_channel::bounded(1);
+        self.commands
+            .send(SettingsCommand::ReadPresentationRevision {
+                reply: SettingsReply(reply),
+            })
+            .await
+            .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))?;
+        receiver
+            .recv()
+            .await
+            .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable))
+    }
+
     pub async fn read_automatic_update_settings(
         &self,
     ) -> Result<AutomaticUpdateSettings, SettingsError> {
@@ -404,6 +419,44 @@ impl SettingsClient {
         self.commands
             .try_send(SettingsCommand::GamepadConnectionChanged)
             .map_err(|_| SettingsServiceClosed)
+    }
+
+    pub async fn set_cat(
+        &self,
+        expected_config_revision: u64,
+        settings: SettingsCat,
+    ) -> Result<SettingsSnapshot, SettingsError> {
+        self.request(|reply| SettingsCommand::SetCat {
+            expected_config_revision,
+            settings,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn read_coding_agents(
+        &self,
+    ) -> Result<Vec<SettingsCodingAgentStatus>, SettingsError> {
+        self.request(|reply| SettingsCommand::ReadCodingAgents { reply })
+            .await
+    }
+
+    pub async fn set_coding_agent_connected(
+        &self,
+        agent: SettingsCodingAgent,
+        connected: bool,
+    ) -> Result<Vec<SettingsCodingAgentStatus>, SettingsError> {
+        self.request(|reply| SettingsCommand::SetCodingAgentConnected {
+            agent,
+            connected,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn test_coding_agent_reaction(&self) -> Result<(), SettingsError> {
+        self.request(|reply| SettingsCommand::TestCodingAgentReaction { reply })
+            .await
     }
 
     pub async fn set_logging_settings(
@@ -812,6 +865,18 @@ impl SettingsClient {
         })
     }
 
+    pub fn set_cat_blocking(
+        &self,
+        expected_config_revision: u64,
+        settings: SettingsCat,
+    ) -> Result<SettingsSnapshot, SettingsError> {
+        self.request_blocking(|reply| SettingsCommand::SetCat {
+            expected_config_revision,
+            settings,
+            reply,
+        })
+    }
+
     pub fn set_gamepad_axis_settings_blocking(
         &self,
         expected_config_revision: u64,
@@ -1032,10 +1097,10 @@ impl SettingsClient {
         self.request_blocking(|reply| SettingsCommand::Shutdown { reply })
     }
 
-    pub(crate) async fn request(
+    pub(crate) async fn request<T>(
         &self,
-        command: impl FnOnce(SettingsReply<Result<SettingsSnapshot, SettingsError>>) -> SettingsCommand,
-    ) -> Result<SettingsSnapshot, SettingsError> {
+        command: impl FnOnce(SettingsReply<Result<T, SettingsError>>) -> SettingsCommand,
+    ) -> Result<T, SettingsError> {
         let (reply, receiver) = async_channel::bounded(1);
         self.commands
             .send(command(SettingsReply(reply)))

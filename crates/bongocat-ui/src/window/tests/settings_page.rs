@@ -890,3 +890,65 @@ fn motion_overlap_switch_uses_a_revision_checked_command(cx: &mut TestAppContext
     });
     assert!(endpoint.try_recv().is_err());
 }
+
+#[gpui_kit::test]
+fn cat_settings_are_sent_whole_with_the_revision(cx: &mut TestAppContext) {
+    let (view, visual, endpoint) = settings_view_with_endpoint(cx);
+    let mut initial = crate::tests::snapshot(4, true, true);
+    initial.config_revision = Some(4);
+    let mut wanted = initial.cat;
+    view.update(visual, |view, _| view.snapshot = Some(initial));
+    view.update(visual, |view, cx| view.set_cat(wanted, cx));
+    visual.run_until_parked();
+    assert!(endpoint.try_recv().is_err(), "nothing changed");
+    wanted.sleep_after_minutes = None;
+    view.update(visual, |view, cx| view.set_cat(wanted, cx));
+    visual.run_until_parked();
+    let crate::SettingsCommand::SetCat {
+        expected_config_revision,
+        settings,
+        ..
+    } = endpoint.try_recv().expect("cat command")
+    else {
+        panic!("expected the cat command");
+    };
+    assert_eq!((expected_config_revision, settings), (4, wanted));
+}
+
+#[test]
+fn sleep_choices_keep_a_hand_edited_value() {
+    assert_eq!(
+        cat_sleep_choices(Some(45)),
+        [Some(1), Some(5), Some(10), Some(30), Some(45), None]
+    );
+    assert_eq!(cat_sleep_choices(None).len(), 5);
+}
+
+#[gpui_kit::test]
+fn connecting_an_agent_reports_what_the_service_answered(cx: &mut TestAppContext) {
+    let (view, visual, endpoint) = settings_view_with_endpoint(cx);
+    view.update(visual, |view, cx| {
+        view.set_coding_agent_connected(SettingsCodingAgent::Codex, true, cx);
+        view.read_coding_agents(cx);
+    });
+    visual.run_until_parked();
+    let crate::SettingsCommand::SetCodingAgentConnected {
+        agent: SettingsCodingAgent::Codex,
+        connected: true,
+        reply,
+    } = endpoint.try_recv().expect("connect command")
+    else {
+        panic!("expected the connect command");
+    };
+    assert!(endpoint.try_recv().is_err(), "one request at a time");
+    reply
+        .respond(Err(SettingsError::new(
+            SettingsErrorCode::CodingAgentUpdateFailed,
+        )))
+        .expect("reply");
+    visual.run_until_parked();
+    view.update(visual, |view, _| {
+        assert!(!view.coding_agents_busy);
+        assert_eq!(view.coding_agents, Some(Vec::new()));
+    });
+}

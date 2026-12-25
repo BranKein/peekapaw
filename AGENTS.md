@@ -1,4 +1,4 @@
-# BongoCat AI Working Agreement
+# peekapaw AI Working Agreement
 
 适用于整个仓库；分析、修改或验证前先完整阅读本文件与更深层目录中的 `AGENTS.md`。
 
@@ -16,7 +16,7 @@
 - 首发平台是 Windows 10 1903+ 与 macOS 12+；Linux 只作首发后评估，不阻塞首发。
 - Windows 只支持 `x86_64-pc-windows-msvc`，不得新增 i686 或 `aarch64-pc-windows-msvc` 的构建、测试或安装包；Windows on ARM 走 x64 仿真。
 - “纯 Rust”指自有应用代码全部用 Rust；官方 Cubism Core 平台二进制是唯一允许的厂商 FFI 例外，业务逻辑不得放进 SDK bridge。
-- Bundle ID 固定 `com.ayangweb.bongo-cat`。Development 与 Production 共用数据结构、使用不同存储根；开发构建不得读取、写入或锁住生产数据。
+- 产品名 `peekapaw`，Bundle ID 固定 `me.yeonhyuk.peekapaw`（ADR-0104）；内部 crate 与可执行文件名保留 `bongocat-*`。不得读取、写入、锁住或迁移原 BongoCat 的数据，也不得向其仓库请求更新或插件 catalog。Development 与 Production 共用数据结构、使用不同存储根；开发构建不得读取、写入或锁住生产数据。
 - 不引入 Tauri、WebView、Node.js、JavaScript 或第二套 UI framework。
 
 ### 1.1 单仓库插件开发与发布
@@ -28,7 +28,8 @@
   Plugin Center、安装与生命周期、存储和 overlay 集成。
 - 应用 Release 使用 `v*` tag 与 `releases/latest`；插件 Release 使用 `plugins-v*` tag，并且
   必须显式非 Latest。插件包位于对应不可变 Release，生产 catalog 固定读取
-  `plugin-catalog` 分支的签名 `plugins.json`。
+  `plugin-catalog` 分支的签名 `plugins.json`。应用更新与生产 catalog 在 peekapaw 拥有自己的
+  签名密钥和 Release 之前保持关闭（ADR-0104）。
 - 插件 catalog、插件签名密钥和应用更新签名密钥彼此独立。发布顺序固定为构建全部平台插件、
   验证包与状态、签名并验证 catalog、发布非 Latest Release、重新下载校验，最后更新
   `plugin-catalog` 分支。

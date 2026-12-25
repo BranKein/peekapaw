@@ -67,6 +67,47 @@ pub(super) fn random_behavior_mode_options(
         .map(|mode| random_behavior_mode_display_name(mode, display_language))
 }
 
+/// How long nothing happens before a cat sleeps: the fixed choices, and the
+/// current one when a hand-edited configuration holds another.
+pub(super) fn cat_sleep_choices(current: Option<u16>) -> Vec<Option<u16>> {
+    let mut minutes = vec![1, 5, 10, 30];
+    if let Some(current) = current
+        && !minutes.contains(&current)
+    {
+        minutes.push(current);
+        minutes.sort_unstable();
+    }
+    minutes.into_iter().map(Some).chain([None]).collect()
+}
+
+pub(super) fn cat_sleep_display_name(
+    minutes: Option<u16>,
+    display_language: SettingsLanguage,
+) -> SharedString {
+    let locale = display_language.catalog_locale();
+    match minutes {
+        Some(minutes) => bongocat_i18n::format_text(
+            locale,
+            "settings.models.behavior.sleep_after.options.minutes",
+            &[("minutes", minutes.to_string())],
+        )
+        .into(),
+        None => {
+            bongocat_i18n::text(locale, "settings.models.behavior.sleep_after.options.never").into()
+        }
+    }
+}
+
+pub(super) fn cat_sleep_options(
+    current: Option<u16>,
+    display_language: SettingsLanguage,
+) -> Vec<SharedString> {
+    cat_sleep_choices(current)
+        .into_iter()
+        .map(|minutes| cat_sleep_display_name(minutes, display_language))
+        .collect()
+}
+
 /// Which gamepad connection state one of the two model targets answers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum GamepadConnectionState {

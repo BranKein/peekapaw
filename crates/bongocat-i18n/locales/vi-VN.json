@@ -2,7 +2,7 @@
   "_version": 1,
   "navigation": {
     "settings": {
-      "title": "Cài đặt BongoCat"
+      "title": "Cài đặt peekapaw"
     },
     "appearance": {
       "title": "Giao diện & ngôn ngữ"
@@ -31,12 +31,15 @@
     "plugins": {
       "title": "Trung tâm tiện ích",
       "empty": "Không có plugin khả dụng."
+    },
+    "coding_agents": {
+      "title": "Tác nhân lập trình"
     }
   },
   "system_menu": {
-    "title": "BongoCat",
+    "title": "peekapaw",
     "open_settings": "Cài đặt",
-    "quit": "Thoát BongoCat"
+    "quit": "Thoát peekapaw"
   },
   "application_menu": {
     "file": "Tệp",
@@ -46,7 +49,7 @@
     "close": "Đóng",
     "minimize": "Thu nhỏ",
     "zoom": "Thu phóng",
-    "hide": "Ẩn BongoCat",
+    "hide": "Ẩn peekapaw",
     "hide_others": "Ẩn ứng dụng khác",
     "show_all": "Hiển thị tất cả",
     "undo": "Hoàn tác",
@@ -60,12 +63,12 @@
     "later": "Thiết lập sau",
     "input_monitoring": {
       "title": "Cần cấp quyền Giám sát đầu vào",
-      "description": "BongoCat cần quyền Giám sát đầu vào để nhận thông tin từ bàn phím và chuột.",
+      "description": "peekapaw cần quyền Giám sát đầu vào để nhận thông tin từ bàn phím và chuột.",
       "open_settings": "Mở Cài đặt hệ thống"
     },
     "administrator": {
       "title": "Khuyến nghị chạy với quyền quản trị",
-      "description": "BongoCat cần quyền quản trị để tiếp tục nhận thông tin từ bàn phím và chuột khi một ứng dụng khác đang chạy với đặc quyền quản trị.\n\nĐể thiết lập: nhấp phải vào BongoCat → Thuộc tính → Tương thích → bật \"Chạy chương trình này với tư cách quản trị viên\".",
+      "description": "peekapaw cần quyền quản trị để tiếp tục nhận thông tin từ bàn phím và chuột khi một ứng dụng khác đang chạy với đặc quyền quản trị.\n\nĐể thiết lập: nhấp phải vào peekapaw → Thuộc tính → Tương thích → bật \"Chạy chương trình này với tư cách quản trị viên\".",
       "open_program_folder": "Thoát và mở Cài đặt"
     }
   },
@@ -83,12 +86,9 @@
       "copy_success": "Đã sao chép thông tin phần mềm"
     },
     "project": {
-      "title": "Trang chủ dự án",
+      "title": "Dựa trên BongoCat",
+      "description": "peekapaw được xây dựng từ BongoCat, một dự án mã nguồn mở của ayangweb (Apache License 2.0).",
       "action": "Mở"
-    },
-    "feedback": {
-      "title": "Góp ý vấn đề",
-      "action": "Báo cáo sự cố"
     },
     "logs": {
       "title": "Nhật ký ứng dụng",
@@ -109,6 +109,13 @@
         "active": "Đang dùng",
         "unavailable": "Không khả dụng"
       }
+    },
+    "presets": {
+      "grey": "Mèo xám mũm mĩm",
+      "calico": "Mèo tam thể",
+      "tuxedo": "Mèo tuxedo",
+      "siamese": "Mèo Xiêm",
+      "cheese": "Mèo cam"
     },
     "card": {
       "cover_missing": "Không có ảnh bìa"
@@ -184,24 +191,24 @@
   },
   "update": {
     "window": {
-      "title": "Cập nhật BongoCat"
+      "title": "Cập nhật peekapaw"
     },
     "heading": {
-      "title": "Cập nhật BongoCat"
+      "title": "Cập nhật peekapaw"
     },
     "current_version": "Phiên bản hiện tại %{version}",
     "status": {
-      "idle": "Kiểm tra xem BongoCat có bản mới hơn không.",
+      "idle": "Kiểm tra xem peekapaw có bản mới hơn không.",
       "checking": "Đang kiểm tra cập nhật…",
-      "up_to_date": "BongoCat %{version} là bản mới nhất.",
-      "available": "Có thể cài đặt BongoCat %{version}.",
+      "up_to_date": "peekapaw %{version} là bản mới nhất.",
+      "available": "Có thể cài đặt peekapaw %{version}.",
       "downloading": "Đang tải… %{percent}%",
       "downloading_unknown": "Đang tải…",
-      "downloading_detail": "BongoCat %{version} · %{downloaded} trên %{total}",
-      "verifying": "Đang xác minh BongoCat %{version} đã tải…",
-      "installing": "Đang cài đặt BongoCat %{version}…",
-      "installed_restarting": "Đã cài đặt BongoCat %{version}. Đang khởi động lại…",
-      "installed_relaunching": "Đã cài đặt BongoCat %{version}. Trình cài đặt sẽ khởi động lại ngay."
+      "downloading_detail": "peekapaw %{version} · %{downloaded} trên %{total}",
+      "verifying": "Đang xác minh peekapaw %{version} đã tải…",
+      "installing": "Đang cài đặt peekapaw %{version}…",
+      "installed_restarting": "Đã cài đặt peekapaw %{version}. Đang khởi động lại…",
+      "installed_relaunching": "Đã cài đặt peekapaw %{version}. Trình cài đặt sẽ khởi động lại ngay."
     },
     "notes": {
       "title": "Có gì mới"
@@ -215,10 +222,10 @@
     },
     "error": {
       "stage": {
-        "check": "Không thể kiểm tra bản mới của BongoCat %{version}.",
-        "download": "Không thể tải BongoCat %{version}.",
-        "verify": "Không thể xác minh BongoCat %{version} đã tải.",
-        "install": "Không thể cài đặt BongoCat %{version}."
+        "check": "Không thể kiểm tra bản mới của peekapaw %{version}.",
+        "download": "Không thể tải peekapaw %{version}.",
+        "verify": "Không thể xác minh peekapaw %{version} đã tải.",
+        "install": "Không thể cài đặt peekapaw %{version}."
       },
       "not_configured": "Phiên bản này không bật cập nhật.",
       "environment_disabled": "Phiên bản này không thể cài đặt bản cập nhật.",
@@ -230,9 +237,9 @@
       "checksum_mismatch": "Bản cập nhật đã tải bị hỏng hoặc không đầy đủ.",
       "signature_invalid": "Không thể xác minh bản cập nhật nên chưa được cài đặt.",
       "archive_invalid": "Không thể đọc bản cập nhật đã tải.",
-      "install_path_not_writable": "Không thể cập nhật BongoCat tại vị trí hiện tại.",
-      "install_failed": "Không thể cập nhật BongoCat.",
-      "restart_failed": "Không thể khởi động lại BongoCat. Hãy mở lại ứng dụng để dùng phiên bản mới.",
+      "install_path_not_writable": "Không thể cập nhật peekapaw tại vị trí hiện tại.",
+      "install_failed": "Không thể cập nhật peekapaw.",
+      "restart_failed": "Không thể khởi động lại peekapaw. Hãy mở lại ứng dụng để dùng phiên bản mới.",
       "internal": "Cập nhật thất bại vì lý do không mong muốn."
     },
     "unavailable": {
@@ -313,7 +320,7 @@
       "model_already_installed": "Mô hình này đã được cài đặt",
       "model_import_invalid_package": "Gói mô hình không hợp lệ",
       "model_import_drop_invalid": "Hãy thả từng thư mục mô hình hợp lệ một",
-      "model_import_source_invalid": "Thư mục đã chọn chứa nơi lưu mô hình của BongoCat. Hãy chọn một thư mục mô hình riêng lẻ thay thế.",
+      "model_import_source_invalid": "Thư mục đã chọn chứa nơi lưu mô hình của peekapaw. Hãy chọn một thư mục mô hình riêng lẻ thay thế.",
       "model_import_source_changed": "Nguồn mô hình đã thay đổi trong khi nhập",
       "model_import_source_unsupported": "Nguồn mô hình chứa tệp không được hỗ trợ",
       "model_import_cancelled": "Đã hủy nhập mô hình",
@@ -331,7 +338,8 @@
       "dock_icon_update_failed": "Không thể cập nhật biểu tượng Dock.",
       "window_hide_failed": "Không thể ẩn cửa sổ cài đặt",
       "window_layout_save_failed": "Không thể lưu bố cục cửa sổ",
-      "application_shutdown_failed": "BongoCat không thể đóng hoàn toàn"
+      "application_shutdown_failed": "peekapaw không thể đóng hoàn toàn",
+      "coding_agent_update_failed": "Không thể thay đổi cài đặt của tác nhân lập trình. Hãy kiểm tra tệp cài đặt rồi thử lại."
     }
   },
   "settings": {
@@ -449,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "Khoảng thời gian ngẫu nhiên giữa các chuyển động hoặc biểu cảm (giây)"
+        },
+        "batting": {
+          "label": "Khều con trỏ ở gần"
+        },
+        "sleep_after": {
+          "label": "Ngủ khi không có thao tác sau",
+          "options": {
+            "minutes": "%{minutes} phút",
+            "never": "Không bao giờ"
+          }
         }
       }
     },
@@ -556,11 +574,15 @@
         "checking": "Đang kiểm tra mục khởi động…",
         "unavailable": "Không lấy được trạng thái; nhấn công tắc để thử lại",
         "stale": "Vị trí ứng dụng đã lưu đã thay đổi; hãy tắt rồi bật lại công tắc để sửa",
-        "requires_approval": "Cấp quyền cho BongoCat trong Cài đặt hệ thống",
+        "requires_approval": "Cấp quyền cho peekapaw trong Cài đặt hệ thống",
         "not_found": "Thiếu mục khởi động; hãy tắt rồi bật lại công tắc để sửa",
         "unsupported_platform": "Tính năng tự động khởi động không khả dụng trên hệ thống này",
         "unsupported_os": "Tính năng tự động khởi động không khả dụng trên hệ điều hành này",
         "unsupported_build": "Tính năng tự động khởi động không khả dụng trong bản dựng phát triển"
+      },
+      "icon_forehead_spot": {
+        "label": "Hiện vết ấn trên trán ở biểu tượng",
+        "description": "Chỉ đổi biểu tượng Dock của ứng dụng đang chạy. Tệp ứng dụng vẫn giữ mèo xám có vết ấn."
       }
     }
   },
@@ -600,6 +622,27 @@
       "runtime_failed": "Plugin đã dừng bất ngờ: %{name}",
       "reported": "Lỗi plugin: %{name} — %{reason}",
       "preview_failed": "Xem trước plugin thất bại: %{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "Mèo phản ứng khi tác nhân làm xong hoặc cần bạn. T3 Code cũng hoạt động qua hai tác nhân này.",
+    "status": {
+      "connected": "Đã kết nối. Tệp cài đặt: %{file}",
+      "not_connected": "Chưa kết nối. Kết nối sẽ thay đổi %{file}.",
+      "outdated": "Cần chú ý: đang kết nối với bản ứng dụng ở vị trí khác. Kết nối lại sẽ thay đổi %{file}.",
+      "not_found": "Không tìm thấy. Hãy chạy %{name} một lần rồi quay lại đây.",
+      "unreadable": "Cần chú ý: không thể đọc %{file}."
+    },
+    "codex_trust": "Codex bỏ qua hook mới cho đến khi bạn tin cậy chúng: mở /hooks trong Codex và tin cậy ba hook của peekapaw.",
+    "actions": {
+      "connect": "Kết nối",
+      "disconnect": "Ngắt kết nối",
+      "reconnect": "Kết nối lại",
+      "test": "Thử"
+    },
+    "test": {
+      "label": "Thông báo thử",
+      "description": "Cho thấy mèo phản ứng thế nào khi tác nhân làm xong."
     }
   }
 }

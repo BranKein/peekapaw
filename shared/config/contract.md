@@ -9,8 +9,8 @@
 Rust schema drift test 与独立的 Draft 2020-12 fixture validator；产品运行时不加载或写入这些文件。
 JSON Schema 负责结构和可表达的范围约束；模型 ID 的保留名规则、快捷键语义及其它跨字段不变量
 以 Rust validator 为权威，Python companion 只补充可独立检查的模型 ID/control-character 规则。当前 canonical `$id` 分别为
-`https://bongocat.dev/schemas/config-v1.json` 和
-`https://ayangweb.com/bongocat/window-state-v1.schema.json`；它们是开发契约身份，不代表产品运行时网络请求。
+`urn:me.yeonhyuk.peekapaw:config-v1` 和
+`urn:me.yeonhyuk.peekapaw:window-state-v1`；它们是开发契约身份，不代表产品运行时网络请求。
 
 ## Naming
 
@@ -18,7 +18,7 @@ JSON Schema 负责结构和可表达的范围约束；模型 ID 的保留名规�
 - 名称描述当前产品语义，不沿用历史 UI 组件名、Pinia store 名或平台 API 名。
 - 单位写入字段名：毫秒使用 `_ms`，小时使用 `_hours`，百分比使用 `_percent`，帧率使用 `_fps`。
 - 布尔值使用可直接判断真假的语义名称，避免 `mode`、`behavior`、`enabled2` 等含糊字段。
-- 路径不直接作为资源身份；模型使用由 BongoCat 生成的稳定 ID，并在模型索引中解析。
+- 路径不直接作为资源身份；模型使用由 peekapaw 生成的稳定 ID，并在模型索引中解析。
 
 ## Initial Shape
 
@@ -78,6 +78,9 @@ updates
 | `model`       | `show_all_pressed_keys`               | 每个按住的键各自画一张键位图并按按下顺序叠放，默认 `false` |
 | `model`       | `random_behavior.mode`                | 无人操作时自动播放什么：`off`（默认）、`expressions`、`motions` 或 `motions_and_expressions` |
 | `model`       | `random_behavior.interval_seconds`    | 随机播放间隔秒数，`[1, 3600]`          |
+| `cat`         | `batting`                             | 小猫伸爪拨弄靠近的指针，默认 `true`    |
+| `cat`         | `sleep_after_minutes`                 | 无输入多少分钟后睡着，`[1, 1440]` 或 `null`（从不），默认 `1` |
+| `cat`         | `icon_forehead_spot`                  | 应用图标是否带额头压痕，默认 `true`    |
 | `model`       | `gamepad_auto_switch.enabled`         | 手柄连接状态变化时是否自动切换模型，默认 `false` |
 | `model`       | `gamepad_auto_switch.connected_model` | 连接手柄时自动切换的模型，`null` 表示上次使用的手柄模型 |
 | `model`       | `gamepad_auto_switch.disconnected_model` | 断开手柄时自动切换的模型，`null` 表示上次使用的非手柄模型 |

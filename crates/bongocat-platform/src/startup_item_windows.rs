@@ -55,8 +55,8 @@ impl Backend {
                 service.ConnectedUser()?
             );
             let product = match environment {
-                StartupItemEnvironment::Development => "BongoCat Development",
-                StartupItemEnvironment::Production => "BongoCat Production",
+                StartupItemEnvironment::Development => "peekapaw Development",
+                StartupItemEnvironment::Production => "peekapaw Production",
             };
             // Account-specific names prevent one user's registration replacing another's task.
             let name = BSTR::from(format!("{product} {}", user.replace('\\', "@")));

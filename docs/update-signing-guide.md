@@ -14,7 +14,7 @@
 > `cargo-packager-updater 0.2.3`，签名端由 `crates/bongocat-packaging` 调用
 > `cargo_packager::sign`，macOS 载荷是 `.app.tar.gz`、Windows 载荷复用 NSIS 安装器，
 > 各附一个 `.sig`。检查地址是
-> `https://github.com/ayangweb/BongoCat/releases/latest/download/latest.json`：**一份共享
+> `https://github.com/BranKein/peekapaw/releases/latest/download/latest.json`：**一份共享
 > manifest**（`platforms` 映射按 `<os>-<arch>` 给出每个 target 的载荷），由每个构建 job 写出的
 > `<os>-<arch>.json` fragment 在发布前用 `just manifest` 合并而成。
 >
@@ -28,7 +28,7 @@
 > **状态更新（2026-09-28）：macOS 载荷名去掉了 target triple。**
 > 下文写作时假定载荷必须含完整 triple，那是 `self_update` 的 `Release::asset_for` 按资产名
 > 匹配资产的要求；该库已由 `cargo-packager-updater` 取代，载荷 URL 来自 manifest，不按名字匹配。
-> 因此载荷现名为 `BongoCat-<version>-aarch64.app.tar.gz` / `BongoCat-<version>-x64.app.tar.gz`。
+> 因此载荷现名为 `peekapaw-<version>-aarch64.app.tar.gz` / `peekapaw-<version>-x64.app.tar.gz`。
 > §5.2 那条"资产名必须包含完整 triple"的要求**已随旧库退役**，保留在正文里只作为历史对照。
 
 写作日期：2026-09-14。所有"已确认"结论均来自本机源码阅读，**没有执行过任何一次真实签名
@@ -216,10 +216,10 @@ macOS 使用 ad-hoc 签名，Windows 发布未签名安装器，Developer ID 公
 
 | 产物 | `detect_archive()` 结果 | 能否 zipsign 签名 |
 | --- | --- | --- |
-| `BongoCat-1.1.0-aarch64.app.tar.gz` | `Tar(Gz)` | ✅ |
-| `BongoCat-1.1.0-...app.zip` | `Zip` | ✅ |
-| `BongoCat-1.1.0-aarch64.dmg` | `Plain(None)` | ❌ `NoSignatures` |
-| `BongoCat_1.1.0_x64.exe` | `Plain(None)` | ❌ `NoSignatures` |
+| `peekapaw-1.1.0-aarch64.app.tar.gz` | `Tar(Gz)` | ✅ |
+| `peekapaw-1.1.0-...app.zip` | `Zip` | ✅ |
+| `peekapaw-1.1.0-aarch64.dmg` | `Plain(None)` | ❌ `NoSignatures` |
+| `peekapaw_1.1.0_x64.exe` | `Plain(None)` | ❌ `NoSignatures` |
 
 再叠加一条：**`.dmg` 本来也不该作为更新产物**。它是人工安装路径（拖进 `/Applications`），
 `self_update` 没有安装 dmg 的能力。Tauri 同样不使用 dmg 做更新。更新产物必须是"应用本体"：
@@ -248,8 +248,8 @@ cargo_packager::package_and_sign(&config, &signing_config)?;
 
 两个已核实的细节，正好对上你的需求：
 
-1. **目录会被自动打成 `BongoCat.app.tar.gz`**（`with_additional_extension("tar.gz")`），且
-   归档**根目录就是 `BongoCat.app/`**——因为内部用 `append_dir_all(filename, src_dir)` 而不是
+1. **目录会被自动打成 `peekapaw.app.tar.gz`**（`with_additional_extension("tar.gz")`），且
+   归档**根目录就是 `peekapaw.app/`**——因为内部用 `append_dir_all(filename, src_dir)` 而不是
    展开内容。这正是更新库 bundle 模式要求的布局。该布局在落地后由
    `crates/bongocat-packaging` 的 `the_bundle_archive_roots_at_the_bundle_directory` 与
    `crates/bongocat-update/tests/release_manifest_capability.rs` 的
@@ -539,19 +539,19 @@ if keys.is_empty() {
 所以资产名**必须包含完整 target triple**，例如：
 
 ```
-BongoCat-1.1.0-aarch64-apple-darwin.app.tar.gz
-BongoCat-1.1.0-x86_64-apple-darwin.app.tar.gz
-BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
+peekapaw-1.1.0-aarch64-apple-darwin.app.tar.gz
+peekapaw-1.1.0-x86_64-apple-darwin.app.tar.gz
+peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 ```
 
-⚠️ 最后一行是个真问题：现有 Windows 安装器名 `BongoCat_<version>_x64.exe` 里只有 `x64`，
+⚠️ 最后一行是个真问题：现有 Windows 安装器名 `peekapaw_<version>_x64.exe` 里只有 `x64`，
 退化匹配需要 `arch` + `os` 两个标记同时命中才算。这一点在换方案时必须实测确认，不能靠推断。
 
 ### 5.3 归档内布局要求
 
 | 平台 | 模式 | 归档根必须是什么 | 依据 |
 | --- | --- | --- | --- |
-| macOS | bundle 模式 | `BongoCat.app/` 目录 | `crates/bongocat-packaging` 的 `write_bundle_archive` 回归 |
+| macOS | bundle 模式 | `peekapaw.app/` 目录 | `crates/bongocat-packaging` 的 `write_bundle_archive` 回归 |
 | Windows | 安装器模式 | 不适用（载荷是裸 `.exe`，库直接运行它） | `UpdateFormat::Nsis` |
 
 **多套一层目录会直接报错**（不会静默取错文件）。
@@ -569,7 +569,7 @@ BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
 
 | 平台 | 发布产物 | 相对现状新增 |
 | --- | --- | --- |
-| macOS | `.dmg`（人工安装）、`BongoCat-<ver>-<triple>.app.tar.gz`（更新，**签名内嵌**） | 把现在的 `.app.zip` 换成 `.tar.gz`，**不加任何文件** |
+| macOS | `.dmg`（人工安装）、`peekapaw-<ver>-<triple>.app.tar.gz`（更新，**签名内嵌**） | 把现在的 `.app.zip` 换成 `.tar.gz`，**不加任何文件** |
 | Windows | `.exe` 无法签名 → **必须**再加一个含 `bongocat-app.exe`（+`resources/`）的 `.zip`/`.tar.gz` | **+1 个归档文件**，与你的约束冲突 |
 
 结论：**zipsign 满足 macOS 的零新增文件，但满足不了 Windows。**
@@ -578,8 +578,8 @@ BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
 
 | 平台 | 发布产物 | 相对现状新增 |
 | --- | --- | --- |
-| macOS | `.dmg`、`BongoCat-<ver>-<arch>.app.tar.gz`、`.app.tar.gz.sig` | +1（`.app.tar.gz` 替代原 `.app.zip`）+ 1 个 `.sig` |
-| Windows | `BongoCat_<ver>_x64.exe`、`.exe.sig` | **仅 +1 个 `.sig`** |
+| macOS | `.dmg`、`peekapaw-<ver>-<arch>.app.tar.gz`、`.app.tar.gz.sig` | +1（`.app.tar.gz` 替代原 `.app.zip`）+ 1 个 `.sig` |
+| Windows | `peekapaw_<ver>_x64.exe`、`.exe.sig` | **仅 +1 个 `.sig`** |
 
 结论：**完全符合你的描述。** 注意 `cargo-packager` 的 `sign_outputs` 会连 `.dmg` 也一起签名
 （产出 `.dmg.sig`）；如果不想发布这个文件，就只对更新产物调 `sign_file`，或者把
@@ -601,7 +601,7 @@ BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
    `release-trust/app.pub`，再由 `RELEASE_SIGNING_KEY` 在编译期嵌入。
 3. **改 CI 的 macOS 归档步骤**（`.github/workflows/app-release.yml` 的
    `Package the bundle for publication`）：现在用 `ditto -c -k` 产的是 `.zip`，改成产
-   `BongoCat-$version-${{ matrix.arch }}.app.tar.gz`（归档根必须是 `BongoCat.app/`）。
+   `peekapaw-$version-${{ matrix.arch }}.app.tar.gz`（归档根必须是 `peekapaw.app/`）。
 4. **加签名步骤**：在 upload 之前，解码私钥、`zipsign sign tar <归档> release.key`。
 5. **Windows**：需要额外决策——要么接受新增一个载荷归档并实现 `MoveAll` 多文件编排，
    要么放弃 Windows 自更新。
@@ -614,8 +614,8 @@ BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
 2. 在 `packaging_config` 之后、`verify_artifacts` 之前插入签名步骤：
    - 从环境变量读私钥（照 `BONGOCAT_MACOS_SIGNING_IDENTITY` 的先例）；
    - 未设置则跳过签名，并让发布流水线能断言"发布构建必须签过名"；
-   - 把 `.app` 打成 `BongoCat-<ver>-<arch>.app.tar.gz`（根目录 `BongoCat.app/`），
-     把 Windows 安装器确认为 `BongoCat_<ver>_x64.exe`；
+   - 把 `.app` 打成 `peekapaw-<ver>-<arch>.app.tar.gz`（根目录 `peekapaw.app/`），
+     把 Windows 安装器确认为 `peekapaw_<ver>_x64.exe`；
    - 对这两个文件调 `sign_file`，产出 `.sig`。
 3. 更新 `tools/tests/test_update_release_contract.py`，把"资产名必须含完整 triple"这条
    编译期不可见的耦合固定下来。
@@ -678,7 +678,7 @@ BongoCat_1.1.0_x64.exe                      ← 现有名字，不含 triple
 - [x] macOS 的 `.app` 在**打 tar.gz 之前**完成 ad-hoc codesign；不要求 Developer ID 签名或公证
 - [x] 更新载荷名不必再含**完整 target triple**：载荷位置由共享 manifest 的 `platforms` 条目
       给出，不再按资产名匹配（这正是 `asset_for` 退役后的变化）
-- [x] macOS 归档根必须是 `BongoCat.app/`（`write_bundle_archive` 回归 + release workflow 断言）
+- [x] macOS 归档根必须是 `peekapaw.app/`（`write_bundle_archive` 回归 + release workflow 断言）
 - [x] `.dmg` 不作为更新产物（`update_payload` 只取 bundle 或 `.exe`）
 - [x] Windows 的 `resources/` 随安装器一起更新（结构推论，**未在 Windows 实机验证**）
 - [x] `.sig` 只在方案 B 存在；方案 B 已采纳，两平台各一个 `.sig`

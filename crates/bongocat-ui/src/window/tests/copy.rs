@@ -38,6 +38,7 @@ fn build_information_is_localized_and_contains_only_compiled_identity() {
             product_version: product_version.to_owned(),
             environment,
             cubism_core_version: "6.0.1".to_owned(),
+            updates_available: false,
         };
         let detail = build_info_detail(SettingsLanguage::English, &build_info);
         assert_eq!(detail, format!("Version {product_version}"));
@@ -62,7 +63,7 @@ fn copied_software_information_is_a_json_document() {
     .to_json()
     .expect("serialize the report");
     let parsed: serde_json::Value = serde_json::from_str(&json).expect("the report is valid JSON");
-    assert_eq!(parsed["app_name"], "BongoCat");
+    assert_eq!(parsed["app_name"], "peekapaw");
     assert_eq!(parsed["app_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(parsed["build_environment"], "development");
     assert_eq!(parsed["runtime_health"], "ready");

@@ -27,6 +27,13 @@ pub(crate) fn main_window_level(always_on_top: bool) -> NSWindowLevel {
     }
 }
 
+pub(crate) fn windows_overlap(a: NSRect, b: NSRect) -> bool {
+    a.origin.x < b.origin.x + b.size.width
+        && b.origin.x < a.origin.x + a.size.width
+        && a.origin.y < b.origin.y + b.size.height
+        && b.origin.y < a.origin.y + a.size.height
+}
+
 /// Convert a pointer position into the AppKit screen space used by `NSScreen`
 /// and by the overlay panel's frame.
 ///

@@ -5,14 +5,17 @@
 //! added on one side and forgotten on the other is a compile error here rather
 //! than a setting that quietly stops doing anything.
 
-use bongocat_config::{ConfigError, LoggingConfig, LoggingLevel, NativeConfig, RandomBehaviorMode};
+use bongocat_config::{
+    CatConfig, ConfigError, LoggingConfig, LoggingLevel, NativeConfig, RandomBehaviorMode,
+};
 use bongocat_input::GamepadAxisSettings;
 use bongocat_log::{LogLevel as RuntimeLogLevel, LogSettings as RuntimeLogSettings};
 use bongocat_runtime::{
-    CursorSettings, ModelSettings, OverlaySettings,
+    CatSettings, CursorSettings, ModelSettings, OverlaySettings,
     RandomBehaviorMode as RuntimeRandomBehaviorMode, RandomBehaviorSettings,
 };
 use bongocat_ui_protocol::SettingsRandomBehaviorMode;
+use std::time::Duration;
 
 pub(crate) const fn runtime_log_level(level: LoggingLevel) -> RuntimeLogLevel {
     match level {
@@ -96,6 +99,33 @@ pub(crate) const fn model_settings_from_config(config: &NativeConfig) -> ModelSe
         toggle_repeated_expression: config.model.toggle_repeated_expression,
         allow_motion_overlap: config.model.allow_motion_overlap,
         ignore_pointer: config.model.ignore_pointer,
+        cat: CatSettings {
+            batting: config.cat.batting,
+            sleep_after: match config.cat.sleep_after_minutes {
+                Some(minutes) => Some(Duration::from_secs(minutes as u64 * 60)),
+                None => None,
+            },
+        },
+    }
+}
+
+pub(crate) const fn cat_config_from_settings(
+    settings: bongocat_ui_protocol::SettingsCat,
+) -> CatConfig {
+    CatConfig {
+        batting: settings.batting,
+        sleep_after_minutes: settings.sleep_after_minutes,
+        icon_forehead_spot: settings.icon_forehead_spot,
+    }
+}
+
+pub(crate) const fn settings_cat_from_config(
+    config: &CatConfig,
+) -> bongocat_ui_protocol::SettingsCat {
+    bongocat_ui_protocol::SettingsCat {
+        batting: config.batting,
+        sleep_after_minutes: config.sleep_after_minutes,
+        icon_forehead_spot: config.icon_forehead_spot,
     }
 }
 

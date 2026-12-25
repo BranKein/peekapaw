@@ -420,7 +420,7 @@ mod tests {
     use crate::{ApplicationLogEventCounts, PRODUCT_VERSION};
     use bongocat_ui_protocol::SettingsGamepadAutoSwitch;
     use bongocat_ui_protocol::{
-        SettingsBuildEnvironment, SettingsBuildInfo, SettingsCursorSettings,
+        SettingsBuildEnvironment, SettingsBuildInfo, SettingsCat, SettingsCursorSettings,
         SettingsGamepadAxisSettings, SettingsInputCapability, SettingsLanguage, SettingsLogging,
         SettingsModelBehavior, SettingsModelCatalog, SettingsModelDiagnostic, SettingsModelEntry,
         SettingsModelKey, SettingsModelMode, SettingsModelSettings, SettingsOverlay,
@@ -445,6 +445,7 @@ mod tests {
                 product_version: PRODUCT_VERSION.to_owned(),
                 environment: SettingsBuildEnvironment::Development,
                 cubism_core_version: bongocat_live2d::CUBISM_CORE_VERSION_TEXT.to_owned(),
+                updates_available: false,
             },
             runtime_health: RuntimeHealth::Degraded,
             runtime_diagnostics: SettingsRuntimeDiagnostics {
@@ -489,6 +490,8 @@ mod tests {
             remember_last_expression: false,
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
+            cat: SettingsCat::default(),
+            active_model_is_cat: false,
             logging: SettingsLogging::default(),
             shortcuts: SettingsShortcuts::default(),
             model_behavior_names: Vec::new(),

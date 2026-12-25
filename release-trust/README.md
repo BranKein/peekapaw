@@ -2,6 +2,10 @@
 
 These files are checked-in build inputs, not runtime configuration:
 
+Both keys are still BongoCat's. peekapaw trusts neither: application updates and the plugin
+catalog are off (`RELEASE_SIGNING_KEY` is `None`, Production reads no catalog) until both
+files hold peekapaw's own keys (ADR-0104).
+
 - `app.pub` authenticates application update payloads.
 - `plugin.pub` authenticates the plugin catalog.
 

@@ -78,6 +78,7 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
     let mut deferred_commands = VecDeque::new();
     let mut next_motion_event_sequence = 0u64;
     let mut command_sequences = CommandSequenceTracker::default();
+    let mut last_activity = clock.now();
     let mut frame_pacer = FramePacer::new(
         Instant::now(),
         runtime_frame_interval(maximum_fps, overlay_visible),
@@ -118,7 +119,18 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
                 &shutdown,
             );
         }
-        let frame_interval = runtime_frame_interval(maximum_fps, overlay_visible);
+        let mut frame_interval = runtime_frame_interval(maximum_fps, overlay_visible);
+        // Edges arrive as commands and end the wait. The pointer and gamepad axes only
+        // leave their latest value, so the full rate stays on while either may move.
+        let now = clock.now();
+        if now.saturating_sub(last_activity) >= RESTING_AFTER
+            && pending_model.is_none()
+            && input_state.active_gamepads.is_empty()
+            && let Some(renderer) = &renderer
+        {
+            frame_interval = frame_interval.max(renderer.due_in(now).min(LONGEST_REST));
+        }
+        snapshot.announce();
         let received = if let Some(sequence) = shutdown.sequence() {
             if pending_model.is_some() {
                 // A model commit may be waiting for an overlay acknowledgement. Do not
@@ -157,6 +169,7 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
         let work_started = Instant::now();
         match received {
             Ok(envelope) => {
+                last_activity = clock.now();
                 consume_cursor(
                     &cursor_producer,
                     &snapshot,
@@ -714,6 +727,15 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
                             });
                         }
                     }
+                    WorkerCommand::Product(RuntimeCommand::NotifyAgent(event)) => {
+                        if let Some(renderer) = &mut renderer {
+                            renderer.notify_agent(event, clock.now());
+                        }
+                        publish(&snapshot, |current| {
+                            current.last_command_failure = None;
+                            current.last_command_sequence = Some(sequence);
+                        });
+                    }
                     WorkerCommand::Shutdown => {
                         if !shutdown_delay.is_zero() {
                             thread::sleep(shutdown_delay);
@@ -760,7 +782,7 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
                 }
             }
             Err(RecvTimeoutError::Timeout) => {
-                consume_cursor(
+                if consume_cursor(
                     &cursor_producer,
                     &snapshot,
                     &input_state,
@@ -771,7 +793,9 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
                     &mut normalized_cursor,
                     model_settings,
                     clock.now(),
-                );
+                ) {
+                    last_activity = clock.now();
+                }
                 consume_gamepad_axes(
                     &gamepad_axis_producer,
                     &snapshot,

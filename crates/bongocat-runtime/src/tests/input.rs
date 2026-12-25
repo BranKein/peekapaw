@@ -544,6 +544,7 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         }))
         .expect("keyboard filter accepted");
     let keyboard_filtered = client
@@ -576,6 +577,7 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         }))
         .expect("gamepad filter accepted");
     let gamepad_filtered = client
@@ -626,7 +628,14 @@ fn model_input_filters_preserve_raw_pressed_state_and_recompose_immediately() {
         .expect("gamepad up consumed");
     assert_eq!(released.input.pressed_key_count, 0);
     assert_eq!(released.input.pressed_gamepad_button_count, 0);
-    assert_eq!(released.model_input, ModelInputSnapshot::default());
+    assert!(released.model_input.paws.iter().all(|paw| !paw.held));
+    assert_eq!(
+        released.model_input,
+        ModelInputSnapshot {
+            paws: released.model_input.paws,
+            ..ModelInputSnapshot::default()
+        }
+    );
     owner.shutdown(TIMEOUT).expect("clean shutdown");
 }
 

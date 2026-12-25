@@ -270,6 +270,7 @@ fn application_projects_model_interaction_settings_at_startup() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: true,
+            cat: Default::default(),
         }
     );
     assert_eq!(

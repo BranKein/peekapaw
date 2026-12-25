@@ -56,6 +56,30 @@ impl InputState {
 }
 
 impl InputState {
+    pub(crate) fn paws(&self, filter: ModelInputFilter) -> [PawInput; 2] {
+        let mut paws = [PawInput::default(); 2];
+        let ignored = [filter.ignore_keyboard, filter.ignore_gamepad];
+        for (presses, ignored) in self.presses.into_iter().zip(ignored) {
+            if !ignored {
+                paws[0].presses += presses.div_ceil(2);
+                paws[1].presses += presses / 2;
+            }
+        }
+        for (control, record) in &self.pressed {
+            let ignored = match control {
+                InputControl::Key(_) => filter.ignore_keyboard,
+                InputControl::Gamepad(_) => filter.ignore_gamepad,
+                InputControl::Mouse(_) => true,
+            };
+            if !ignored {
+                paws[usize::from(record.press_number % 2 == 1)].held = true;
+            }
+        }
+        paws
+    }
+}
+
+impl InputState {
     pub(crate) fn model_snapshot_with_filter(
         &self,
         bindings: &InputBindings,

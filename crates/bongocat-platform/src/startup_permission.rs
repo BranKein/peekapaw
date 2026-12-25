@@ -146,7 +146,7 @@ mod platform {
 
     /// The bundle identifier every build environment shares (ADR-0008), which is therefore also
     /// the TCC subject the guided flow resets.
-    const PRODUCT_BUNDLE_IDENTIFIER: &str = "com.ayangweb.bongo-cat";
+    const PRODUCT_BUNDLE_IDENTIFIER: &str = "me.yeonhyuk.peekapaw";
 
     /// The resource bundle the vendored Swift package resolves its strings from.
     const RESOURCE_BUNDLE_NAME: &str = "PermissionFlow_PermissionFlow.bundle";

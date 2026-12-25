@@ -8,6 +8,7 @@ use bongocat_render::{
     ModelCommitFeedback, ModelCommitToken, RenderConsumer, RenderProducer, latest_render_channel,
 };
 
+use bongocat_layered_cat::{CatInput, CompanionSignals, LayeredCat};
 use bongocat_live2d::{Live2dError, Live2dModel, ParameterUpdate, ProductParameter};
 use bongocat_live2d_playback::{ExpressionClip, ExpressionLayer, MotionClip};
 use bongocat_render::RenderFrame;
@@ -29,6 +30,7 @@ mod automatic;
 mod error;
 mod evaluate;
 mod expression;
+mod layered;
 mod lifecycle;
 mod model;
 mod model_input;
@@ -39,6 +41,7 @@ mod tests;
 
 pub(crate) use automatic::*;
 pub(crate) use error::*;
+pub(crate) use layered::*;
 pub(crate) use model_input::*;
 pub(crate) use state::*;
 

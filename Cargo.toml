@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/bongocat-agent-events",
     "crates/bongocat-app",
     "crates/bongocat-audio",
     "crates/bongocat-i18n",
@@ -10,6 +11,7 @@ members = [
     "crates/bongocat-live2d-render",
     "crates/bongocat-model-store",
     "crates/bongocat-config",
+    "crates/bongocat-layered-cat",
     "crates/bongocat-live2d",
     "crates/bongocat-log",
     "crates/bongocat-model",
@@ -36,7 +38,7 @@ version = "2.4.1"
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
-repository = "https://github.com/ayangweb/BongoCat"
+repository = "https://github.com/BranKein/peekapaw"
 publish = false
 
 [workspace.dependencies]
@@ -88,6 +90,7 @@ walkdir = "=2.5.0"
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Environment", "Win32_System_Registry", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_TextServices", "Win32_UI_WindowsAndMessaging"] }
 zip = { version = "=9.0.2", default-features = false, features = ["deflate-flate2"] }
 
+bongocat-agent-events = { path = "crates/bongocat-agent-events" }
 bongocat-config = { path = "crates/bongocat-config" }
 bongocat-input = { path = "crates/bongocat-input" }
 bongocat-ui-protocol = { path = "crates/bongocat-ui-protocol" }
@@ -96,6 +99,7 @@ bongocat-live2d-render = { path = "crates/bongocat-live2d-render" }
 bongocat-model-store = { path = "crates/bongocat-model-store" }
 bongocat-audio = { path = "crates/bongocat-audio" }
 bongocat-i18n = { path = "crates/bongocat-i18n" }
+bongocat-layered-cat = { path = "crates/bongocat-layered-cat" }
 bongocat-live2d = { path = "crates/bongocat-live2d" }
 bongocat-log = { path = "crates/bongocat-log" }
 bongocat-model = { path = "crates/bongocat-model" }

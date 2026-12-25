@@ -39,6 +39,7 @@ pub enum SettingsErrorCode {
     ModelDeleteFailed,
     DiagnosticsExportFailed,
     SoftwareInfoCopyFailed,
+    CodingAgentUpdateFailed,
     ExternalLinkOpenFailed,
     LogLocationOpenFailed,
     StartupItemUpdateFailed,
@@ -51,7 +52,7 @@ pub enum SettingsErrorCode {
 }
 
 impl SettingsErrorCode {
-    pub const ALL: [Self; 42] = [
+    pub const ALL: [Self; 43] = [
         Self::ServiceUnavailable,
         Self::SnapshotOutdated,
         Self::RuntimeUnavailable,
@@ -85,6 +86,7 @@ impl SettingsErrorCode {
         Self::ModelDeleteFailed,
         Self::DiagnosticsExportFailed,
         Self::SoftwareInfoCopyFailed,
+        Self::CodingAgentUpdateFailed,
         Self::ExternalLinkOpenFailed,
         Self::LogLocationOpenFailed,
         Self::StartupItemUpdateFailed,
@@ -131,6 +133,7 @@ impl SettingsErrorCode {
             Self::ModelDeleteFailed => "model_delete_failed",
             Self::DiagnosticsExportFailed => "diagnostics_export_failed",
             Self::SoftwareInfoCopyFailed => "software_info_copy_failed",
+            Self::CodingAgentUpdateFailed => "coding_agent_update_failed",
             Self::ExternalLinkOpenFailed => "external_link_open_failed",
             Self::LogLocationOpenFailed => "log_location_open_failed",
             Self::StartupItemUpdateFailed => "startup_item_update_failed",
@@ -204,7 +207,7 @@ impl SettingsError {
             SettingsErrorCode::ModelImportInvalidPackage => "Model package is invalid",
             SettingsErrorCode::ModelImportDropInvalid => "Drop one valid model folder at a time",
             SettingsErrorCode::ModelImportSourceInvalid => {
-                "The selected folder contains BongoCat's model storage. Choose an individual model folder instead."
+                "The selected folder contains peekapaw's model storage. Choose an individual model folder instead."
             }
             SettingsErrorCode::ModelImportSourceChanged => "Model source changed during import",
             SettingsErrorCode::ModelImportSourceUnsupported => {
@@ -220,6 +223,9 @@ impl SettingsError {
             SettingsErrorCode::ModelDeleteFailed => "The imported model could not be deleted",
             SettingsErrorCode::DiagnosticsExportFailed => "Diagnostics could not be exported",
             SettingsErrorCode::SoftwareInfoCopyFailed => "Software information could not be copied",
+            SettingsErrorCode::CodingAgentUpdateFailed => {
+                "The coding agent settings could not be changed. Check the settings file and try again."
+            }
             SettingsErrorCode::ExternalLinkOpenFailed => "The link could not be opened",
             SettingsErrorCode::LogLocationOpenFailed => {
                 "The application log folder could not be opened"
@@ -232,7 +238,7 @@ impl SettingsError {
             SettingsErrorCode::DockIconUpdateFailed => "Could not update the Dock icon.",
             SettingsErrorCode::WindowHideFailed => "Settings window could not be hidden",
             SettingsErrorCode::WindowStatePersistFailed => "The window layout could not be saved",
-            SettingsErrorCode::ShutdownFailed => "BongoCat could not close completely",
+            SettingsErrorCode::ShutdownFailed => "peekapaw could not close completely",
         }
     }
 }

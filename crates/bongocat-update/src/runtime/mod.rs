@@ -33,16 +33,11 @@ use crate::{
 
 /// Release signing public key used to authenticate downloaded update payloads.
 ///
-/// A minisign public key, encoded exactly as `cargo-packager`'s signer writes it to the
-/// `.pub` file: base64 of the Minisign `PublicKeyBox` text. The checked-in
-/// `release-trust/app.pub` file is the source of truth; it is embedded at compile
-/// time rather than read from a runtime-configurable path. Generate the pair with
-/// `just keygen <file>` (or `cargo run -p bongocat-packaging --
-/// --generate-signing-key <file>`), keep the private half out of the repository, and
-/// replace the **public** half file with the generated value — a public key is not a
-/// secret.
-///
-/// This is the provisioned release key with ID `DF5E2C9D255DD85E`.
+/// `None`: peekapaw has no release key and publishes no releases yet, so updates are
+/// off and nothing is requested. `release-trust/app.pub` is still BongoCat's key and
+/// must never be trusted here. To turn updates on (ADR-0104): generate a pair with
+/// `just keygen <file>`, replace `release-trust/app.pub` with the public half, and embed
+/// it here with `Some(include_str!("../../../../release-trust/app.pub"))`.
 ///
 /// The runtime **fails closed** when this is absent, empty or whitespace: an update
 /// check or install returns [`UpdateErrorCode::SignatureKeyMissing`] before any request
@@ -50,8 +45,7 @@ use crate::{
 /// This guard is deliberate defence in depth — `cargo-packager-updater` already rejects
 /// an empty public key, because it has to decode one — but it keeps the failure a
 /// stable, path-free code instead of a library error.
-pub const RELEASE_SIGNING_KEY: Option<&str> =
-    Some(include_str!("../../../../release-trust/app.pub"));
+pub const RELEASE_SIGNING_KEY: Option<&str> = None;
 
 /// Return the configured signing key, treating empty and whitespace-only values as
 /// absent so the fail-closed policy can be tested independently of the shipped key.

@@ -8,7 +8,8 @@
 //!
 //! `WrongThread` is produced by the macOS calls, which are AppKit main-thread calls;
 //! `CloseRequestFailed` is produced by the Windows call that owns that concept, and
-//! `DockVisibilityUpdateFailed` by the macOS one that owns the Dock.
+//! `DockVisibilityUpdateFailed` and `ApplicationIconUpdateFailed` by the macOS ones
+//! that own the Dock.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum NativeWindowError {
@@ -22,4 +23,6 @@ pub enum NativeWindowError {
     CloseRequestFailed,
     #[error("the Dock visibility did not update")]
     DockVisibilityUpdateFailed,
+    #[error("the application icon did not update")]
+    ApplicationIconUpdateFailed,
 }

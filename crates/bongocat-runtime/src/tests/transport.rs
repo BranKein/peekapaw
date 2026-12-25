@@ -35,12 +35,15 @@ fn full_queue_returns_the_original_typed_command() {
         gamepad_axis_producer: GamepadAxisProducer::with_capacity(DEFAULT_GAMEPAD_AXIS_CAPACITY),
         producer,
         snapshot: Arc::new(SnapshotCell {
+            companion: Mutex::default(),
             value: Mutex::new(RuntimeSnapshot::starting(
                 true,
                 false,
                 motion_audio.diagnostics(),
             )),
             changed: Condvar::new(),
+            news: AtomicBool::new(false),
+            listener: Mutex::default(),
             activity: Default::default(),
         }),
         platform_input_diagnostics: PlatformInputDiagnosticsProducer::default(),
@@ -110,12 +113,15 @@ fn input_producer_overflow_is_observable_and_recovery_resets_state() {
     let client = RuntimeClient {
         producer: Arc::clone(&runtime_producer),
         snapshot: Arc::new(SnapshotCell {
+            companion: Mutex::default(),
             value: Mutex::new(RuntimeSnapshot::starting(
                 true,
                 false,
                 motion_audio.diagnostics(),
             )),
             changed: Condvar::new(),
+            news: AtomicBool::new(false),
+            listener: Mutex::default(),
             activity: Default::default(),
         }),
         input_producer: InputProducer::new(Arc::new(RuntimeInputSubmitter {

@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <!--
-  macOS bundle property list overlay for the BongoCat .app.
+  macOS bundle property list overlay for the peekapaw .app.
 
   cargo-packager generates the bundle property list from the configuration in
   crates/bongocat-packaging/src/main.rs and then merges this file over it. Only

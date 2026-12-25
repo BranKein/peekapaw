@@ -7,8 +7,8 @@
 
 use super::Application;
 use crate::config_projection::{
-    logging_config_from_settings, model_settings_from_config, persistent_dead_zone,
-    random_behavior_mode_to_config, runtime_log_settings,
+    cat_config_from_settings, logging_config_from_settings, model_settings_from_config,
+    persistent_dead_zone, random_behavior_mode_to_config, runtime_log_settings,
 };
 use crate::shortcut_config::{active_shortcuts, shortcut_config_from_settings};
 use crate::{ApplicationError, RUNTIME_TIMEOUT};
@@ -513,6 +513,28 @@ impl Application {
         self.config = next_config;
         self.config_revision = Some(next_revision);
         Ok(snapshot)
+    }
+
+    pub fn set_cat(
+        &mut self,
+        settings: bongocat_ui_protocol::SettingsCat,
+    ) -> Result<(), ApplicationError> {
+        let mut next_config = self.config.clone();
+        next_config.cat = cat_config_from_settings(settings);
+        next_config.validate()?;
+        let next_revision = self
+            .config_store
+            .commit_if_revision(&next_config, self.ready_config_revision()?)?;
+        let runtime_result = self
+            .runtime
+            .client()
+            .send(RuntimeCommand::SetModelSettings(
+                model_settings_from_config(&next_config),
+            ))
+            .map_err(ApplicationError::RuntimeCommand);
+        self.config = next_config;
+        self.config_revision = Some(next_revision);
+        runtime_result.map(|_| ())
     }
 
     pub fn set_logging_settings(

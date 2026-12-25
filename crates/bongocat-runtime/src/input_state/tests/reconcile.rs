@@ -114,6 +114,7 @@ fn pressed_record_retains_source_monotonic_times_and_press_order() {
             source: InputSource::Capture,
             pressed_at: MonotonicMillis::new(10),
             pressed_sequence: 0,
+            press_number: 0,
             last_reconciled_at: Some(MonotonicMillis::new(250)),
         })
     );

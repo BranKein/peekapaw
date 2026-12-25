@@ -793,11 +793,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "bongocat-agent-events"
+version = "2.4.1"
+dependencies = [
+ "atomic-write-file",
+ "bongocat-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "bongocat-app"
 version = "2.4.1"
 dependencies = [
+ "async-channel",
  "async-io",
  "atomic-write-file",
+ "bongocat-agent-events",
  "bongocat-audio",
  "bongocat-config",
  "bongocat-i18n",
@@ -889,6 +902,20 @@ version = "1.0.0"
 dependencies = [
  "bongocat-plugin-sdk",
  "rodio",
+]
+
+[[package]]
+name = "bongocat-layered-cat"
+version = "2.4.1"
+dependencies = [
+ "bongocat-agent-events",
+ "bongocat-live2d-render",
+ "bongocat-model",
+ "bongocat-render",
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1124,8 +1151,10 @@ dependencies = [
 name = "bongocat-runtime"
 version = "2.4.1"
 dependencies = [
+ "bongocat-agent-events",
  "bongocat-audio",
  "bongocat-input",
+ "bongocat-layered-cat",
  "bongocat-live2d",
  "bongocat-live2d-playback",
  "bongocat-live2d-render",

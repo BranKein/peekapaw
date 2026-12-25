@@ -447,7 +447,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
 
     let initial = client.read_snapshot_blocking().expect("initial snapshot");
     let initial_config_revision = initial.config_revision.expect("config revision");
-    assert_eq!(initial.model_catalog.entries.len(), 3);
+    assert_eq!(initial.model_catalog.entries.len(), 8);
     assert!(initial.model_catalog.error.is_none());
     assert!(initial.model_catalog.entries.iter().all(|entry| {
         entry.origin == SettingsModelOrigin::BuiltIn
@@ -461,10 +461,19 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             .map(|entry| (entry.id.as_str(), entry.input_mode))
             .collect::<Vec<_>>(),
         vec![
+            ("grey", Some(SettingsModelMode::Standard)),
+            ("calico", Some(SettingsModelMode::Standard)),
+            ("tuxedo", Some(SettingsModelMode::Standard)),
+            ("siamese", Some(SettingsModelMode::Standard)),
+            ("cheese", Some(SettingsModelMode::Standard)),
             ("standard", Some(SettingsModelMode::Standard)),
             ("keyboard", Some(SettingsModelMode::Keyboard)),
             ("gamepad", Some(SettingsModelMode::Gamepad)),
         ]
+    );
+    assert_ne!(
+        initial.model_catalog.entries[0].title, "grey",
+        "a cat is listed by its translated name"
     );
     let standard = initial
         .model_catalog
@@ -578,11 +587,24 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
         stick_dead_zone_percent: 20,
         trigger_dead_zone_percent: 10,
     };
-    let configured_gamepad = client
-        .set_gamepad_axis_settings_blocking(
+    let cat = bongocat_ui_protocol::SettingsCat {
+        batting: false,
+        sleep_after_minutes: None,
+        icon_forehead_spot: false,
+    };
+    let configured_cat = client
+        .set_cat_blocking(
             configured_frame_rate
                 .config_revision
                 .expect("config revision"),
+            cat,
+        )
+        .expect("update cat settings");
+    assert_eq!(configured_cat.cat, cat);
+    assert!(!configured_cat.active_model_is_cat);
+    let configured_gamepad = client
+        .set_gamepad_axis_settings_blocking(
+            configured_cat.config_revision.expect("config revision"),
             gamepad_settings,
         )
         .expect("update gamepad settings");
@@ -632,6 +654,10 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: true,
+            cat: bongocat_runtime::CatSettings {
+                batting: false,
+                sleep_after: None,
+            },
         }
     );
     assert_eq!(

@@ -2,7 +2,7 @@
   "_version": 1,
   "navigation": {
     "settings": {
-      "title": "BongoCat Settings"
+      "title": "peekapaw Settings"
     },
     "appearance": {
       "title": "Appearance & language"
@@ -31,12 +31,15 @@
     "plugins": {
       "title": "Plugin Center",
       "empty": "No plugins available."
+    },
+    "coding_agents": {
+      "title": "Coding agents"
     }
   },
   "system_menu": {
-    "title": "BongoCat",
+    "title": "peekapaw",
     "open_settings": "Settings",
-    "quit": "Quit BongoCat"
+    "quit": "Quit peekapaw"
   },
   "application_menu": {
     "file": "File",
@@ -46,7 +49,7 @@
     "close": "Close",
     "minimize": "Minimize",
     "zoom": "Zoom",
-    "hide": "Hide BongoCat",
+    "hide": "Hide peekapaw",
     "hide_others": "Hide Others",
     "show_all": "Show All",
     "undo": "Undo",
@@ -60,12 +63,12 @@
     "later": "Set Up Later",
     "input_monitoring": {
       "title": "Input Monitoring Permission Required",
-      "description": "BongoCat needs Input Monitoring permission to receive keyboard and mouse input.",
+      "description": "peekapaw needs Input Monitoring permission to receive keyboard and mouse input.",
       "open_settings": "Open System Settings"
     },
     "administrator": {
       "title": "Recommend running with administrator access",
-      "description": "BongoCat needs administrator access to keep receiving keyboard and mouse input when another app is running with administrator privileges.\n\nTo set it up: right-click BongoCat → Properties → Compatibility → turn on \"Run this program as an administrator\".",
+      "description": "peekapaw needs administrator access to keep receiving keyboard and mouse input when another app is running with administrator privileges.\n\nTo set it up: right-click peekapaw → Properties → Compatibility → turn on \"Run this program as an administrator\".",
       "open_program_folder": "Exit and open Settings"
     }
   },
@@ -83,12 +86,9 @@
       "copy_success": "Software information copied"
     },
     "project": {
-      "title": "Project home",
+      "title": "Based on BongoCat",
+      "description": "peekapaw is built on BongoCat, an open source project by ayangweb (Apache License 2.0).",
       "action": "Open"
-    },
-    "feedback": {
-      "title": "Problem feedback",
-      "action": "Report an issue"
     },
     "logs": {
       "title": "Application logs",
@@ -109,6 +109,13 @@
         "active": "In use",
         "unavailable": "Unavailable"
       }
+    },
+    "presets": {
+      "grey": "Chubby Gray",
+      "calico": "Calico",
+      "tuxedo": "Tuxedo",
+      "siamese": "Siamese",
+      "cheese": "Cheese"
     },
     "card": {
       "cover_missing": "No cover"
@@ -184,24 +191,24 @@
   },
   "update": {
     "window": {
-      "title": "BongoCat Update"
+      "title": "peekapaw Update"
     },
     "heading": {
-      "title": "Update BongoCat"
+      "title": "Update peekapaw"
     },
     "current_version": "Current version %{version}",
     "status": {
-      "idle": "Check for a newer version of BongoCat.",
+      "idle": "Check for a newer version of peekapaw.",
       "checking": "Checking for updates…",
-      "up_to_date": "BongoCat %{version} is the latest version.",
-      "available": "BongoCat %{version} can be installed.",
+      "up_to_date": "peekapaw %{version} is the latest version.",
+      "available": "peekapaw %{version} can be installed.",
       "downloading": "Downloading… %{percent}%",
       "downloading_unknown": "Downloading…",
-      "downloading_detail": "BongoCat %{version} · %{downloaded} of %{total}",
-      "verifying": "Verifying the downloaded BongoCat %{version}…",
-      "installing": "Installing BongoCat %{version}…",
-      "installed_restarting": "BongoCat %{version} was installed. Restarting…",
-      "installed_relaunching": "BongoCat %{version} was installed. The installer restarts it now."
+      "downloading_detail": "peekapaw %{version} · %{downloaded} of %{total}",
+      "verifying": "Verifying the downloaded peekapaw %{version}…",
+      "installing": "Installing peekapaw %{version}…",
+      "installed_restarting": "peekapaw %{version} was installed. Restarting…",
+      "installed_relaunching": "peekapaw %{version} was installed. The installer restarts it now."
     },
     "notes": {
       "title": "What's New"
@@ -215,10 +222,10 @@
     },
     "error": {
       "stage": {
-        "check": "Could not check for a new version of BongoCat %{version}.",
-        "download": "Could not download BongoCat %{version}.",
-        "verify": "Could not verify the downloaded BongoCat %{version}.",
-        "install": "Could not install BongoCat %{version}."
+        "check": "Could not check for a new version of peekapaw %{version}.",
+        "download": "Could not download peekapaw %{version}.",
+        "verify": "Could not verify the downloaded peekapaw %{version}.",
+        "install": "Could not install peekapaw %{version}."
       },
       "not_configured": "Updates are not enabled in this version.",
       "environment_disabled": "This version cannot install updates.",
@@ -230,9 +237,9 @@
       "checksum_mismatch": "The downloaded update is damaged or incomplete.",
       "signature_invalid": "The update could not be verified and was not installed.",
       "archive_invalid": "The downloaded update could not be read.",
-      "install_path_not_writable": "BongoCat cannot be updated in its current location.",
-      "install_failed": "BongoCat could not be updated.",
-      "restart_failed": "BongoCat could not restart. Start it again to use the new version.",
+      "install_path_not_writable": "peekapaw cannot be updated in its current location.",
+      "install_failed": "peekapaw could not be updated.",
+      "restart_failed": "peekapaw could not restart. Start it again to use the new version.",
       "internal": "The update failed for an unexpected reason."
     },
     "unavailable": {
@@ -313,7 +320,7 @@
       "model_already_installed": "This model is already installed",
       "model_import_invalid_package": "Model package is invalid",
       "model_import_drop_invalid": "Drop one valid model folder at a time",
-      "model_import_source_invalid": "The selected folder contains BongoCat's model storage. Choose an individual model folder instead.",
+      "model_import_source_invalid": "The selected folder contains peekapaw's model storage. Choose an individual model folder instead.",
       "model_import_source_changed": "Model source changed during import",
       "model_import_source_unsupported": "The model source contains an unsupported file",
       "model_import_cancelled": "Model import was cancelled",
@@ -331,7 +338,8 @@
       "dock_icon_update_failed": "Could not update the Dock icon.",
       "window_hide_failed": "Settings window could not be hidden",
       "window_layout_save_failed": "The window layout could not be saved",
-      "application_shutdown_failed": "BongoCat could not close completely"
+      "application_shutdown_failed": "peekapaw could not close completely",
+      "coding_agent_update_failed": "The coding agent settings could not be changed. Check the settings file and try again."
     }
   },
   "settings": {
@@ -449,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "Random motion or expression interval (seconds)"
+        },
+        "batting": {
+          "label": "Bat at a nearby pointer"
+        },
+        "sleep_after": {
+          "label": "Fall asleep after no input for",
+          "options": {
+            "minutes": "%{minutes} min",
+            "never": "Never"
+          }
         }
       }
     },
@@ -556,11 +574,15 @@
         "checking": "Checking the login item…",
         "unavailable": "Status unavailable; click the switch to retry",
         "stale": "The saved app location changed; turn the switch off and on to repair",
-        "requires_approval": "Approve BongoCat in System Settings",
+        "requires_approval": "Approve peekapaw in System Settings",
         "not_found": "The login item is missing; turn the switch off and on to repair",
         "unsupported_platform": "Running at startup is unavailable on this system",
         "unsupported_os": "Running at startup is unavailable on this operating system",
         "unsupported_build": "Running at startup is unavailable in development builds"
+      },
+      "icon_forehead_spot": {
+        "label": "Show the pressed forehead mark on the icon",
+        "description": "Changes only the Dock icon of the running app. The app file keeps the gray cat with the mark."
       }
     }
   },
@@ -600,6 +622,27 @@
       "runtime_failed": "Plugin stopped unexpectedly: %{name}",
       "reported": "Plugin error: %{name} — %{reason}",
       "preview_failed": "Plugin preview failed: %{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "The cat reacts when an agent finishes or needs you. T3 Code works through these two as well.",
+    "status": {
+      "connected": "Connected. Settings file: %{file}",
+      "not_connected": "Not connected. Connecting changes %{file}.",
+      "outdated": "Needs attention: connected to a copy of the app at another location. Reconnecting changes %{file}.",
+      "not_found": "Not found. Start %{name} once, then come back here.",
+      "unreadable": "Needs attention: %{file} could not be read."
+    },
+    "codex_trust": "Codex skips new hooks until you trust them: open /hooks in Codex and trust the three peekapaw hooks.",
+    "actions": {
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "reconnect": "Reconnect",
+      "test": "Test"
+    },
+    "test": {
+      "label": "Test notification",
+      "description": "Shows how the cat reacts when an agent finishes."
     }
   }
 }

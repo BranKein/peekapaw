@@ -2,33 +2,39 @@ use super::lifecycle::rounded_u32;
 use super::*;
 use bongocat_platform::ExternalUrlOpenError;
 use gpui_kit::component::Sizable as _;
+use gpui_kit::{Image, ImageFormat};
+use std::sync::Arc;
 
 /// The project links are product-owned constants rather than values received
 /// from a snapshot. They are passed through the platform adapter's HTTPS-only
 /// URL validator before the operating system is asked to open them.
-pub(super) const PROJECT_SOURCE_URL: &str = "https://github.com/ayangweb/BongoCat";
-pub(super) const FEEDBACK_URL: &str = "https://github.com/ayangweb/BongoCat/issues/new/choose";
+///
+/// peekapaw's own repository is private, so the page links the project it is
+/// based on and offers no feedback row.
+pub(super) const UPSTREAM_PROJECT_URL: &str = "https://github.com/ayangweb/BongoCat";
 
 /// Every user-visible string on the About page belongs to this small contract.
 /// Keeping it beside the page assembly makes the settings smoke check cover
 /// the same rows that users can actually reach.
-pub(super) const ABOUT_LOCALIZED_KEYS: [&str; 12] = [
+pub(super) const ABOUT_LOCALIZED_KEYS: [&str; 11] = [
     "about.product_information.version.title",
     "about.software_information.title",
     "about.software_information.description",
     "about.software_information.copy",
     "about.software_information.copy_success",
     "about.project.title",
+    "about.project.description",
     "about.project.action",
-    "about.feedback.title",
-    "about.feedback.action",
     "about.logs.title",
     "about.logs.action",
     "update.about.label",
 ];
 
+/// The packaged icon, which is the same on every platform.
+const APP_ICON: &[u8] = include_bytes!("../../../../resources/icons/app/grey.png");
+
 /// The product identity the report names, and the About page's own row title.
-const PRODUCT_NAME: &str = "BongoCat";
+const PRODUCT_NAME: &str = "peekapaw";
 
 /// The bug-report document `copy_software_info` puts on the clipboard.
 ///
@@ -263,12 +269,10 @@ fn product_info_description(snapshot: Option<&SettingsSnapshot>) -> String {
 /// actions: this page does not invent a second persisted preference for
 /// information that is already owned by the application and its services.
 ///
-/// The page shows one button per row, so five same-coloured buttons in a
-/// column are told apart by their labels alone. The page is a quiet one, so it
-/// uses three tiers instead of a colour per row: checking for updates is the
-/// single filled `primary` action, reporting an issue is the one row that wants
-/// an answer and carries `danger`, and the three rows that only read or open
-/// something stay on the library's plain default button. A colour that means
+/// The page is a quiet one, so it uses two tiers instead of a colour per row:
+/// checking for updates is the single filled `primary` action, shown only in a
+/// build that can update, and the three rows that only read or open something
+/// stay on the library's plain default button. A colour that means
 /// nothing on its row is noise, and every colour that is used comes from the
 /// active theme rather than a hardcoded value, which needs no branch for a
 /// light/dark switch:
@@ -277,19 +281,13 @@ fn product_info_description(snapshot: Option<&SettingsSnapshot>) -> String {
 /// | --- | --- | --- |
 /// | checking for updates | `primary` | the one action that changes the app |
 /// | copy software information | `Default` | a read-only action |
-/// | open the project home | `Default` | a read-only action |
-/// | report an issue | `danger` + outline | the row that wants an answer |
+/// | open the BongoCat project | `Default` | a read-only action |
 /// | open the log folder | `Default` | a read-only action |
-///
-/// `danger` is borrowed here as "this one wants an answer", not as a claim that
-/// the action is destructive; the window's own destructive surfaces keep their
-/// own `danger` controls.
 ///
 /// A row carries a description only when it has something the title and the
 /// button cannot say: the build identity under the product row, what gets
-/// copied under "Software information", and what to copy first under "Problem
-/// feedback". The project row shows the URL and the log row shows nothing,
-/// because a sentence beside an open-the-link button repeats it.
+/// copied under "Software information", and what peekapaw owes to BongoCat under
+/// the project row.
 ///
 /// The two rows that open a location label their button with the bare verb
 /// ("Open"), because the row title beside it already names what is opened and a
@@ -310,14 +308,21 @@ pub(super) fn operational_group(
         PRODUCT_NAME,
         SettingField::element(
             move |options: &RenderOptions, _: &mut Window, app: &mut App| {
-                let available = update_view.read(app).snapshot.is_some();
+                let updates_available = update_view
+                    .read(app)
+                    .snapshot
+                    .as_ref()
+                    .is_some_and(|snapshot| snapshot.build_info.updates_available);
+                if !updates_available {
+                    return gpui_kit::Empty.into_any_element();
+                }
                 let request = update_request.clone();
                 Button::new("about-check-for-updates-button")
                     .label(bongocat_i18n::text(locale, "update.about.label"))
                     .with_size(options.size())
                     .primary()
-                    .disabled(!available)
                     .on_click(move |_, _, app| (request)(app))
+                    .into_any_element()
             },
         ),
     )
@@ -355,9 +360,6 @@ pub(super) fn operational_group(
     .keywords(keywords.clone());
 
     let project_view = view.clone();
-    // No description: the title names the destination and the button opens it,
-    // so a line underneath would restate one of the two. The address is the
-    // button's business rather than a second line of prose.
     let project = SettingItem::new(
         bongocat_i18n::text(locale, "about.project.title"),
         SettingField::element(
@@ -375,30 +377,7 @@ pub(super) fn operational_group(
             },
         ),
     )
-    .keywords(keywords.clone());
-
-    let feedback_view = view.clone();
-    // No description either: the button says what the row does, and the order of
-    // the two actions is the order of the rows — copy the software information
-    // above, then report.
-    let feedback = SettingItem::new(
-        bongocat_i18n::text(locale, "about.feedback.title"),
-        SettingField::element(
-            move |options: &RenderOptions, _: &mut Window, app: &mut App| {
-                let available = feedback_view.read(app).snapshot.is_some();
-                let action_view = feedback_view.clone();
-                Button::new("about-open-feedback-button")
-                    .label(bongocat_i18n::text(locale, "about.feedback.action"))
-                    .with_size(options.size())
-                    .danger()
-                    .outline()
-                    .disabled(!available)
-                    .on_click(move |_, _, app| {
-                        action_view.update(app, |view, cx| view.open_feedback(cx));
-                    })
-            },
-        ),
-    )
+    .description(bongocat_i18n::text(locale, "about.project.description"))
     .keywords(keywords.clone());
 
     let logs_view = view.clone();
@@ -424,7 +403,16 @@ pub(super) fn operational_group(
     )
     .keywords(keywords);
 
-    SettingGroup::new().items([product, software, project, feedback, logs])
+    let icon = Arc::new(Image::from_bytes(ImageFormat::Png, APP_ICON.to_vec()));
+    let icon = SettingItem::render(move |_: &RenderOptions, _: &mut Window, _: &mut App| {
+        div()
+            .flex()
+            .justify_center()
+            .child(img(icon.clone()).size(px(96.)))
+            .into_any_element()
+    });
+
+    SettingGroup::new().items([icon, product, software, project, logs])
 }
 
 impl SettingsView {
@@ -498,11 +486,7 @@ impl SettingsView {
     }
 
     pub(super) fn open_project_source(&mut self, cx: &mut Context<Self>) {
-        self.open_external_link(PROJECT_SOURCE_URL, cx);
-    }
-
-    pub(super) fn open_feedback(&mut self, cx: &mut Context<Self>) {
-        self.open_external_link(FEEDBACK_URL, cx);
+        self.open_external_link(UPSTREAM_PROJECT_URL, cx);
     }
 
     /// Ask the settings worker to open the application-owned log directory.

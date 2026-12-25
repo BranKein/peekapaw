@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. BongoCat ships for Windows and macOS.
+        Thanks for taking the time to report this. peekapaw ships for Windows and macOS.
 
         Before you send it:
 
-        1. [Search the open issues](https://github.com/ayangweb/BongoCat/issues?q=is%3Aissue) — the bug may already be known or fixed.
-        2. Reproduce it on the [latest release](https://github.com/ayangweb/BongoCat/releases/latest). A problem that only happens on your machine is often an older version.
+        1. [Search the open issues](https://github.com/BranKein/peekapaw/issues?q=is%3Aissue) — the bug may already be known or fixed.
+        2. Reproduce it on the [latest release](https://github.com/BranKein/peekapaw/releases/latest). A problem that only happens on your machine is often an older version.
         3. Open **Settings > About > Software information**, click **Copy**, and paste the JSON below. It carries the version, the system and the runtime state, and no file path, model name or key sequence, so it is safe to share.
 
   - type: dropdown
@@ -30,7 +30,7 @@ body:
     id: area
     attributes:
       label: Where does it happen?
-      description: Which part of BongoCat this belongs to, so it reaches the right part of triage.
+      description: Which part of peekapaw this belongs to, so it reaches the right part of triage.
       options:
         - Model display, motion, or expression
         - "Model library: import, delete, or model status"
@@ -78,7 +78,7 @@ body:
       label: Steps to reproduce
       description: The smallest set of steps that shows the problem again from a fresh start. Note which model you were using.
       placeholder: |
-        1. Start BongoCat and wait for the model window
+        1. Start peekapaw and wait for the model window
         2. Open Settings > Model window, set Window scale to 50%
         3. Press the A key
         4. The model is clipped at the right edge

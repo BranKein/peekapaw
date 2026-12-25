@@ -22,7 +22,8 @@ impl RuntimeRenderer {
             .ok_or(RuntimeRenderErrorCode::MotionLoadFailed)?;
         let clip = active
             .model
-            .motion_clip(motion.group(), motion.index())
+            .live2d()
+            .and_then(|model| model.motion_clip(motion.group(), motion.index()))
             .cloned()
             .ok_or(RuntimeRenderErrorCode::MotionLoadFailed)?;
         if !self.model_settings.allow_motion_overlap {
@@ -48,7 +49,8 @@ impl RuntimeRenderer {
     pub(crate) fn validate_motion(&self, motion: &MotionId) -> Result<(), RuntimeRenderErrorCode> {
         self.active
             .as_ref()
-            .and_then(|active| active.model.motion_clip(motion.group(), motion.index()))
+            .and_then(|active| active.model.live2d())
+            .and_then(|model| model.motion_clip(motion.group(), motion.index()))
             .map(|_| ())
             .ok_or(RuntimeRenderErrorCode::MotionLoadFailed)
     }

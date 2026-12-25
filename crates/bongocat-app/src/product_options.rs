@@ -24,7 +24,7 @@ pub(crate) const PROGRAM_NAME: &str = "bongocat-app";
 #[derive(Clone, Debug, Eq, PartialEq, clap::Parser)]
 #[command(
     name = "bongocat-app",
-    about = "BongoCat",
+    about = "peekapaw",
     long_about = "The application runs until it is explicitly quit by default. A positive \
                   --run-seconds value enables a bounded diagnostic run."
 )]

@@ -11,11 +11,11 @@ use bongocat_input::{
     PhysicalKey, PlatformInputDiagnosticsProducer,
 };
 use objc2::{
-    MainThreadMarker,
+    AnyThread, MainThreadMarker,
     rc::{Retained, autoreleasepool},
 };
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSView, NSWindow, NSWindowStyleMask,
+    NSApplication, NSApplicationActivationPolicy, NSImage, NSView, NSWindow, NSWindowStyleMask,
 };
 use objc2_core_foundation::{
     CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource, CGPoint, CGRect, CGSize,
@@ -27,6 +27,7 @@ use objc2_core_graphics::{
     CGEventTapPlacement, CGEventTapProxy, CGEventType, CGGetActiveDisplayList,
     CGGetDisplaysWithPoint, CGMouseButton,
 };
+use objc2_foundation::NSData;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -174,7 +175,13 @@ impl Drop for WorkspaceLifecycleObserver {
 }
 
 const CAPTURE_QUEUE_CAPACITY: usize = 256;
+/// How often a connected gamepad is read.
 const RUN_LOOP_SLICE: Duration = Duration::from_millis(10);
+/// How long the run loop may sleep otherwise. Tap events end the sleep, so this only
+/// bounds how late a stop, a recovery or a newly connected gamepad is noticed.
+const QUIET_RUN_LOOP_SLICE: Duration = Duration::from_millis(100);
+/// How long pointer moves are gathered before the next one is passed on.
+const POINTER_SLICE: Duration = Duration::from_millis(30);
 const RECONCILIATION_INTERVAL: Duration = Duration::from_millis(250);
 
 /// How long the Caps Lock trigger stays down before the platform releases it.
@@ -283,6 +290,20 @@ pub fn set_dock_icon_visible(visible: bool) -> Result<(), NativeWindowError> {
     if dock_icon_is_visible()? != visible {
         return Err(NativeWindowError::DockVisibilityUpdateFailed);
     }
+    Ok(())
+}
+
+/// Show `png` as the running application's icon in the Dock and the app
+/// switcher. The bundle on disk keeps its own.
+///
+/// A Dock tile that appears later starts with the bundle's icon again, so call this
+/// once more after [`set_dock_icon_visible`] took effect.
+pub fn set_application_icon(png: &[u8]) -> Result<(), NativeWindowError> {
+    let application = shared_application()?;
+    let icon = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(png))
+        .ok_or(NativeWindowError::ApplicationIconUpdateFailed)?;
+    // SAFETY: a valid image, set on the main thread.
+    unsafe { application.setApplicationIconImage(Some(&icon)) };
     Ok(())
 }
 
@@ -411,6 +432,14 @@ impl LatestCursor {
         point
     }
 
+    fn is_pending(&self) -> bool {
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pending
+            .is_some()
+    }
+
     fn close(&self) {
         self.state
             .lock()
@@ -487,7 +516,23 @@ unsafe extern "C-unwind" fn event_tap_callback(
         &context.counters,
         || context.capture(event_type, event_ref),
     );
+    // Moves may share a pass of the worker; everything else gets one of its own.
+    if !is_pointer_move(event_type)
+        && let Some(run_loop) = CFRunLoop::current()
+    {
+        run_loop.stop();
+    }
     event.as_ptr()
+}
+
+fn is_pointer_move(event_type: CGEventType) -> bool {
+    matches!(
+        event_type,
+        CGEventType::MouseMoved
+            | CGEventType::LeftMouseDragged
+            | CGEventType::RightMouseDragged
+            | CGEventType::OtherMouseDragged
+    )
 }
 
 fn callback_boundary(
@@ -753,6 +798,7 @@ fn run_input_worker(
     // Armed when a Caps Lock press becomes a candidate, cleared once the
     // candidate is gone for any reason.
     let mut caps_lock_trigger = CapsLockTrigger::default();
+    let mut pointer_moves = false;
     let mut recovery_pending = false;
     let mut tap_restart_pending = false;
 
@@ -760,7 +806,22 @@ fn run_input_worker(
         if stop.load(Ordering::Acquire) {
             break Ok(());
         }
-        CFRunLoop::run_in_mode(Some(mode), RUN_LOOP_SLICE.as_secs_f64(), true);
+        let slice = run_loop_slice(
+            gamepad.is_connected() || recovery_pending || tap_restart_pending,
+            // The deadlines below only matter while a control is down.
+            (!candidates.is_empty()).then_some(next_reconciliation),
+            caps_lock_trigger.due,
+            Instant::now(),
+        );
+        // The first move of the pointer ends the sleep. While it goes on moving, the
+        // rest arrive together; any other event still stops the run loop.
+        let slice = if pointer_moves {
+            slice.min(POINTER_SLICE)
+        } else {
+            slice
+        };
+        CFRunLoop::run_in_mode(Some(mode), slice.as_secs_f64(), !pointer_moves);
+        pointer_moves = latest_cursor.is_pending();
         publish_live_diagnostics(
             &diagnostics_producer,
             diagnostics,
@@ -1502,6 +1563,22 @@ fn release_caps_lock_trigger(
     Ok(())
 }
 
+fn run_loop_slice(
+    steady: bool,
+    reconciliation: Option<Instant>,
+    caps_lock_release: Option<Instant>,
+    now: Instant,
+) -> Duration {
+    if steady {
+        return RUN_LOOP_SLICE;
+    }
+    [reconciliation, caps_lock_release]
+        .into_iter()
+        .flatten()
+        .map(|due| due.saturating_duration_since(now))
+        .fold(QUIET_RUN_LOOP_SLICE, Duration::min)
+}
+
 fn drain_capture_queue(receiver: &Receiver<CapturedEvent>) -> u64 {
     let mut discarded = 0_u64;
     loop {
@@ -2204,6 +2281,24 @@ mod tests {
     }
 
     #[test]
+    fn the_run_loop_sleeps_long_only_while_nothing_is_due() {
+        let now = Instant::now();
+        let soon = now + Duration::from_millis(30);
+        let late = now + RECONCILIATION_INTERVAL;
+        assert_eq!(run_loop_slice(true, None, None, now), RUN_LOOP_SLICE);
+        assert_eq!(run_loop_slice(false, None, None, now), QUIET_RUN_LOOP_SLICE);
+        assert_eq!(
+            run_loop_slice(false, Some(late), None, now),
+            QUIET_RUN_LOOP_SLICE
+        );
+        assert_eq!(
+            run_loop_slice(false, Some(late), Some(soon), now),
+            Duration::from_millis(30)
+        );
+        assert_eq!(run_loop_slice(false, Some(now), None, now), Duration::ZERO);
+    }
+
+    #[test]
     fn a_reset_clearing_the_candidate_cancels_the_pending_release() {
         // The recovery paths clear `candidates` without publishing an edge, so
         // the trigger has to disarm from the candidate set alone.
@@ -2252,6 +2347,22 @@ mod tests {
         assert_eq!(map_mouse_button(0), MouseButton::Left);
         assert_eq!(map_mouse_button(4), MouseButton::Forward);
         assert_eq!(map_mouse_button(31), MouseButton::Other(31));
+    }
+
+    #[test]
+    fn only_pointer_moves_may_wait_for_each_other() {
+        assert!(is_pointer_move(CGEventType::MouseMoved));
+        assert!(is_pointer_move(CGEventType::LeftMouseDragged));
+        for event in [
+            CGEventType::KeyDown,
+            CGEventType::KeyUp,
+            CGEventType::FlagsChanged,
+            CGEventType::LeftMouseDown,
+            CGEventType::LeftMouseUp,
+            CGEventType::TapDisabledByTimeout,
+        ] {
+            assert!(!is_pointer_move(event));
+        }
     }
 
     #[test]

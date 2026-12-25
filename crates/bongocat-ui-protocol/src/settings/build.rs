@@ -34,6 +34,9 @@ pub struct SettingsBuildInfo {
     /// distinguish "this model is malformed" from "this model predates the Core
     /// we ship".
     pub cubism_core_version: String,
+    /// Whether this build has a release source it can update from. Everything
+    /// about updates is left out of the window when it does not.
+    pub updates_available: bool,
 }
 
 /// Version of the anonymous diagnostics export JSON contract.

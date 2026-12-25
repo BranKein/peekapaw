@@ -21,8 +21,11 @@ use std::{
 
 mod app_log;
 mod application;
+mod coding_agents;
 mod config_projection;
 mod diagnostics_export;
+#[cfg(target_os = "macos")]
+mod dock_icon;
 mod import_progress;
 mod model_identity;
 mod model_input;
@@ -46,6 +49,8 @@ pub(crate) use config_projection::{
     random_behavior_mode_from_runtime, random_behavior_mode_to_runtime_settings,
     settings_logging_from_config,
 };
+#[cfg(target_os = "macos")]
+pub use dock_icon::dock_icon;
 pub use settings::{
     ApplicationSettingsService, DockIconCapability, SettingsServiceJoinError, StatusIconCapability,
     TaskbarIconCapability,
@@ -149,10 +154,7 @@ pub const BUILD_ENVIRONMENT: BuildEnvironment = BuildEnvironment::Development;
 /// Whether this build can actually check for and install updates.
 ///
 /// Updates require a Production channel and a provisioned release signing key;
-/// a Development build never installs a release artifact. This is the
-/// availability fact only — the system menu additionally keeps the entry
-/// clickable in Development builds, because the update window is where the
-/// "development build" explanation lives.
+/// a Development build never installs a release artifact.
 pub fn update_check_available() -> bool {
     bongocat_update::UpdateRuntime::for_current_build(
         BUILD_ENVIRONMENT,

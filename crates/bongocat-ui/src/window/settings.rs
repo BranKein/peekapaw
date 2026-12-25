@@ -319,6 +319,27 @@ impl SettingsView {
         );
     }
 
+    pub(super) fn set_cat(&mut self, settings: SettingsCat, cx: &mut Context<Self>) {
+        let Some((current, expected_config_revision)) = self
+            .snapshot
+            .as_ref()
+            .and_then(|snapshot| Some((snapshot.cat, snapshot.config_revision?)))
+        else {
+            return;
+        };
+        if settings == current {
+            return;
+        }
+        self.start_request(
+            PendingOperation::Cat,
+            Some(SettingValue::Cat {
+                expected_config_revision,
+                settings,
+            }),
+            cx,
+        );
+    }
+
     pub(super) fn set_check_for_updates_automatically(
         &mut self,
         enabled: bool,

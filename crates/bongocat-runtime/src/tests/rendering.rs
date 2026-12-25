@@ -21,12 +21,15 @@ fn render_error_codes_are_stable_and_unique() {
 #[test]
 fn renderer_health_transitions_degrade_once_and_recover() {
     let snapshot = SnapshotCell {
+        companion: Mutex::default(),
         value: Mutex::new(RuntimeSnapshot::starting(
             true,
             true,
             MotionAudioClient::unavailable().diagnostics(),
         )),
         changed: Condvar::new(),
+        news: AtomicBool::new(false),
+        listener: Mutex::default(),
         activity: Default::default(),
     };
     publish(&snapshot, |current| current.state = RuntimeState::Ready);

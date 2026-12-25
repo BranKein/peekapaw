@@ -353,7 +353,7 @@ mod signed_tests {
     fn compiled_release_key_uses_the_same_box_format() {
         use base64::Engine;
         let bytes = base64::engine::general_purpose::STANDARD
-            .decode(bongocat_update::RELEASE_SIGNING_KEY.unwrap())
+            .decode(bongocat_update::PLUGIN_RELEASE_SIGNING_KEY)
             .unwrap();
         assert!(minisign_verify::PublicKey::decode(std::str::from_utf8(&bytes).unwrap()).is_ok());
     }

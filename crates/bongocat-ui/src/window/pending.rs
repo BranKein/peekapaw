@@ -21,6 +21,7 @@ pub(crate) enum PendingOperation {
     AutomaticUpdateCheck,
     CheckForUpdatesIntervalHours,
     LoggingSettings,
+    Cat,
     OverlayVisibility,
     OverlaySettings,
     OverlayScale,
@@ -87,6 +88,10 @@ pub(crate) enum SettingValue {
     LoggingSettings {
         expected_config_revision: u64,
         settings: SettingsLogging,
+    },
+    Cat {
+        expected_config_revision: u64,
+        settings: SettingsCat,
     },
     OverlayVisible {
         expected_config_revision: u64,

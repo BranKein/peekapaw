@@ -8,8 +8,10 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+bongocat-agent-events.workspace = true
 bongocat-audio.workspace = true
 bongocat-input.workspace = true
+bongocat-layered-cat.workspace = true
 bongocat-live2d-playback.workspace = true
 bongocat-live2d-render.workspace = true
 bongocat-model.workspace = true

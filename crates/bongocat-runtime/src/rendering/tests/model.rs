@@ -16,6 +16,7 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
         ignore_pointer: false,
+        cat: Default::default(),
     });
     let token = renderer
         .prepare(1, &preset_model("standard"), ModelInputSnapshot::default())
@@ -35,7 +36,11 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
             Duration::ZERO,
         )
         .expect("mirrored pointer frame");
-    let model = &renderer.active.as_ref().expect("active model").model;
+    let model = renderer
+        .active
+        .as_ref()
+        .and_then(|active| active.model.live2d())
+        .expect("active Live2D model");
     let mirrored_angle = model
         .parameter_value_by_id("ParamAngleX")
         .expect("parameter value")
@@ -52,6 +57,7 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
         toggle_repeated_expression: false,
         allow_motion_overlap: false,
         ignore_pointer: true,
+        cat: Default::default(),
     });
     renderer
         .evaluate(
@@ -69,6 +75,8 @@ fn model_settings_control_pointer_tracking_and_render_mirroring() {
         .as_ref()
         .expect("active model")
         .model
+        .live2d()
+        .expect("Live2D model")
         .parameter_value_by_id("ParamAngleX")
         .expect("parameter value")
         .expect("supported parameter");
@@ -111,11 +119,16 @@ fn pointer_tracking_flips_each_axis_on_its_own() {
             toggle_repeated_expression: false,
             allow_motion_overlap: false,
             ignore_pointer: false,
+            cat: Default::default(),
         });
         renderer
             .evaluate(tracked(), Duration::ZERO)
             .expect("tracked pointer frame");
-        let model = &renderer.active.as_ref().expect("active model").model;
+        let model = renderer
+            .active
+            .as_ref()
+            .and_then(|active| active.model.live2d())
+            .expect("active Live2D model");
         let read = |id: &str| {
             model
                 .parameter_value_by_id(id)
@@ -195,6 +208,8 @@ fn a_displaced_stick_shows_and_presses_its_paw_only_where_the_model_has_a_stick(
             .as_ref()
             .expect("active model")
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id(id)
             .expect("parameter value")
     }
@@ -340,7 +355,11 @@ fn every_stick_control_reaches_its_own_parameter_and_nothing_else() {
     assert!(renderer.commit(token));
 
     fn values(renderer: &RuntimeRenderer) -> Vec<f32> {
-        let model = &renderer.active.as_ref().expect("active model").model;
+        let model = renderer
+            .active
+            .as_ref()
+            .and_then(|active| active.model.live2d())
+            .expect("active Live2D model");
         STICK_PARAMETERS
             .iter()
             .map(|id| {
@@ -527,6 +546,8 @@ fn the_stick_axes_and_the_stick_button_are_projected_independently() {
             .as_ref()
             .expect("active model")
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id(id)
             .expect("parameter value")
             .expect("supported parameter")

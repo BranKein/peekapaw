@@ -1,0 +1,50 @@
+//! peekapaw's own cats, and the coding agents they react to.
+
+/// The habits of the layered cats and the icon that shows them.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SettingsCat {
+    pub batting: bool,
+    /// Minutes without input until the cat falls asleep, or `None` for never.
+    pub sleep_after_minutes: Option<u16>,
+    pub icon_forehead_spot: bool,
+}
+
+impl Default for SettingsCat {
+    fn default() -> Self {
+        Self {
+            batting: true,
+            sleep_after_minutes: Some(1),
+            icon_forehead_spot: true,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SettingsCodingAgent {
+    Claude,
+    Codex,
+}
+
+impl SettingsCodingAgent {
+    pub const ALL: [Self; 2] = [Self::Claude, Self::Codex];
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SettingsCodingAgentState {
+    Connected,
+    NotConnected,
+    /// Connected by a copy of the app at another place, or only in part.
+    Outdated,
+    /// The agent has never run here, so it has no configuration to change.
+    NotFound,
+    /// The configuration exists and cannot be read.
+    Unreadable,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SettingsCodingAgentStatus {
+    pub agent: SettingsCodingAgent,
+    pub state: SettingsCodingAgentState,
+    /// The one file connecting or disconnecting changes, as shown to the user.
+    pub config_file: String,
+}

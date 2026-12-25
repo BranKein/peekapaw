@@ -129,6 +129,7 @@ pub(super) fn settings_error(language: SettingsLanguage, error: SettingsError) -
         SettingsErrorCode::ModelDeleteFailed => "errors.settings.model_delete_failed",
         SettingsErrorCode::DiagnosticsExportFailed => "errors.settings.diagnostics_export_failed",
         SettingsErrorCode::SoftwareInfoCopyFailed => "errors.settings.software_info_copy_failed",
+        SettingsErrorCode::CodingAgentUpdateFailed => "errors.settings.coding_agent_update_failed",
         SettingsErrorCode::ExternalLinkOpenFailed => "errors.settings.external_link_open_failed",
         SettingsErrorCode::LogLocationOpenFailed => "errors.settings.log_location_open_failed",
         SettingsErrorCode::StartupItemUpdateFailed => "errors.settings.login_startup_update_failed",

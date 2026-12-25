@@ -23,7 +23,30 @@ pub(crate) enum WorkerCommand {
 pub(crate) struct SnapshotCell {
     pub(crate) activity: crate::activity::ActivityPublisher,
     pub(crate) value: Mutex<RuntimeSnapshot>,
+    pub(crate) companion: Mutex<CompanionSignals>,
     pub(crate) changed: Condvar,
+    /// Something changed since the listener was last called.
+    pub(crate) news: AtomicBool,
+    pub(crate) listener: Mutex<Option<ChangeListener>>,
+}
+
+pub(crate) type ChangeListener = Box<dyn Fn() + Send>;
+
+impl SnapshotCell {
+    /// Wake whoever draws, if there is a new frame or a new snapshot. The worker calls
+    /// this once per pass, so a pointer move and its frame are one wake-up.
+    pub(crate) fn announce(&self) {
+        if !self.news.swap(false, Ordering::AcqRel) {
+            return;
+        }
+        if let Some(listener) = &*self
+            .listener
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        {
+            listener();
+        }
+    }
 }
 
 pub(crate) struct Producer {
@@ -220,5 +243,6 @@ pub(crate) fn publish(snapshot_cell: &SnapshotCell, update: impl FnOnce(&mut Run
     update(&mut snapshot);
     snapshot.active_motion = snapshot.active_motions.last().cloned();
     snapshot.revision = snapshot.revision.saturating_add(1);
+    snapshot_cell.news.store(true, Ordering::Release);
     snapshot_cell.changed.notify_all();
 }

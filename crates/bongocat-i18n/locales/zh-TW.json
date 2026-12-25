@@ -2,7 +2,7 @@
   "_version": 1,
   "navigation": {
     "settings": {
-      "title": "BongoCat 設定"
+      "title": "peekapaw 設定"
     },
     "appearance": {
       "title": "外觀與語言"
@@ -31,12 +31,15 @@
     "plugins": {
       "title": "外掛中心",
       "empty": "暫無可用外掛程式。"
+    },
+    "coding_agents": {
+      "title": "程式設計助理"
     }
   },
   "system_menu": {
-    "title": "BongoCat",
+    "title": "peekapaw",
     "open_settings": "設定",
-    "quit": "結束 BongoCat"
+    "quit": "結束 peekapaw"
   },
   "application_menu": {
     "file": "檔案",
@@ -46,7 +49,7 @@
     "close": "關閉",
     "minimize": "縮到最小",
     "zoom": "縮放",
-    "hide": "隱藏 BongoCat",
+    "hide": "隱藏 peekapaw",
     "hide_others": "隱藏其他",
     "show_all": "全部顯示",
     "undo": "還原",
@@ -60,12 +63,12 @@
     "later": "稍後設定",
     "input_monitoring": {
       "title": "需要「輸入監控」權限",
-      "description": "BongoCat 需要「輸入監控」權限，才能正常接收鍵盤與滑鼠輸入。",
+      "description": "peekapaw 需要「輸入監控」權限，才能正常接收鍵盤與滑鼠輸入。",
       "open_settings": "開啟系統設定"
     },
     "administrator": {
       "title": "建議以系統管理員身分執行",
-      "description": "BongoCat 需要系統管理員權限，才能在其他應用程式以系統管理員權限執行時繼續接收鍵盤與滑鼠輸入。\n\n設定方式：按右鍵 BongoCat → 內容 → 相容性 → 勾選「以系統管理員身分執行此程式」。",
+      "description": "peekapaw 需要系統管理員權限，才能在其他應用程式以系統管理員權限執行時繼續接收鍵盤與滑鼠輸入。\n\n設定方式：按右鍵 peekapaw → 內容 → 相容性 → 勾選「以系統管理員身分執行此程式」。",
       "open_program_folder": "結束並前往設定"
     }
   },
@@ -83,12 +86,9 @@
       "copy_success": "軟體資訊已複製"
     },
     "project": {
-      "title": "專案首頁",
+      "title": "以 BongoCat 為基礎",
+      "description": "peekapaw 以 ayangweb 的開放原始碼專案 BongoCat（Apache License 2.0）為基礎開發。",
       "action": "開啟"
-    },
-    "feedback": {
-      "title": "問題回報",
-      "action": "回報問題"
     },
     "logs": {
       "title": "軟體記錄檔",
@@ -109,6 +109,13 @@
         "active": "使用中",
         "unavailable": "無法使用"
       }
+    },
+    "presets": {
+      "grey": "灰胖",
+      "calico": "三花",
+      "tuxedo": "賓士貓",
+      "siamese": "暹羅",
+      "cheese": "橘貓"
     },
     "card": {
       "cover_missing": "尚無封面"
@@ -184,24 +191,24 @@
   },
   "update": {
     "window": {
-      "title": "BongoCat 更新"
+      "title": "peekapaw 更新"
     },
     "heading": {
-      "title": "更新 BongoCat"
+      "title": "更新 peekapaw"
     },
     "current_version": "目前版本 %{version}",
     "status": {
-      "idle": "檢查 BongoCat 是否有新版本。",
+      "idle": "檢查 peekapaw 是否有新版本。",
       "checking": "正在檢查更新…",
-      "up_to_date": "BongoCat %{version} 已是最新版本。",
-      "available": "BongoCat %{version} 可以安裝。",
+      "up_to_date": "peekapaw %{version} 已是最新版本。",
+      "available": "peekapaw %{version} 可以安裝。",
       "downloading": "正在下載… %{percent}%",
       "downloading_unknown": "正在下載…",
-      "downloading_detail": "BongoCat %{version} · %{downloaded} / %{total}",
-      "verifying": "正在驗證已下載的 BongoCat %{version}…",
-      "installing": "正在安裝 BongoCat %{version}…",
-      "installed_restarting": "BongoCat %{version} 已安裝，正在重新啟動…",
-      "installed_relaunching": "BongoCat %{version} 已安裝，安裝程式將立即重新啟動它。"
+      "downloading_detail": "peekapaw %{version} · %{downloaded} / %{total}",
+      "verifying": "正在驗證已下載的 peekapaw %{version}…",
+      "installing": "正在安裝 peekapaw %{version}…",
+      "installed_restarting": "peekapaw %{version} 已安裝，正在重新啟動…",
+      "installed_relaunching": "peekapaw %{version} 已安裝，安裝程式將立即重新啟動它。"
     },
     "notes": {
       "title": "更新內容"
@@ -215,10 +222,10 @@
     },
     "error": {
       "stage": {
-        "check": "無法檢查 BongoCat %{version} 是否有新版本。",
-        "download": "無法下載 BongoCat %{version}。",
-        "verify": "無法驗證已下載的 BongoCat %{version}。",
-        "install": "無法安裝 BongoCat %{version}。"
+        "check": "無法檢查 peekapaw %{version} 是否有新版本。",
+        "download": "無法下載 peekapaw %{version}。",
+        "verify": "無法驗證已下載的 peekapaw %{version}。",
+        "install": "無法安裝 peekapaw %{version}。"
       },
       "not_configured": "目前版本未開啟更新功能。",
       "environment_disabled": "目前版本無法安裝更新。",
@@ -230,9 +237,9 @@
       "checksum_mismatch": "下載的更新套件已損毀或不完整。",
       "signature_invalid": "無法驗證該更新套件，已放棄安裝。",
       "archive_invalid": "無法讀取已下載的更新套件。",
-      "install_path_not_writable": "無法在目前位置更新 BongoCat。",
-      "install_failed": "無法更新 BongoCat。",
-      "restart_failed": "無法重新啟動 BongoCat，請手動啟動以使用新版本。",
+      "install_path_not_writable": "無法在目前位置更新 peekapaw。",
+      "install_failed": "無法更新 peekapaw。",
+      "restart_failed": "無法重新啟動 peekapaw，請手動啟動以使用新版本。",
       "internal": "更新因未預期原因失敗。"
     },
     "unavailable": {
@@ -313,7 +320,7 @@
       "model_already_installed": "該模型已安裝",
       "model_import_invalid_package": "模型包無效",
       "model_import_drop_invalid": "請一次拖曳一個有效的模型資料夾",
-      "model_import_source_invalid": "所選資料夾包含 BongoCat 的模型儲存位置；請改選單一模型資料夾。",
+      "model_import_source_invalid": "所選資料夾包含 peekapaw 的模型儲存位置；請改選單一模型資料夾。",
       "model_import_source_changed": "模型來源在匯入期間發生變化",
       "model_import_source_unsupported": "模型來源中包含不支援的檔案",
       "model_import_cancelled": "模型匯入已取消",
@@ -331,7 +338,8 @@
       "dock_icon_update_failed": "無法更新 Dock 圖示。",
       "window_hide_failed": "無法隱藏設定視窗",
       "window_layout_save_failed": "無法儲存視窗版面配置",
-      "application_shutdown_failed": "BongoCat 未能完全關閉"
+      "application_shutdown_failed": "peekapaw 未能完全關閉",
+      "coding_agent_update_failed": "無法修改助理的設定。請檢查設定檔後再試一次。"
     }
   },
   "settings": {
@@ -449,6 +457,16 @@
         },
         "random_behavior_interval": {
           "label": "隨機播放動作或表情間隔（秒）"
+        },
+        "batting": {
+          "label": "拍打靠近的滑鼠指標"
+        },
+        "sleep_after": {
+          "label": "無輸入多久後睡著",
+          "options": {
+            "minutes": "%{minutes} 分鐘",
+            "never": "永不"
+          }
         }
       }
     },
@@ -556,11 +574,15 @@
         "checking": "正在檢查登入項目…",
         "unavailable": "暫時無法取得狀態；點選開關重試",
         "stale": "應用程式位置已變更；重新切換一次開關即可修復",
-        "requires_approval": "請在系統設定中核准 BongoCat",
+        "requires_approval": "請在系統設定中核准 peekapaw",
         "not_found": "登入項目缺失；重新切換一次開關即可修復",
         "unsupported_platform": "目前系統不支援開機自動啟動",
         "unsupported_os": "目前作業系統不支援開機自動啟動",
         "unsupported_build": "開發版本不支援開機自動啟動"
+      },
+      "icon_forehead_spot": {
+        "label": "在圖示上顯示額頭壓痕",
+        "description": "僅影響執行中應用程式的 Dock 圖示。應用程式檔案的圖示一律是帶壓痕的灰貓。"
       }
     }
   },
@@ -600,6 +622,27 @@
       "runtime_failed": "外掛執行異常：%{name}",
       "reported": "外掛錯誤：%{name}（%{reason}）",
       "preview_failed": "外掛預覽失敗：%{name}"
+    }
+  },
+  "coding_agents": {
+    "note": "助理完成工作或需要你處理時，貓咪會有所反應。T3 Code 也透過這兩個助理運作。",
+    "status": {
+      "connected": "已連線。設定檔：%{file}",
+      "not_connected": "未連線。連線時會修改 %{file}。",
+      "outdated": "需要處理：已連線到其他位置的應用程式。重新連線時會修改 %{file}。",
+      "not_found": "找不到。請先執行一次 %{name}，再回到這裡。",
+      "unreadable": "需要處理：無法讀取 %{file}。"
+    },
+    "codex_trust": "Codex 會略過未受信任的新掛鉤：請在 Codex 中開啟 /hooks，信任 peekapaw 的三個掛鉤。",
+    "actions": {
+      "connect": "連線",
+      "disconnect": "中斷連線",
+      "reconnect": "重新連線",
+      "test": "測試"
+    },
+    "test": {
+      "label": "測試通知",
+      "description": "展示助理完成工作時貓咪的反應。"
     }
   }
 }

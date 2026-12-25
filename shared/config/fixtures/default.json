@@ -60,6 +60,11 @@
     "last_expressions": [],
     "behavior_names": []
   },
+  "cat": {
+    "batting": true,
+    "sleep_after_minutes": 1,
+    "icon_forehead_spot": true
+  },
   "shortcuts": {
     "commands_enabled": true,
     "command_bindings": [],

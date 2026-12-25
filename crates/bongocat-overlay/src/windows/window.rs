@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(crate) const WINDOW_CLASS: windows::core::PCWSTR = w!("BongoCatProductOverlayWindow");
+pub(crate) const WINDOW_CLASS: windows::core::PCWSTR = w!("peekapawProductOverlayWindow");
 
 /// The taskbar half of the model window's extended style.
 ///
@@ -147,7 +147,7 @@ impl OverlayWindow {
             CreateWindowExW(
                 extended,
                 WINDOW_CLASS,
-                w!("BongoCat"),
+                w!("peekapaw"),
                 if options.window_mode {
                     WS_OVERLAPPEDWINDOW & !WS_MAXIMIZEBOX
                 } else {
@@ -407,7 +407,51 @@ impl OverlayWindow {
     /// Restore both topmost membership and ordering above the foreground app.
     pub(crate) fn ensure_topmost(&self) -> Result<(), OverlayError> {
         // SAFETY: GetForegroundWindow only reads the desktop's current foreground HWND.
-        self.ensure_topmost_above(unsafe { GetForegroundWindow() })
+        let foreground = unsafe { GetForegroundWindow() };
+        if self.is_always_on_top() && self.overlaps_own_window(foreground)? {
+            // The settings window is there to be used, so the cat waits behind it.
+            // Following a window outside the topmost band leaves that band; the
+            // guard below restores it once something else is in front.
+            return if self.is_topmost() {
+                self.apply_z_order(foreground)
+            } else {
+                Ok(())
+            };
+        }
+        self.ensure_topmost_above(foreground)
+    }
+
+    /// Whether `window` is another window of this process that shares an area with
+    /// the model window.
+    fn overlaps_own_window(&self, window: HWND) -> Result<bool, OverlayError> {
+        if window.is_invalid() || window == self.hwnd {
+            return Ok(false);
+        }
+        let (mut process, mut rect) = (0, RECT::default());
+        // SAFETY: both calls only read the live or stale HWND they are given into
+        // storage that outlives them, and report a stale one as an error or zero.
+        let found = unsafe {
+            GetWindowThreadProcessId(window, Some(&mut process));
+            process == GetCurrentProcessId() && GetWindowRect(window, &mut rect).is_ok()
+        };
+        let own = self.bounds()?;
+        Ok(found
+            && rect.left < own.x + own.width as i32
+            && own.x < rect.right
+            && rect.top < own.y + own.height as i32
+            && own.y < rect.bottom)
+    }
+
+    /// Whether this point of the desktop belongs to the window the cat waits behind.
+    pub(crate) fn is_behind_own_window_at(&self, x: f64, y: f64) -> Result<bool, OverlayError> {
+        // SAFETY: GetForegroundWindow only reads the desktop's current foreground HWND.
+        let foreground = unsafe { GetForegroundWindow() };
+        let mut rect = RECT::default();
+        Ok(self.overlaps_own_window(foreground)?
+            // SAFETY: only reads the HWND's rectangle into live storage.
+            && unsafe { GetWindowRect(foreground, &mut rect) }.is_ok()
+            && (f64::from(rect.left)..f64::from(rect.right)).contains(&x)
+            && (f64::from(rect.top)..f64::from(rect.bottom)).contains(&y))
     }
 
     pub(super) fn ensure_topmost_above(&self, foreground: HWND) -> Result<(), OverlayError> {

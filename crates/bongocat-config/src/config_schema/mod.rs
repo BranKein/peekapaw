@@ -9,6 +9,7 @@
 use super::*;
 
 mod appearance;
+mod cat;
 mod input;
 mod logging;
 mod model;
@@ -27,6 +28,7 @@ use model::*;
 // glob would also carry the crate-private helpers, and a `pub` glob cannot
 // widen them.
 pub use appearance::{AppearanceConfig, Language, Theme};
+pub use cat::CatConfig;
 pub use input::{GamepadInputConfig, InputConfig, MouseInputConfig};
 pub use logging::{LoggingConfig, LoggingLevel};
 pub use model::{
@@ -58,6 +60,9 @@ pub struct NativeConfig {
     pub input: InputConfig,
     pub logging: LoggingConfig,
     pub model: ModelConfig,
+    /// Missing from every document written before the cats came.
+    #[serde(default)]
+    pub cat: CatConfig,
     pub shortcuts: ShortcutConfig,
     pub system: SystemConfig,
     pub updates: UpdateConfig,
@@ -115,6 +120,7 @@ impl Default for NativeConfig {
                 last_expressions: Vec::new(),
                 behavior_names: Vec::new(),
             },
+            cat: CatConfig::default(),
             shortcuts: ShortcutConfig::default(),
             system: SystemConfig {
                 show_taskbar_icon: false,
@@ -175,6 +181,13 @@ impl NativeConfig {
         }
         if !(1..=MAXIMUM_LOG_RETENTION_DAYS).contains(&self.logging.retention_days) {
             return Err(ConfigError::InvalidValue("logging.retention_days"));
+        }
+        if self
+            .cat
+            .sleep_after_minutes
+            .is_some_and(|minutes| !(1..=1440).contains(&minutes))
+        {
+            return Err(ConfigError::InvalidValue("cat.sleep_after_minutes"));
         }
         if !(MINIMUM_RANDOM_BEHAVIOR_INTERVAL_SECONDS..=MAXIMUM_RANDOM_BEHAVIOR_INTERVAL_SECONDS)
             .contains(&self.model.random_behavior.interval_seconds)

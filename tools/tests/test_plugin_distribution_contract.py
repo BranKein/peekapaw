@@ -118,7 +118,7 @@ class PluginDistributionContractTests(unittest.TestCase):
             read(RELEASE_IDENTITY),
         )
         self.assertIn(
-            'include_str!("../../../../release-trust/app.pub")',
+            "pub const RELEASE_SIGNING_KEY: Option<&str> = None;",
             read(RUNTIME_MOD),
         )
         workflow = read(WORKFLOWS / "plugin-release.yml")
@@ -128,13 +128,13 @@ class PluginDistributionContractTests(unittest.TestCase):
         self.assertNotIn("secrets.SIGNING_PRIVATE_KEY", workflow)
         self.assertNotIn("secrets.RELEASE_SIGNING_KEY", workflow)
 
-    def test_production_uses_one_fixed_signed_catalog_url(self):
+    def test_production_reads_no_catalog_until_one_is_published(self):
         self.assertEqual(
             rust_constant("PLUGIN_CATALOG_URL"),
-            "https://raw.githubusercontent.com/ayangweb/BongoCat/plugin-catalog/plugins.json",
+            "https://raw.githubusercontent.com/BranKein/peekapaw/plugin-catalog/plugins.json",
         )
         source = read(APP_SOURCE)
-        self.assertIn("PLUGIN_CATALOG_URL", source)
+        self.assertIn("BuildEnvironment::Production => PluginSource::InstalledOnly", source)
         self.assertNotIn("PLUGIN_REPOSITORY_OWNER", source)
         self.assertNotIn("PLUGIN_REPOSITORY_NAME", source)
         self.assertIn("BONGOCAT_PLUGIN_DEV_DIRECTORY", source)

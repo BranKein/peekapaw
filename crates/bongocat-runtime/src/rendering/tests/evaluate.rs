@@ -64,7 +64,11 @@ fn frame_evaluation_order_is_motion_expression_input_effects_then_core_update() 
             Duration::ZERO,
         )
         .expect("evaluate frame");
-    let model = &renderer.active.as_ref().expect("active model").model;
+    let model = renderer
+        .active
+        .as_ref()
+        .and_then(|active| active.model.live2d())
+        .expect("active Live2D model");
     for (id, expected) in [
         ("ParamEyeLOpen", 0.0),
         ("ParamEyeROpen", 0.0),
@@ -91,6 +95,8 @@ fn frame_evaluation_order_is_motion_expression_input_effects_then_core_update() 
     assert_eq!(active.expressions.len(), 1);
     let mouth = active
         .model
+        .live2d()
+        .expect("Live2D model")
         .parameter_value_by_id("ParamMouthOpenY")
         .expect("parameter value")
         .expect("supported parameter");
@@ -145,6 +151,8 @@ fn latest_expression_stays_full_weight_after_clock_rollback() {
         );
         let mouth = active
             .model
+            .live2d()
+            .expect("Live2D model")
             .parameter_value_by_id("ParamMouthOpenY")
             .expect("parameter value")
             .expect("supported parameter");

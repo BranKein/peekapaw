@@ -31,6 +31,10 @@ pub(crate) struct NativeOverlay {
     /// resets it together with the panel that carries it.
     pub(crate) applied_alpha: f64,
     pub(crate) applied_click_through: bool,
+    /// The configured level, and the product's own window the cat stepped behind.
+    pub(crate) applied_level: (bool, Option<isize>),
+    /// Something changed since the last presented frame.
+    pub(crate) needs_draw: bool,
 }
 
 pub(crate) fn pump_application_events(application: &NSApplication) {
@@ -107,7 +111,7 @@ impl NativeOverlay {
             NSBackingStoreType::Buffered,
             false,
         );
-        panel.setTitle(&objc2_foundation::NSString::from_str("BongoCat"));
+        panel.setTitle(&objc2_foundation::NSString::from_str("peekapaw"));
         panel.setOpaque(false);
         panel.setHasShadow(false);
         panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
@@ -181,6 +185,8 @@ impl NativeOverlay {
             corner_radius_percent: options.corner_radius_percent,
             applied_alpha: f64::from(options.opacity_percent) / 100.0,
             applied_click_through: options.click_through,
+            applied_level: (options.always_on_top, None),
+            needs_draw: true,
         })
     }
 
@@ -297,6 +303,7 @@ impl NativeOverlay {
             self.model = prepared;
             self.resources = Arc::clone(&frame.resources);
             self.model_generation = frame.model_generation;
+            self.needs_draw = true;
             return Ok(true);
         }
         if !Arc::ptr_eq(&self.resources, &frame.resources) {
@@ -305,11 +312,13 @@ impl NativeOverlay {
             ));
         }
         self.model.sync_snapshot(&frame.snapshot)?;
+        self.needs_draw = true;
         Ok(false)
     }
 
     pub(crate) fn draw(&mut self, verify_frame: bool) -> Result<(), OverlayError> {
         autoreleasepool(|_| self.draw_in_autorelease_pool(verify_frame, false))?;
+        self.needs_draw = false;
         self.presentation.record_presented_frame();
         Ok(())
     }
@@ -346,8 +355,21 @@ impl NativeOverlay {
         Ok(())
     }
 
-    pub(crate) fn set_always_on_top(&self, always_on_top: bool) {
-        self.panel.setLevel(main_window_level(always_on_top));
+    /// Keep the configured level, or stand directly behind `front`, a window of the
+    /// product's own that the cat would otherwise cover.
+    pub(crate) fn apply_level(&mut self, always_on_top: bool, front: Option<&NSWindow>) {
+        let front = front.filter(|_| always_on_top);
+        let level = (always_on_top, front.map(NSWindow::windowNumber));
+        if level == self.applied_level {
+            return;
+        }
+        self.panel
+            .setLevel(front.map_or(main_window_level(always_on_top), NSWindow::level));
+        if let Some(front) = front {
+            self.panel
+                .orderWindow_relativeTo(NSWindowOrderingMode::Below, front.windowNumber());
+        }
+        self.applied_level = level;
     }
 
     pub(crate) fn set_click_through(&self, click_through: bool) {
@@ -380,6 +402,7 @@ impl NativeOverlay {
                 height as f64,
             ));
         self.model.resize_masks(&self.device, width, height);
+        self.needs_draw = true;
         Ok(true)
     }
 

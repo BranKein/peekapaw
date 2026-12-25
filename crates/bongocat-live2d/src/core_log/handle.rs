@@ -9,7 +9,7 @@
 
 use super::*;
 
-pub(crate) const WORKER_POLL_INTERVAL: Duration = Duration::from_millis(10);
+pub(crate) const WORKER_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreLogError {

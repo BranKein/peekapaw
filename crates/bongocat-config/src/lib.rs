@@ -48,7 +48,7 @@ pub use window_state::{
     WindowStateStore,
 };
 
-pub const BUNDLE_ID: &str = "com.ayangweb.bongo-cat";
+pub const BUNDLE_ID: &str = "me.yeonhyuk.peekapaw";
 pub const WINDOW_STATE_FILE_NAME: &str = "window-state.json";
 pub const SCHEMA_VERSION: u32 = 1;
 pub const DEFAULT_CHECK_FOR_UPDATES_INTERVAL_HOURS: u16 = 24;
