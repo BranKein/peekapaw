@@ -186,20 +186,66 @@ function drawScreen(t,dt){
   return`<defs><clipPath id="glass"><rect width="960" height="600" rx="22"/></clipPath></defs><g clip-path="url(#glass)"><rect width="960" height="600" fill="${CATS[me].bg}"/>${film}${c}</g><rect x="5" y="5" width="950" height="590" rx="18" fill="none" stroke="#2b2430" stroke-width="10"/>`;
 }
 
-/* ---------- jobs ---------- */
-const KINDS=['mice','paper','yarns'];
-let kind=0;
-buttons($('piles'),['생쥐','서류','털실'],i=>{kind=i;press($('piles'),i)});
-press($('piles'),0);
-$('jobs').addEventListener('input',e=>$('count').textContent=e.target.value+'개');
+/* ---------- coding agents ---------- */
+const KINDS=['mice','paper','yarns'],PROJECT='my-project';
+const work={kind:0,news:0,design:0,at:-9};
+const pick=(group,labels,key)=>{
+  buttons($(group),labels,i=>{work[key]=i;press($(group),i);if(key!='kind')work.at=now});
+  press($(group),0);
+};
+pick('news',['일하는 중','다 했을 때','답이 필요할 때'],'news');
+pick('designs',['둥근 말풍선','까만 알약','메모지','발자국 카드'],'design');
+pick('piles',['생쥐','서류','털실'],'kind');
+$('jobs').addEventListener('input',e=>{
+  $('count').textContent=e.target.value+'개';
+  if(work.news)$('news').children[0].click();
+});
 $('count').textContent=$('jobs').value+'개';
-function drawWork(t){
-  const n=+$('jobs').value,tired=n>3,color=tired?'#d6434d':n>1?'#d9761a':'#3f74dc';
-  const st=tired?{eye:4,mood:'tired',gy:.6,tilt:`translate(0 ${12+wave(t,2.4)*4}) rotate(-5 300 280)`}:n>1?{gx:wave(t,3)*.8,gy:.3}:{gx:.4,gy:.4,blink:blinks(t)};
-  const sweat=n>2?drop(404,176+t*22%26,1.05)+(tired?drop(190,190+(t*22+13)%26,1.05):''):'';
-  const bubble=`<path d="M430 12 H668 a30 30 0 0 1 30 30 V84 a30 30 0 0 1 -30 30 H462 C446 132 424 146 402 150 C416 138 422 124 422 108 a30 30 0 0 1 -22 -28 V42 a30 30 0 0 1 30 -30Z" fill="#fff"/><circle cx="440" cy="63" r="20" fill="none" stroke="${color}" stroke-opacity=".22" stroke-width="6"/><path d="M440 43 a20 20 0 0 1 20 20" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" transform="rotate(${t*200%360} 440 63)"/>${n>1?text(440,70,20,600,color,n,'middle'):''}${text(476,58,26,600,'#2b2430',n>1?n+'개 작업 중':'my-project')}${text(476,90,20,400,tired?color:'#6d6478',tired?'너무 많다냥…':n>1?`my-project 외 ${n-1}개`:'작업 중')}`;
-  return sit(st)+sweat+PILE[KINDS[kind]](n,t)+bubble;
+
+const print=(x,y,size,fill,opacity=1,turn=0)=>`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" fill="${fill}" opacity="${opacity}"><ellipse cy="5" rx="9" ry="7.5"/><circle cx="-10" cy="-4" r="4"/><circle cx="-3.6" cy="-9" r="4.2"/><circle cx="3.6" cy="-9" r="4.2"/><circle cx="10" cy="-4" r="4"/></g>`;
+// The four designs of the app. `n` counts the jobs while it works.
+function notice(t,n){
+  const state=work.news,tired=n>3,many=n>1;
+  const color=state==1?'#23875b':state==2?'#c2620a':tired?'#d6434d':many?'#c2620a':'#3f74dc';
+  const title=!state&&many?n+'개 작업 중':PROJECT;
+  const line=state==1?'다 했어요':state==2?'확인해 주세요':tired?'너무 많다냥…':many?`${PROJECT} 외 ${n-1}개`:'작업 중';
+  const badge=(x,y,r)=>state?`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`+(state==1?`<path d="M${x-r*.42} ${y+r*.04} l${r*.3} ${r*.32} l${r*.56} ${-r*.64}" fill="none" stroke="#fff" stroke-width="${r*.24}" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="M${x} ${y-r*.5} v${r*.56}" stroke="#fff" stroke-width="${r*.26}" stroke-linecap="round"/><circle cx="${x}" cy="${y+r*.48}" r="${r*.15}" fill="#fff"/>`):`<circle cx="${x}" cy="${y}" r="${r-3}" fill="none" stroke="${color}" stroke-opacity=".28" stroke-width="6"/><path d="M${x} ${y-r+3} a${r-3} ${r-3} 0 0 1 ${r-3} ${r-3}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" transform="rotate(${t*200%360} ${x} ${y})"/>`+(many?text(x,y+r*.33,r*.95,600,work.design==1?'#fff':color,n,'middle'):'');
+  if(work.design==1){
+    const short=['','완료','확인'][state],light=['','#6fdcab','#ffb06a'][state];
+    return`<rect x="396" y="34" width="${short?288:246}" height="58" rx="29" fill="#2b2733"/><circle cx="402" cy="112" r="8" fill="#2b2733"/><circle cx="388" cy="130" r="4.5" fill="#2b2733"/>`+badge(427,63,18)+text(458,72,25,600,'#fff',title)+(short?text(662,71,19,600,light,short,'end'):'');
+  }
+  if(work.design==2){
+    const own=['하는 중'+'.'.repeat(1+Math.floor(t*2)%3),'다 했다냥!','이거 봐 줘냥'][state];
+    return`<g transform="rotate(${4+(state==2?Math.sin(t*9)*2:0)} 420 30)"><path d="M414 24 H662 V128 L640 150 H414Z" fill="#1c2340" opacity=".13" transform="translate(4 6)"/><path d="M414 24 H662 V128 L640 150 H414Z" fill="${['#fff3b8','#d7f2df','#ffdcc0'][state]}"/><path d="M662 128 H640 V150Z" fill="#000" opacity=".12"/><rect x="500" y="10" width="74" height="26" rx="3" fill="#ff9d8c" opacity=".75"/>${text(434,78,28,600,'#4a3b2a',title)}${text(434,116,22,400,'#6b583f',!state&&many?line:own)}${print(630,112,.95,color)}</g>`;
+  }
+  if(work.design==3){
+    const steps=state?5:Math.floor(t*1.6)%6;
+    return`<rect x="398" y="17" width="286" height="116" rx="24" fill="#1c2340" opacity=".12"/><rect x="398" y="12" width="286" height="116" rx="24" fill="#fff"/><path d="M398 100 L384 142 L432 124Z" fill="#fff"/>`+text(420,57,27,600,'#2b2430',title)+[0,1,2,3,4].map(i=>print(434+i*32,99+(i%2?-4:4),.92,color,i<steps?1:.22,75)).join('')+text(664,105,19,600,color,['','완료!','확인!'][state]||(tired?'힘들다냥':''),'end');
+  }
+  return`<path d="M430 12 H668 a30 30 0 0 1 30 30 V84 a30 30 0 0 1 -30 30 H462 C446 132 424 146 402 150 C416 138 422 124 422 108 a30 30 0 0 1 -22 -28 V42 a30 30 0 0 1 30 -30Z" fill="#fff"/>`+badge(440,63,23)+text(476,58,26,600,'#2b2430',title)+text(476,90,20,state||tired||!many?600:400,state||tired||!many?color:'#6d6478',line);
 }
+function drawWork(t){
+  const n=work.news?0:+$('jobs').value,tired=n>3,age=t-work.at;
+  // Pops out of the end of its tail.
+  const p=still?1:clamp(age/.38,0,1),pop=p<1?1+2.7*Math.pow(p-1,3)+1.7*Math.pow(p-1,2):1;
+  let st;
+  if(work.news==1)st={mood:'happy',wag:4+wave(t,5)*8,tilt:`translate(0 ${Math.abs(wave(t,5))*-5}) rotate(${wave(t,2.5)*3} 300 290)`};
+  else if(work.news==2)st={dil:1,gx:.1,gy:-.1,bat:{q:-1,x:168+wave(t,9)*16,y:262}};
+  else if(tired)st={eye:4,mood:'tired',gy:.6,tilt:`translate(0 ${12+wave(t,2.4)*4}) rotate(-5 300 280)`};
+  else st=n>1?{gx:wave(t,3)*.8,gy:.3}:{gx:.4,gy:.4,blink:blinks(t)};
+  const sweat=n>2?drop(404,176+t*22%26,1.05)+(tired?drop(190,190+(t*22+13)%26,1.05):''):'';
+  return sit(st)+sweat+(n?PILE[KINDS[work.kind]](n,t):'')+`<g transform="translate(402 150) scale(${Math.max(0,pop).toFixed(3)}) translate(-402 -150)">${notice(t,n)}</g>`;
+}
+
+/* ---------- downloads ---------- */
+// shortcut: there is no public build yet, make these links to the release once there is.
+let toast;
+for(const b of document.querySelectorAll('.get button'))b.addEventListener('click',()=>{
+  const el=$('toast');
+  el.textContent=b.textContent.split('용')[0]+' 버전은 준비 중입니다';
+  el.classList.add('on');
+  clearTimeout(toast);toast=setTimeout(()=>el.classList.remove('on'),2600);
+});
 
 /* ---------- one clock for everything on screen ---------- */
 const VIEWS=[['hero',drawHero],['play',t=>MOVES[move][2](still?.6:t-moved)],['screen',drawScreen],['work',t=>drawWork(still?.4:t)]].map(([id,draw])=>({el:$(id),draw,on:true}));

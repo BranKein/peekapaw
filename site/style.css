@@ -28,6 +28,12 @@ section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp
 .cats button{width:68px;height:68px;padding:5px;border-radius:50%;border:3px solid transparent;background:color-mix(in srgb,#fff 55%,transparent)}
 .cats button[aria-pressed=true]{border-color:var(--ink);background:#fff}
 
+.get{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.get button,.main{background:var(--ink);color:#fff;border:0;border-radius:14px;padding:12px 24px;font-weight:600}
+.get button:hover,.main:hover{background:color-mix(in srgb,var(--ink) 82%,#fff)}
+#toast{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translate(-50%,20px);margin:0;padding:13px 26px;border-radius:99px;background:#fff;color:var(--ink);font-weight:600;white-space:nowrap;box-shadow:0 6px 24px rgb(43 36 48/.28);opacity:0;visibility:hidden;transition:.25s}
+#toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
 .moves,.piles{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .moves button,.piles button{border:2px solid color-mix(in srgb,currentColor 45%,transparent);background:none;border-radius:14px;padding:6px 17px}
 .moves button:hover,.piles button:hover{border-color:currentColor}
@@ -35,7 +41,7 @@ section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp
 #about{min-height:3.3em;margin-bottom:0}
 
 .screen{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
-.main{background:var(--ink);color:#fff;border:0;border-radius:14px;padding:12px 24px;font-weight:600}
+h3{font-size:17px;font-weight:600;margin:26px 0 0}
 label{display:flex;justify-content:space-between;font-weight:600;max-width:26em;margin-top:28px}
 input[type=range]{font:inherit;width:100%;max-width:26em;height:44px;accent-color:var(--ink);margin:0}
 .piles{margin-top:10px}
