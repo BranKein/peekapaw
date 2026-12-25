@@ -8,7 +8,9 @@
 
 use image::{Rgba, RgbaImage};
 use peekapaw_agent_events::{AgentEvent, AgentEventKind, AgentSource};
-use peekapaw_layered_cat::{CatInput, LayeredCat, LayeredCatError, PawInput, Pose, WindowPointer};
+use peekapaw_layered_cat::{
+    CatInput, LayeredCat, LayeredCatError, Outing, PawInput, Peek, Pose, WindowPointer,
+};
 use peekapaw_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
 use peekapaw_render::RenderSnapshot;
 use std::{error::Error, io::Write as _, path::Path, time::Duration};
@@ -92,6 +94,20 @@ fn pestering(at: u64, input: &mut CatInput) {
 
 fn waking(at: u64, input: &mut CatInput) {
     input.other_input = at < FRAME;
+}
+
+/// Walks on the spot, so that all of it can be seen.
+fn walking(at: u64, input: &mut CatInput, up: f32, facing: f32) {
+    input.signals.outing = Outing::Walking {
+        up,
+        facing,
+        strides: at as f32 / 600.0,
+        shift: 0.0,
+    };
+}
+
+fn peeking(input: &mut CatInput, peek: Peek, side: f32, out: f32) {
+    input.signals.outing = Outing::Peeking { peek, side, out };
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -300,6 +316,87 @@ fn main() -> Result<(), Box<dyn Error>> {
                 ..scene(activity, still, *at)
             });
         }
+    }
+    let outings: [(&str, Script, u64); 16] = [
+        (
+            "noticing",
+            |_, input| input.signals.outing = Outing::Startled,
+            400,
+        ),
+        ("standing up", |at, input| walking(at, input, 0.3, 1.0), 300),
+        (
+            "standing up",
+            |at, input| walking(at, input, 0.6, -1.0),
+            300,
+        ),
+        (
+            "walking right",
+            |at, input| walking(at, input, 1.0, 1.0),
+            640,
+        ),
+        (
+            "walking right",
+            |at, input| walking(at, input, 1.0, 1.0),
+            790,
+        ),
+        (
+            "walking right",
+            |at, input| walking(at, input, 1.0, 1.0),
+            940,
+        ),
+        (
+            "walking left",
+            |at, input| walking(at, input, 1.0, -1.0),
+            640,
+        ),
+        (
+            "walking left",
+            |at, input| walking(at, input, 1.0, -1.0),
+            1090,
+        ),
+        (
+            "a paw on the right edge",
+            |_, input| peeking(input, Peek::Paw, 1.0, 1.0),
+            800,
+        ),
+        (
+            "a paw on the left edge",
+            |_, input| peeking(input, Peek::Paw, -1.0, 1.0),
+            800,
+        ),
+        (
+            "sideways from the right",
+            |_, input| peeking(input, Peek::Sideways, 1.0, 1.0),
+            800,
+        ),
+        (
+            "sideways from the left",
+            |_, input| peeking(input, Peek::Sideways, -1.0, 1.0),
+            800,
+        ),
+        (
+            "from below",
+            |_, input| peeking(input, Peek::Bottom, 1.0, 1.0),
+            800,
+        ),
+        (
+            "outside on the right",
+            |_, input| peeking(input, Peek::Paw, 1.0, 0.0),
+            800,
+        ),
+        (
+            "outside on the left",
+            |_, input| peeking(input, Peek::Sideways, -1.0, 0.0),
+            800,
+        ),
+        (
+            "outside below",
+            |_, input| peeking(input, Peek::Bottom, 1.0, 0.0),
+            800,
+        ),
+    ];
+    for (name, script, at) in outings {
+        scenes.push(scene(name, script, at));
     }
     let rows = rows.unwrap_or_else(|| (0..scenes.len()).collect());
 

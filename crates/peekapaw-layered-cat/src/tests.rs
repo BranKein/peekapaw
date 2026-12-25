@@ -45,6 +45,7 @@ fn at(x: f32, y: f32) -> CatInput {
                 reachable: true,
             }),
             secure_input: false,
+            outing: Outing::Home,
         },
         gaze: Some([1.0, 1.0]),
         ..CatInput::default()
@@ -63,6 +64,7 @@ fn secure() -> CatInput {
         signals: CompanionSignals {
             pointer: None,
             secure_input: true,
+            outing: Outing::Home,
         },
         ..CatInput::default()
     }
@@ -1937,4 +1939,184 @@ fn a_notice_does_not_touch_the_head() {
             }
         }
     }
+}
+
+fn out(outing: Outing) -> CatInput {
+    let mut input = CatInput::default();
+    input.signals.outing = outing;
+    input
+}
+
+fn walks(up: f32, facing: f32, shift: f32) -> Outing {
+    Outing::Walking {
+        up,
+        facing,
+        strides: 1.3,
+        shift,
+    }
+}
+
+fn peeks(peek: Peek, side: f32, out: f32) -> Outing {
+    Outing::Peeking { peek, side, out }
+}
+
+const PEEKS: [Peek; 3] = [Peek::Paw, Peek::Sideways, Peek::Bottom];
+
+/// Where on the canvas something is painted, sampled closely enough for a whisker's root.
+fn painted(texture: &image::RgbaImage, snapshot: &RenderSnapshot) -> Vec<[f32; 2]> {
+    let parts: Vec<_> = snapshot
+        .drawables
+        .iter()
+        .filter(|drawable| drawable.visible && drawable.opacity > 0.05)
+        .collect();
+    let steps = |length: f32| (0..(length / 5.0) as usize).map(|step| step as f32 * 5.0 + 0.5);
+    steps(rig::CANVAS[1])
+        .flat_map(|y| steps(rig::CANVAS[0]).map(move |x| [x, y]))
+        .filter(|at| parts.iter().any(|part| paints(texture, part, *at)))
+        .collect()
+}
+
+fn texture_of(id: &str) -> image::RgbaImage {
+    let models = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../resources/models"
+    ));
+    image::open(models.join(id).join("texture.png"))
+        .expect("texture")
+        .to_rgba8()
+}
+
+#[test]
+fn a_cat_on_its_way_keeps_its_drawables_and_can_be_drawn() {
+    let mut outings = vec![Outing::Startled, Outing::Gone];
+    for facing in [-1.0, -0.4, 0.0, 0.4, 1.0] {
+        for up in [0.0, 0.3, 0.5, 0.8, 1.0] {
+            outings.push(walks(up, facing, 0.2 * facing));
+        }
+    }
+    for peek in PEEKS {
+        for side in [-1.0, 1.0] {
+            for how_far in [0.0, 0.5, 1.0] {
+                outings.push(peeks(peek, side, how_far));
+            }
+        }
+    }
+    for id in CATS {
+        let mut cat = preset(id);
+        let resources = cat.render_resources();
+        let shape = |snapshot: &RenderSnapshot| {
+            snapshot
+                .drawables
+                .iter()
+                .map(|drawable| (drawable.id, drawable.vertices.len()))
+                .collect::<Vec<_>>()
+        };
+        let at_home = cat.frame(&CatInput::default(), ms(0));
+        assert!(at_home.can_walk);
+        for (step, outing) in (1..).zip(&outings) {
+            for mirror in [false, true] {
+                let input = CatInput {
+                    mirror,
+                    ..out(*outing)
+                };
+                let snapshot = cat.frame(&input, ms(step * 100 + u64::from(mirror) * 50));
+                validate_render_snapshot(&resources, &snapshot).expect("valid snapshot");
+                assert_eq!(shape(&snapshot), shape(&at_home), "{id} {outing:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn nothing_is_seen_of_a_cat_that_is_outside() {
+    for id in CATS {
+        let mut cat = preset(id);
+        let texture = texture_of(id);
+        let mut now = 0;
+        let mut seen = |outing| {
+            now += 100;
+            !painted(&texture, &cat.frame(&out(outing), ms(now))).is_empty()
+        };
+        assert!(!seen(Outing::Gone), "{id}");
+        for side in [-1.0, 1.0] {
+            assert!(!seen(walks(1.0, side, side)), "{id} {side}");
+            assert!(seen(walks(1.0, side, 0.5 * side)), "{id} {side}");
+            for peek in PEEKS {
+                assert!(!seen(peeks(peek, side, 0.0)), "{id} {peek:?} {side}");
+                assert!(seen(peeks(peek, side, 1.0)), "{id} {peek:?} {side}");
+            }
+        }
+    }
+}
+
+/// The overlay speaks of the desktop's sides, whichever way the picture is turned.
+#[test]
+fn a_mirrored_picture_still_goes_to_the_same_side() {
+    let mut cat = preset("grey");
+    let texture = texture_of("grey");
+    for mirror in [false, true] {
+        for side in [-1.0_f32, 1.0] {
+            let input = CatInput {
+                mirror,
+                ..out(peeks(Peek::Paw, side, 1.0))
+            };
+            let snapshot = cat.frame(&input, ms(100));
+            let painted = painted(&texture, &snapshot);
+            let middle = painted.iter().map(|[x, _]| x - rig::CANVAS[0] / 2.0);
+            let middle = middle.sum::<f32>() / painted.len() as f32;
+            // The renderer flips the whole canvas.
+            assert_eq!(snapshot.mirror_horizontal, mirror);
+            let middle = if mirror { -middle } else { middle };
+            assert_eq!(middle.signum(), side, "mirrored: {mirror}");
+        }
+    }
+}
+
+#[test]
+fn a_cat_that_is_gone_rests_and_wakes_at_home() {
+    let mut cat = preset("grey");
+    let gone = out(Outing::Gone);
+    cat.frame(&gone, ms(1_000));
+    let mut busy = gone;
+    busy.paws = typing().paws;
+    busy.signals.secure_input = true;
+    for later in [1_100, 60_000, 3_600_000] {
+        assert!(!cat.is_due(&busy, ms(later)), "{later}");
+    }
+    let mut motion = Motion::default();
+    motion.update(&gone, ms(0));
+    motion.update(&gone, ms(3_600_000));
+    let back = motion.update(&CatInput::default(), ms(3_600_100));
+    assert_eq!(back, Pose::Idle, "it did not fall asleep meanwhile");
+    assert!(cat.is_due(&CatInput::default(), ms(3_600_100)));
+}
+
+#[test]
+fn a_notice_waits_until_the_cat_is_back() {
+    let mut cat = preset("grey");
+    for outing in [
+        Outing::Startled,
+        walks(1.0, 1.0, 0.0),
+        peeks(Peek::Paw, 1.0, 1.0),
+        Outing::Gone,
+    ] {
+        cat.notify(CODEX_WAITS, ms(0));
+        assert!(cat.frame(&out(outing), ms(400)).notice.is_none());
+    }
+    let back = cat.frame(&CatInput::default(), ms(800));
+    assert!(back.notice.is_some(), "it is still current");
+}
+
+#[test]
+fn a_cat_on_its_way_takes_no_input() {
+    let mut motion = Motion::default();
+    for step in 0..200 {
+        let mut input = pressing(rubbing(step));
+        input.paws = typing().paws;
+        input.signals.secure_input = true;
+        input.signals.outing = walks(1.0, 1.0, 0.0);
+        assert_eq!(motion.update(&input, ms(step * 16)), Pose::Idle);
+    }
+    let startled = out(Outing::Startled);
+    assert_eq!(motion.update(&startled, ms(4_000)), Pose::Clicked);
 }

@@ -36,6 +36,7 @@ fn lifecycle_publishes_typed_snapshots_and_stops_cleanly() {
         hide_on_pointer_hover_delay_seconds: 1,
         hide_on_idle: true,
         hide_on_idle_delay_seconds: 2,
+        hide_on_fullscreen: false,
         keep_inside_screen: false,
     };
     let sequence = client

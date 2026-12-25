@@ -90,6 +90,7 @@ impl Default for NativeConfig {
                 hide_on_pointer_hover_delay_seconds: 0,
                 hide_on_idle: false,
                 hide_on_idle_delay_seconds: DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS,
+                hide_on_fullscreen: true,
                 keep_inside_screen: true,
             },
             input: InputConfig {

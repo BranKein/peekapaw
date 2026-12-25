@@ -79,6 +79,7 @@ pub(crate) fn overlay_settings_from_config(config: &NativeConfig) -> OverlaySett
         hide_on_pointer_hover_delay_seconds: config.overlay.hide_on_pointer_hover_delay_seconds,
         hide_on_idle: config.overlay.hide_on_idle,
         hide_on_idle_delay_seconds: config.overlay.hide_on_idle_delay_seconds,
+        hide_on_fullscreen: config.overlay.hide_on_fullscreen,
         keep_inside_screen: config.overlay.keep_inside_screen,
     }
 }

@@ -98,6 +98,7 @@ fn a_drawable_without_triangles_still_prepares_the_gpu_model() {
         model_opacity: 1.0,
         mirror_horizontal: false,
         labels: Vec::new(),
+        can_walk: false,
         notice: None,
         drawables: vec![drawable(0, vec![0, 1, 2]), drawable(1, Vec::new())],
     };

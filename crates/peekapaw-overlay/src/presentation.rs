@@ -19,17 +19,19 @@ pub(crate) fn companion_signals(
     window_origin: [i32; 2],
     takes_pointer: bool,
     targets: &OverlayPluginTargets,
+    outing: Outing,
 ) -> CompanionSignals {
     CompanionSignals {
-        pointer: point
-            .zip(screen)
-            .map(|((x, y), (screen_x, screen_y))| WindowPointer {
+        pointer: point.filter(|_| outing == Outing::Home).zip(screen).map(
+            |((x, y), (screen_x, screen_y))| WindowPointer {
                 window: [x / window.0.max(1.0), y / window.1.max(1.0)],
                 screen: [screen_x, screen_y],
                 window_origin,
                 reachable: takes_pointer && targets.interaction_at(x, y).is_none(),
-            }),
+            },
+        ),
         secure_input: peekapaw_platform::secure_input_is_enabled(),
+        outing,
     }
 }
 

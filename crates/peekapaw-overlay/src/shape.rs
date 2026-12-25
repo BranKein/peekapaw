@@ -173,6 +173,7 @@ mod tests {
             mirror_horizontal: false,
             labels: Vec::new(),
             drawables: vec![drawable],
+            can_walk: false,
             notice: None,
         };
         (shape, snapshot)

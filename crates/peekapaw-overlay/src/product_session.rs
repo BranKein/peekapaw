@@ -178,15 +178,16 @@ impl ProductOverlaySession {
         }
     }
 
+    /// Where the window belongs; the cat may be on its way for a while.
     pub fn window_bounds(&self) -> Result<OverlayWindowBounds, OverlayError> {
         #[cfg(target_os = "macos")]
         {
-            self.inner.window_bounds()
+            self.inner.home_bounds()
         }
 
         #[cfg(target_os = "windows")]
         {
-            self.inner.window_bounds()
+            self.inner.home_bounds()
         }
     }
 
@@ -195,6 +196,13 @@ impl ProductOverlaySession {
     #[cfg(target_os = "macos")]
     pub fn needs_every_frame(&self) -> bool {
         self.inner.needs_every_frame()
+    }
+
+    /// When the next tick has to follow while the cat walks away or back, which goes at
+    /// a pace of its own.
+    #[cfg(target_os = "macos")]
+    pub fn next_step(&self) -> Option<Duration> {
+        self.inner.trip.next_step()
     }
 
     pub fn is_visible(&self) -> bool {

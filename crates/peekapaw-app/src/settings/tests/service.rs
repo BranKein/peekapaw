@@ -538,6 +538,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
         hide_on_pointer_hover_delay_seconds: 1,
         hide_on_idle: true,
         hide_on_idle_delay_seconds: 30,
+        hide_on_fullscreen: false,
         keep_inside_screen: false,
     };
     let configured = client
@@ -635,6 +636,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
     assert!(persisted.contains("\"source\": \"built_in\""));
     assert!(persisted.contains("\"click_through\": true"));
     assert!(persisted.contains("\"opacity_percent\": 80"));
+    assert!(persisted.contains("\"hide_on_fullscreen\": false"));
     assert!(persisted.contains("\"keep_inside_screen\": false"));
     assert!(persisted.contains("\"mirror\": true"));
     assert!(persisted.contains("\"mirror_pointer_tracking_horizontal\": true"));
@@ -724,6 +726,7 @@ fn service_rejects_stale_overlay_settings_without_mutating_runtime_or_config() {
         hide_on_pointer_hover_delay_seconds: 1,
         hide_on_idle: true,
         hide_on_idle_delay_seconds: 30,
+        hide_on_fullscreen: false,
         keep_inside_screen: false,
     };
     let committed = client
@@ -744,6 +747,7 @@ fn service_rejects_stale_overlay_settings_without_mutating_runtime_or_config() {
         hide_on_pointer_hover_delay_seconds: 0,
         hide_on_idle: false,
         hide_on_idle_delay_seconds: 0,
+        hide_on_fullscreen: true,
         keep_inside_screen: true,
     };
     let error = client

@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "無操作時隱藏延遲（秒）"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "全螢幕觀看影片時隱藏",
+          "windows": "有應用程式全螢幕時隱藏"
+        },
+        "description": "貓咪會走出螢幕，探頭看一眼後躲起來，結束後再走回來。"
+      },
       "scale": {
         "label": "視窗縮放"
       },

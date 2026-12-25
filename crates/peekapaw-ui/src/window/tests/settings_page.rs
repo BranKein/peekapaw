@@ -484,6 +484,7 @@ fn overlay_stepper_values_are_bounded_and_preserve_other_settings() {
         hide_on_pointer_hover_delay_seconds: 2,
         hide_on_idle: true,
         hide_on_idle_delay_seconds: 45,
+        hide_on_fullscreen: false,
         keep_inside_screen: false,
     };
     assert_eq!(stepped_overlay_scale(settings, -25).scale_percent, 75);
@@ -503,6 +504,7 @@ fn overlay_stepper_values_are_bounded_and_preserve_other_settings() {
     assert_eq!(changed.hide_on_pointer_hover_delay_seconds, 2);
     assert!(changed.hide_on_idle);
     assert_eq!(changed.hide_on_idle_delay_seconds, 45);
+    assert!(!changed.hide_on_fullscreen);
     assert!(!changed.keep_inside_screen);
     assert_eq!(
         changed.hold_modifier_to_interact,

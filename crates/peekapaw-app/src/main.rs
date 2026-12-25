@@ -467,6 +467,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         hide_on_idle_delay_ms: idle_hide_delay_ms(
             application.config().overlay.hide_on_idle_delay_seconds,
         ),
+        hide_on_fullscreen: application.config().overlay.hide_on_fullscreen,
         keep_inside_screen: application.config().overlay.keep_inside_screen,
         maximum_fps: application.config().overlay.maximum_fps,
         window_bounds: application.overlay_window_placement().map(|placement| {
@@ -1423,12 +1424,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             );
                         });
                     }
-                    let every_frame = cx
-                        .global::<ProductCoordinator>()
-                        .overlay
-                        .as_ref()
-                        .is_none_or(ProductOverlaySession::needs_every_frame);
-                    (keep_running, next_retry_delay, every_frame)
+                    let overlay = cx.global::<ProductCoordinator>().overlay.as_ref();
+                    let every_frame = overlay.is_none_or(ProductOverlaySession::needs_every_frame);
+                    let next_delay = next_retry_delay.or_else(|| {
+                        overlay
+                            .filter(|_| !every_frame)
+                            .and_then(ProductOverlaySession::next_step)
+                    });
+                    (keep_running, next_delay, every_frame)
                 });
                 #[cfg(target_os = "macos")]
                 {

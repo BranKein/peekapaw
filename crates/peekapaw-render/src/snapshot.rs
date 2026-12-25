@@ -56,6 +56,8 @@ pub struct RenderSnapshot {
     /// Texts for the drawables with [`TextureId::label`], in that order.
     pub labels: Vec<TextLabel>,
     pub drawables: Vec<DrawableSnapshot>,
+    /// Whether the model can leave its seat, or else has to fade.
+    pub can_walk: bool,
     /// Shown beside the model, in a window of its own.
     pub notice: Option<Notice>,
 }

@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "Délai de masquage en cas d’inactivité (secondes)"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "Masquer pendant les vidéos en plein écran",
+          "windows": "Masquer quand une application est en plein écran"
+        },
+        "description": "Le chat sort de l’écran, jette un coup d’œil, puis revient ensuite."
+      },
       "scale": {
         "label": "Échelle de la fenêtre"
       },

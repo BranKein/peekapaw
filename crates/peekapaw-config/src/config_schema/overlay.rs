@@ -127,6 +127,10 @@ pub struct OverlayConfig {
         schemars(range(min = 0, max = 600))
     )]
     pub hide_on_idle_delay_seconds: u32,
+    /// Send the cat off its display while something there wants all of it: any
+    /// full-screen program on Windows, a video in full screen on macOS.
+    #[serde(default = "default_hide_on_fullscreen")]
+    pub hide_on_fullscreen: bool,
     /// Keep the overlay window fully on a display. The window stays on
     /// the union of the connected displays, so it may cover a taskbar, Dock or
     /// menu bar, and a window dragged off the desktop is moved back only after
@@ -159,6 +163,10 @@ pub const MAXIMUM_HIDE_ON_IDLE_DELAY_SECONDS: u32 = 600;
 /// reading a static desktop is not interrupted, short enough that the cat
 /// leaves the screen quickly when nobody is using the machine.
 pub const DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS: u32 = 10;
+
+const fn default_hide_on_fullscreen() -> bool {
+    true
+}
 
 fn default_hide_on_idle_delay_seconds() -> u32 {
     DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS

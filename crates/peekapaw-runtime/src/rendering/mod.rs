@@ -8,7 +8,7 @@ use peekapaw_render::{
     ModelCommitFeedback, ModelCommitToken, RenderConsumer, RenderProducer, latest_render_channel,
 };
 
-use peekapaw_layered_cat::{CatInput, CompanionSignals, LayeredCat};
+use peekapaw_layered_cat::{CatInput, CompanionSignals, LayeredCat, Outing};
 use peekapaw_live2d::{Live2dError, Live2dModel, ParameterUpdate, ProductParameter};
 use peekapaw_live2d_playback::{ExpressionClip, ExpressionLayer, MotionClip};
 use peekapaw_render::RenderFrame;

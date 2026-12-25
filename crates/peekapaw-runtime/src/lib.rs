@@ -63,7 +63,7 @@ pub use peekapaw_input::{
 };
 use peekapaw_input::{CursorSmoother, DEFAULT_GAMEPAD_AXIS_CAPACITY};
 pub use peekapaw_layered_cat::{
-    CatSettings, CompanionSignals, NoticeDesign, WindowPointer, WorkDisplay,
+    CatSettings, CompanionSignals, NoticeDesign, Outing, Peek, WindowPointer, WorkDisplay,
 };
 pub use random_behavior::{
     DEFAULT_RANDOM_BEHAVIOR_INTERVAL_SECONDS, MAXIMUM_RANDOM_BEHAVIOR_INTERVAL_SECONDS,
@@ -233,6 +233,8 @@ pub struct OverlaySettings {
     /// How long no input may arrive before the idle hide starts, in whole
     /// seconds. `0` hides as soon as input stops.
     pub hide_on_idle_delay_seconds: u32,
+    /// Leave the display while something there wants all of it.
+    pub hide_on_fullscreen: bool,
     /// Keep the overlay window fully on a display. The region is the union of
     /// the connected displays rather than one display's work area, so the
     /// window may cover a taskbar, Dock or menu bar; a window dragged off the
@@ -256,6 +258,7 @@ impl Default for OverlaySettings {
             hide_on_pointer_hover_delay_seconds: 0,
             hide_on_idle: false,
             hide_on_idle_delay_seconds: DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS,
+            hide_on_fullscreen: true,
             keep_inside_screen: true,
         }
     }

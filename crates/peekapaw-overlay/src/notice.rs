@@ -95,6 +95,7 @@ mod tests {
             mirror_horizontal: false,
             labels: Vec::new(),
             drawables: Vec::new(),
+            can_walk: false,
             notice: None,
         });
         Notice {

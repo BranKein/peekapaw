@@ -4,7 +4,7 @@
 //! a paw is drawn. `Pose` is ordered by priority, and the highest one that
 //! currently applies wins.
 
-use crate::{CatInput, PawInput};
+use crate::{CatInput, Outing, PawInput};
 use peekapaw_agent_events::{AgentEvent, AgentEventKind};
 use std::{collections::VecDeque, time::Duration};
 
@@ -283,6 +283,8 @@ pub(crate) struct Motion {
     lifted: bool,
     clicked_at: Option<Duration>,
     startles: [Option<Startle>; 2],
+    /// Since when it has noticed that it had better leave.
+    startled_since: Option<Duration>,
     /// Shares of the next worse mood, and until when each counts.
     annoyance: VecDeque<(f32, Duration)>,
     /// `Angry` or `Sulking`, since when and until when.
@@ -338,6 +340,10 @@ impl Motion {
     }
 
     pub(crate) fn update(&mut self, input: &CatInput, now: Duration) -> Pose {
+        if input.signals.outing != Outing::Home {
+            return self.away(input, now);
+        }
+        self.startled_since = None;
         if input.signals.secure_input {
             self.covering_since.get_or_insert(now);
         } else {
@@ -415,6 +421,43 @@ impl Motion {
             } else {
                 Pose::SleepingLoaf
             })
+        } else {
+            Pose::Idle
+        }
+    }
+
+    /// The cat has left or is about to. It takes no notice of anything, and is wide
+    /// awake when it returns.
+    fn away(&mut self, input: &CatInput, now: Duration) -> Pose {
+        self.advance_events(now);
+        self.stop_batting(now);
+        self.stop_grooming(now);
+        self.stop_playing(now);
+        self.calm();
+        self.holding_mouse = false;
+        self.covering_since = None;
+        self.press = None;
+        self.lifted = false;
+        self.stroke = None;
+        self.pointer = None;
+        self.asleep = None;
+        self.woke_at = None;
+        self.paws = input.paws;
+        self.mouse_was_down = input.mouse_left_down;
+        self.mouse_presses = input.mouse_left_presses;
+        self.quiet_since = now;
+        self.last_update = Some(now);
+        if input.signals.outing != Outing::Startled {
+            self.clicked_at = None;
+            return Pose::Idle;
+        }
+        if self.startled_since.is_none() {
+            self.startled_since = Some(now);
+            self.clicked_at = Some(now);
+            self.startles[1] = Some(Startle::Surprise);
+        }
+        if self.click_age(now).is_some() {
+            Pose::Clicked
         } else {
             Pose::Idle
         }

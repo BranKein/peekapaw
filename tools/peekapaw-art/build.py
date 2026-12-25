@@ -15,6 +15,7 @@ this script with `covers` to fit them to the model library's card.
 import math
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -78,6 +79,17 @@ CATS = {
         body_back='<path fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round" d="M182 372 q50 -6 76 8 M176 412 q50 -6 76 8 M418 372 q-50 -6 -76 8 M424 412 q-50 -6 -76 8 M300 300 v34 M300 352 v30"/>',
         body_lie='<path fill="none" stroke="#d67f35" stroke-width="12" stroke-linecap="round" d="M318 350 q10 26 4 50 M358 348 q10 28 4 54 M398 352 q12 26 6 48"/>'),
 }
+# The walking cat's own markings, in the units `walking` draws it in.
+WALK_MARKS = {
+    "calico": '<path d="M-84 -70 H0 C8 -24 -14 6 -48 2 C-80 0 -90 -30 -84 -70Z" fill="#ef9445"/>'
+              '<path d="M26 -60 C60 -60 92 -90 104 -110 L122 -60 C104 -20 60 -8 40 -18 C28 -26 24 -44 26 -60Z" fill="#4a4148"/>',
+    "tuxedo": '<path d="M112 -120 H190 V60 H96 C120 20 126 -40 112 -120Z" fill="#fff"/>',
+    "cheese": '<path d="M126 -120 H190 V60 H92 C122 24 134 -40 126 -120Z" fill="#fff6ea"/><g fill="none" stroke="#d67f35" stroke-width="11" stroke-linecap="round">'
+              '<path d="M-56 -56 q10 20 2 42 M-26 -56 q10 20 2 42 M4 -52 q10 20 2 40 M34 -50 q10 18 3 36"/></g>',
+}
+# How much rounder or slimmer the belly is, and canvas pixels to one of those units.
+WALK_BELLY = {"grey": 1.1, "tuxedo": .95, "siamese": .95}
+WALK = 1.18
 # From behind, the calico's patches are the front's, seen from the other side.
 CATS["calico"].update(
     head_back=f'<g transform="matrix(-1 0 0 1 600 0)">{CATS["calico"]["head"]}</g>',
@@ -125,6 +137,42 @@ def yarn(ball, thread, light):
 def spiral(color):
     at = lambda i: (300 + math.cos(i * .36) * i * .48, 300 + math.sin(i * .36) * i * .48)
     return '<path fill="none" stroke="%s" stroke-width="4.6" stroke-linecap="round" d="M%s"/>' % (color, " L".join("%.1f %.1f" % at(i) for i in range(45)))
+
+
+def walking(name, cat):
+    """The parts of the side view on four legs, facing right with its middle at (300, 300)."""
+    c, t = cat["c"], cat["t"]
+    sock, sock_t = cat.get("sock", c), cat.get("sock_t", t)
+    belly, width = 65 * WALK_BELLY.get(name, 1), 29.25 * (1.08 if name == "grey" else 1)
+    # Rump, dipped back, shoulders, neck up to the head, chest, tucked belly.
+    body = (f"M-122 6 C-124 -34 -96 -52.7 -62 -48.7 C-24 -43.7 16 -36.7 50 -44.7 C78 -52.7 84 -84 104 -100 L168 -76 "
+            f"C164 -40 150 -8 132 18 C116 46 84 {belly + 4} 40 {belly} C-6 {belly - 5} -40 {belly - 14} -76 {belly - 4} C-104 {belly} -120 34 -122 6Z")
+    body = re.sub(r"(-?[\d.]+) (-?[\d.]+)", lambda m: f"{max(float(m[1]), 60 - (60 - float(m[1])) * .83)} {m[2]}", body)
+    at = lambda art: f'<g transform="translate(300 300) scale({WALK})">{art}</g>'
+    chin = f'<ellipse cx="142" cy="-103" rx="{(cat["hw"] + 3) * .887}" ry="{(cat["hh"] + 3) * .887}" fill="{t}" opacity=".5"/>'
+
+    def leg(fur, foot):
+        """A straight strip for the rig to bend; a sock has a sharp edge."""
+        w = width * WALK
+        half, length = w / 2, 140
+        art = f'<path d="M{half} {half}v{length}" stroke="{fur}" stroke-width="{w}" stroke-linecap="round"/>'
+        if foot != fur:
+            art += f'<path d="M{half} {half + length}v.01" stroke="{foot}" stroke-width="{w}" stroke-linecap="round"/><path d="M{half} {half + length * .75}V{half + length}" stroke="{foot}" stroke-width="{w}"/>'
+        return (0, 0, w, length + w), art
+
+    haunch = lambda color: ((258, 243, 84, 114), at(ellipse(0, 0, 33.35, 45.8, color)))
+    paw = lambda color: ((270, 280, 60, 40), at(ellipse(0, 0, width * .72, width * .42, color)))
+    box = (185, 155, 325, 235)
+    return {
+        "walk_body": (box, at(f'<path d="{body}" fill="{c}"/>')),
+        "walk_marks": (box, at(f'<clipPath id="walk"><path d="{body}"/></clipPath><g clip-path="url(#walk)">{WALK_MARKS.get(name, "")}{chin}</g>')),
+        "walk_leg": leg(c, sock),
+        "walk_leg_far": leg(t, sock_t),
+        "walk_haunch": haunch(c),
+        "walk_haunch_far": haunch(t),
+        "walk_paw": paw(sock),
+        "walk_paw_far": paw(sock_t),
+    }
 
 
 def noticed(outline, fill):
@@ -402,6 +450,7 @@ def bleed(atlas):
 
 def build(name, cat):
     art, shape = parts(cat)
+    art |= walking(name, cat)
     # Whole texels, so a part is neither stretched nor shifted.
     art = {part: ([int(x // 1), int(y // 1), int(-(-(x % 1 + w) // 1)), int(-(-(y % 1 + h) // 1))], svg) for part, ((x, y, w, h), svg) in art.items()}
     images = {}

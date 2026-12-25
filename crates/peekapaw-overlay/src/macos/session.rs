@@ -54,6 +54,8 @@ pub(crate) struct ProductOverlaySession {
     /// same alpha channel, and the pointer routing treats either one as
     /// "not ours right now".
     pub(crate) idle: IdleHide,
+    /// The cat's way off the display while something there wants all of it.
+    pub(crate) trip: Trip,
     /// Whether the pointer is over a part of the window that shows nothing, which
     /// lets it through to what is behind.
     pub(crate) beside: bool,
@@ -184,6 +186,7 @@ impl ProductOverlaySession {
             right_button_monitor: context_menu_monitor,
             hover: PointerHoverHide::default(),
             idle: IdleHide::default(),
+            trip: Trip::default(),
             beside: false,
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
@@ -241,6 +244,8 @@ impl ProductOverlaySession {
             .options
             .with_runtime_settings(runtime_snapshot.overlay_settings);
         if next_options != self.options {
+            // Nothing below may take a place on the way for the user's.
+            self.come_home()?;
             if self.options.requires_window_recreation(next_options) {
                 let bounds = self.window_bounds()?;
                 let bounds = if next_options.scale_percent != self.options.scale_percent
@@ -300,7 +305,8 @@ impl ProductOverlaySession {
         // the frame is drawn, and the window's own size is reported at the same
         // point so the next composed layer matches it.
         self.take_plugin_layer()?;
-        if self.options.keep_inside_screen {
+        self.update_trip(runtime_snapshot.overlay_visible)?;
+        if self.options.keep_inside_screen && !self.trip.is_away() {
             let mtm = MainThreadMarker::new().ok_or_else(|| {
                 OverlayError::new("macOS overlay placement check lost the main thread")
             })?;
@@ -375,6 +381,7 @@ impl ProductOverlaySession {
         if let Some(frame) = next_frame {
             let model_changed = frame.model_generation != self.overlay.model_generation;
             if model_changed {
+                self.come_home()?;
                 let bounds =
                     model_switch_window_bounds(self.window_bounds()?, frame.snapshot.canvas);
                 let replacement = self.create_overlay(
@@ -608,6 +615,7 @@ impl ProductOverlaySession {
         // accumulates the model's position from relative motion, which is only an
         // estimate of where the pointer is.
         let pointer_inside = !resizing
+            && !self.trip.is_away()
             && cursor
                 .and_then(|sample| appkit_pointer_position(sample.pointer, mtm))
                 .is_some_and(|position| pointer_inside_window(bounds, position.x, position.y));
@@ -630,13 +638,15 @@ impl ProductOverlaySession {
         if NSEvent::pressedMouseButtons() == 0 {
             self.beside = self.pointer_is_beside(bounds);
         }
-        let alpha = f64::from(options.opacity_percent) / 100.0 * fade * idle_fade;
+        let alpha =
+            f64::from(options.opacity_percent) / 100.0 * fade * idle_fade * self.trip.visible();
         self.overlay.apply_presentation(
             alpha,
             (options.click_through && !held)
                 || self.hover.hidden()
                 || self.idle.hidden()
-                || self.beside,
+                || self.beside
+                || self.trip.is_away(),
         );
         let scale = self.overlay.panel.backingScaleFactor() as f32;
         self.runtime_client.set_companion_signals(companion_signals(
@@ -646,8 +656,61 @@ impl ProductOverlaySession {
             [bounds.x, bounds.y],
             takes_pointer && !self.hover.hidden() && !self.idle.hidden(),
             self.hud_layer.targets(),
+            self.trip.outing(),
         ));
         Ok(())
+    }
+
+    /// Let the cat leave while something wants the whole display, and return after it.
+    fn update_trip(&mut self, overlay_visible: bool) -> Result<(), OverlayError> {
+        if !self.options.hide_on_fullscreen || !overlay_visible {
+            return self.come_home();
+        }
+        let now = self.session_started.elapsed();
+        let window = self.window_bounds()?;
+        if self.trip.wants_look(now) {
+            let mtm = MainThreadMarker::new()
+                .ok_or_else(|| OverlayError::new("macOS overlay trip lost the main thread"))?;
+            let screens = screen_bounds_all(mtm).unwrap_or_default();
+            let in_the_way = nearest_screen(&screens, window)
+                .and_then(|screen| desktop_area(screen, mtm))
+                .is_some_and(full_screen_wants);
+            if let Some(home) = self.trip.look(in_the_way, screens, now) {
+                self.overlay.set_origin(home);
+            }
+        }
+        let ready = NSEvent::pressedMouseButtons() == 0
+            && !self
+                .right_button_monitor
+                .as_ref()
+                .is_some_and(RightButtonMonitor::is_resize_dragging);
+        let walks = self.last_frame.snapshot.can_walk;
+        if let Some(bounds) = self.trip.advance(window, walks, ready, now) {
+            self.overlay.set_origin(bounds);
+        }
+        self.show_plugin_layer();
+        Ok(())
+    }
+
+    /// Break off a trip, if there is one.
+    fn come_home(&mut self) -> Result<(), OverlayError> {
+        if let Some(home) = self.trip.end() {
+            self.overlay.set_origin(home);
+            self.show_plugin_layer();
+        }
+        Ok(())
+    }
+
+    /// Plugins stay behind while the cat is away.
+    fn show_plugin_layer(&mut self) {
+        if self.hud_layer.set_away(self.trip.is_away()) {
+            upload_plugin_layer(&mut self.overlay, self.hud_layer.layer());
+        }
+    }
+
+    /// Where the window belongs, which during a trip is not where it is.
+    pub(crate) fn home_bounds(&self) -> Result<OverlayWindowBounds, OverlayError> {
+        self.trip.home().map_or_else(|| self.window_bounds(), Ok)
     }
 
     /// Read from AppKit, which needs no permission. Away from the window the answer is
@@ -819,7 +882,7 @@ impl ProductOverlaySession {
         while self.render_consumer.take_latest().is_some() {}
         let mtm = MainThreadMarker::new()
             .ok_or_else(|| OverlayError::new("macOS overlay shutdown lost the main thread"))?;
-        let bounds = self.window_bounds()?;
+        let bounds = self.home_bounds()?;
         let placement_fully_visible = !self.options.keep_inside_screen
             || bounds_inside_screens(&screen_bounds_all(mtm)?, bounds);
         Ok(ProductOverlayReport {

@@ -494,6 +494,22 @@ fn overlay_idle_hide_fields_default_when_missing_from_older_data() {
 }
 
 #[test]
+fn overlay_full_screen_hide_is_on_for_older_data_and_can_be_turned_off() {
+    let mut value = serde_json::to_value(NativeConfig::default()).expect("serialize default");
+    let overlay = value["overlay"]
+        .as_object_mut()
+        .expect("overlay is an object");
+    assert_eq!(overlay.remove("hide_on_fullscreen"), Some(true.into()));
+    let decoded: NativeConfig =
+        serde_json::from_value(value.clone()).expect("older config without the field must load");
+    assert!(decoded.overlay.hide_on_fullscreen);
+
+    value["overlay"]["hide_on_fullscreen"] = false.into();
+    let decoded: NativeConfig = serde_json::from_value(value).expect("the switch may be off");
+    assert!(!decoded.overlay.hide_on_fullscreen);
+}
+
+#[test]
 fn overlay_hover_hide_switch_defaults_to_off_and_round_trips() {
     let config = NativeConfig::default();
     assert!(!config.overlay.hide_on_pointer_hover);

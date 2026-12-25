@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "Thời gian chờ ẩn khi không có thao tác (giây)"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "Ẩn khi xem video toàn màn hình",
+          "windows": "Ẩn khi có ứng dụng toàn màn hình"
+        },
+        "description": "Mèo đi ra khỏi màn hình, ló đầu nhìn một lần rồi quay lại khi kết thúc."
+      },
       "scale": {
         "label": "Tỉ lệ cửa sổ"
       },

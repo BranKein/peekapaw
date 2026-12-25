@@ -67,6 +67,8 @@ pub struct OverlaySessionOptions {
     /// once, when the runtime settings are applied to the session, and the
     /// bound is the runtime's shared ceiling rather than a literal here.
     pub hide_on_idle_delay_ms: u32,
+    /// Leave the display while something there wants all of it.
+    pub hide_on_fullscreen: bool,
     /// Keep the overlay window fully on a display. The region is the union of
     /// the connected displays' frames rather than one display's work area, so a
     /// window may sit over a taskbar, Dock or menu bar. The correction itself is
@@ -101,6 +103,7 @@ impl OverlaySessionOptions {
             ),
             hide_on_idle: settings.hide_on_idle,
             hide_on_idle_delay_ms: idle_hide_delay_ms(settings.hide_on_idle_delay_seconds),
+            hide_on_fullscreen: settings.hide_on_fullscreen,
             keep_inside_screen: settings.keep_inside_screen,
             maximum_fps: self.maximum_fps,
             window_bounds: self.window_bounds,
@@ -162,6 +165,7 @@ impl Default for OverlaySessionOptions {
             hide_on_pointer_hover_delay_ms: 0,
             hide_on_idle: false,
             hide_on_idle_delay_ms: idle_hide_delay_ms(DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS),
+            hide_on_fullscreen: true,
             keep_inside_screen: true,
             maximum_fps: 60,
             window_bounds: None,
