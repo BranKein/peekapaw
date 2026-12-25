@@ -220,6 +220,19 @@ impl Render for SettingsView {
                 cx,
             );
         }
+        let failed = std::mem::take(&mut self.coding_agents_failed);
+        if !failed.is_empty() {
+            let statuses = self.coding_agents.as_deref().unwrap_or_default();
+            window.push_notification(
+                Notification::new()
+                    .id::<SettingsServiceErrorNotification>()
+                    .message(coding_agents_page::change_failed(
+                        &failed, statuses, language,
+                    ))
+                    .with_type(NotificationType::Error),
+                cx,
+            );
+        }
         // Reported before the success below, so a run that installed several
         // models and could not prepare one of them reads as "this one failed"
         // first and "the rest are in" second.

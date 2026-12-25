@@ -639,6 +639,7 @@
       "unreadable": "Requer atenção: não foi possível ler %{file}."
     },
     "codex_trust": "O Codex ignora hooks novos até você confiar neles. Abra /hooks no Codex e confie em todos os hooks do peekapaw.",
+    "change_failed": "Não foi possível alterar as configurações destes agentes de código: %{agents}. Verifique o arquivo e tente novamente.",
     "actions": {
       "connect": "Conectar",
       "disconnect": "Desconectar",

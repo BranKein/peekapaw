@@ -947,10 +947,38 @@ fn connecting_an_agent_reports_what_the_service_answered(cx: &mut TestAppContext
         )))
         .expect("reply");
     visual.run_until_parked();
+    let crate::SettingsCommand::ReadCodingAgents { reply } = endpoint.try_recv().expect("a look")
+    else {
+        panic!("expected the page to look again");
+    };
+    reply
+        .respond(Err(SettingsError::new(
+            SettingsErrorCode::ServiceUnavailable,
+        )))
+        .expect("reply");
+    visual.run_until_parked();
     view.update(visual, |view, _| {
         assert!(!view.coding_agents_busy);
         assert_eq!(view.coding_agents, Some(Vec::new()));
     });
+}
+
+#[test]
+fn a_failed_change_names_the_agent_and_its_file() {
+    let agents = SettingsCodingAgent::ALL.map(|agent| SettingsCodingAgentStatus {
+        agent,
+        state: SettingsCodingAgentState::Outdated,
+        config_file: format!("~/{agent:?}.json"),
+    });
+    for language in SettingsLanguage::ALL {
+        let text =
+            |failed: &[_]| super::coding_agents_page::change_failed(failed, &agents, language);
+        let one = text(&[SettingsCodingAgent::Claude]);
+        assert!(one.contains("Claude Code (~/Claude.json)"), "{one}");
+        assert!(!one.contains("Codex") && !one.contains("%{"), "{one}");
+        let both = text(&SettingsCodingAgent::ALL);
+        assert!(both.contains("Claude Code (~/Claude.json), Codex (~/Codex.json)"));
+    }
 }
 
 #[gpui_kit::test]
@@ -990,12 +1018,6 @@ fn an_offered_update_changes_files_only_after_a_yes(cx: &mut TestAppContext) {
             offer(visual, later),
             crate::SettingsCommand::DeclineCodingAgentUpdate { .. }
         ));
-        visual.run_until_parked();
-        assert!(matches!(
-            endpoint.try_recv().expect("a look"),
-            crate::SettingsCommand::ReadCodingAgents { .. }
-        ));
-        visual.run_until_parked();
     }
     let crate::SettingsCommand::SetCodingAgentConnected {
         agent: SettingsCodingAgent::Claude,

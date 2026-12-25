@@ -450,6 +450,7 @@ impl SettingsView {
             cat_sleep_select,
             coding_agents: None,
             coding_agents_busy: false,
+            coding_agents_failed: Vec::new(),
             random_behavior_mode_select,
             gamepad_connected_model_select,
             gamepad_disconnected_model_select,

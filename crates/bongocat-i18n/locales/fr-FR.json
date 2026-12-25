@@ -639,6 +639,7 @@
       "unreadable": "À vérifier : %{file} n’a pas pu être lu."
     },
     "codex_trust": "Codex ignore les nouveaux hooks tant que vous ne les approuvez pas. Ouvrez /hooks dans Codex et approuvez tous les hooks de peekapaw.",
+    "change_failed": "Impossible de modifier les réglages de ces agents de code : %{agents}. Vérifiez le fichier, puis réessayez.",
     "actions": {
       "connect": "Connecter",
       "disconnect": "Déconnecter",

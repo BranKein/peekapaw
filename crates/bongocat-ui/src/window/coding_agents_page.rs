@@ -160,6 +160,43 @@ pub(super) fn group(
     )
 }
 
+/// How the agents are now, and those whose file could not be changed.
+type Changed = (Vec<SettingsCodingAgentStatus>, Vec<SettingsCodingAgent>);
+
+/// Each agent has a file of its own, so one that fails stops no other.
+async fn change(
+    client: &SettingsClient,
+    agents: &[SettingsCodingAgent],
+    connected: bool,
+) -> Result<Changed, SettingsError> {
+    let mut failed = Vec::new();
+    for agent in agents {
+        let result = client.set_coding_agent_connected(*agent, connected).await;
+        if result.is_err() {
+            failed.push(*agent);
+        }
+    }
+    Ok((client.read_coding_agents().await?, failed))
+}
+
+/// Which agents' files could not be changed.
+pub(super) fn change_failed(
+    failed: &[SettingsCodingAgent],
+    statuses: &[SettingsCodingAgentStatus],
+    language: SettingsLanguage,
+) -> String {
+    let named: Vec<String> = statuses
+        .iter()
+        .filter(|status| failed.contains(&status.agent))
+        .map(|status| format!("{} ({})", agent_name(status.agent), status.config_file))
+        .collect();
+    bongocat_i18n::format_text(
+        language.catalog_locale(),
+        "coding_agents.change_failed",
+        &[("agents", named.join(", "))],
+    )
+}
+
 /// What an update changes, one line for each agent.
 fn update_text(agents: &[SettingsCodingAgentStatus], language: SettingsLanguage) -> Vec<String> {
     let locale = language.catalog_locale();
@@ -271,17 +308,11 @@ impl SettingsView {
         let agents = agents.to_vec();
         self.request_coding_agents(
             async move {
-                let mut failure = None;
                 if update {
-                    // Each agent has a file of its own, so one that fails stops no other.
-                    for agent in agents {
-                        let result = client.set_coding_agent_connected(agent, true).await;
-                        failure = failure.or(result.err());
-                    }
-                } else {
-                    failure = client.decline_coding_agent_update().await.err();
+                    return change(&client, &agents, true).await;
                 }
-                (client.read_coding_agents().await, failure)
+                client.decline_coding_agent_update().await?;
+                change(&client, &[], true).await
             },
             cx,
         );
@@ -289,7 +320,7 @@ impl SettingsView {
 
     pub(super) fn read_coding_agents(&mut self, cx: &mut Context<Self>) {
         let client = self.client.clone();
-        self.request_coding_agents(async move { (client.read_coding_agents().await, None) }, cx);
+        self.request_coding_agents(async move { change(&client, &[], true).await }, cx);
     }
 
     pub(super) fn set_coding_agent_connected(
@@ -300,24 +331,14 @@ impl SettingsView {
     ) {
         let client = self.client.clone();
         self.request_coding_agents(
-            async move {
-                (
-                    client.set_coding_agent_connected(agent, connected).await,
-                    None,
-                )
-            },
+            async move { change(&client, &[agent], connected).await },
             cx,
         );
     }
 
     fn request_coding_agents(
         &mut self,
-        request: impl Future<
-            Output = (
-                Result<Vec<SettingsCodingAgentStatus>, SettingsError>,
-                Option<SettingsError>,
-            ),
-        > + 'static,
+        request: impl Future<Output = Result<Changed, SettingsError>> + 'static,
         cx: &mut Context<Self>,
     ) {
         if self.coding_agents_busy {
@@ -326,20 +347,20 @@ impl SettingsView {
         self.coding_agents_busy = true;
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let (result, failure) = request.await;
+            let result = request.await;
             let _ = this.update(cx, |view, cx| {
                 view.coding_agents_busy = false;
                 match result {
-                    Ok(statuses) => view.coding_agents = Some(statuses),
+                    Ok((statuses, failed)) => {
+                        view.coding_agents_failed = failed;
+                        view.coding_agents = Some(statuses);
+                    }
                     Err(error) => {
                         // The rows keep their last answer; an empty one stops
                         // the page from asking again on every frame.
                         view.coding_agents.get_or_insert_default();
                         view.pending_notification = Some(error);
                     }
-                }
-                if let Some(error) = failure {
-                    view.pending_notification = Some(error);
                 }
                 cx.notify();
             });

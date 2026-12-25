@@ -639,6 +639,7 @@
       "unreadable": "Needs attention: %{file} could not be read."
     },
     "codex_trust": "Codex skips new hooks until you trust them. Open /hooks in Codex and trust all peekapaw hooks.",
+    "change_failed": "The settings of these coding agents could not be changed: %{agents}. Check the file and try again.",
     "actions": {
       "connect": "Connect",
       "disconnect": "Disconnect",

@@ -639,6 +639,7 @@
       "unreadable": "Cần chú ý: không thể đọc %{file}."
     },
     "codex_trust": "Codex bỏ qua hook mới cho đến khi bạn tin cậy chúng. Hãy mở /hooks trong Codex và tin cậy tất cả hook của peekapaw.",
+    "change_failed": "Không thể thay đổi cài đặt của các tác nhân lập trình sau: %{agents}. Hãy kiểm tra tệp rồi thử lại.",
     "actions": {
       "connect": "Kết nối",
       "disconnect": "Ngắt kết nối",

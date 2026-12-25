@@ -355,6 +355,8 @@ pub struct SettingsView {
     pub(crate) coding_agents: Option<Vec<SettingsCodingAgentStatus>>,
     /// A read or a change of that configuration is under way.
     pub(crate) coding_agents_busy: bool,
+    /// Whose file could not be changed, until the next frame says so.
+    pub(crate) coding_agents_failed: Vec<SettingsCodingAgent>,
     /// Which behaviors the idle scheduler is allowed to pick. The option list is
     /// the fixed mode catalogue, so it is rebuilt on every snapshot only to
     /// follow a language change, exactly like the theme and level dropdowns.

@@ -639,6 +639,7 @@
       "unreadable": "需要处理：无法读取 %{file}。"
     },
     "codex_trust": "Codex 会跳过未信任的新钩子。请在 Codex 中打开 /hooks 并信任 peekapaw 的所有钩子。",
+    "change_failed": "无法修改以下编程助手的设置：%{agents}。请检查文件后重试。",
     "actions": {
       "connect": "连接",
       "disconnect": "断开连接",

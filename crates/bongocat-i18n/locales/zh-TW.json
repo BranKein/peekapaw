@@ -639,6 +639,7 @@
       "unreadable": "需要處理：無法讀取 %{file}。"
     },
     "codex_trust": "Codex 會略過未信任的新掛鉤。請在 Codex 中開啟 /hooks 並信任 peekapaw 的所有掛鉤。",
+    "change_failed": "無法修改以下助理的設定：%{agents}。請檢查檔案後再試一次。",
     "actions": {
       "connect": "連線",
       "disconnect": "中斷連線",
