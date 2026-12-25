@@ -56,16 +56,38 @@ pub struct RenderSnapshot {
     /// Text for the drawable with [`TextureId::LABEL`].
     pub label: Option<TextLabel>,
     pub drawables: Vec<DrawableSnapshot>,
+    /// Shown beside the model, in a window of its own.
+    pub notice: Option<Notice>,
+}
+
+/// A picture that points at the model and has a size of its own.
+///
+/// Lengths are shares of a canvas, from its left and its top.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notice {
+    /// Its size, where `100` is that of a model at its default size.
+    pub scale_percent: u16,
+    /// Where on the model's canvas, as shown, it points.
+    pub anchor: [f32; 2],
+    /// The point of its own canvas that goes there, when it stands on the right.
+    pub tip: [f32; 2],
+    /// Left, top, right and bottom of what must stay on the screen, likewise.
+    pub body: [f32; 4],
+    /// Whether it stands on the left of the model if there is room.
+    pub prefers_left: bool,
+    /// The picture for the right side of the model, and for the left. The second is
+    /// the first mirrored, with readable writing.
+    pub sides: [Arc<RenderSnapshot>; 2],
 }
 
 /// One centred line of white text, which its drawable colours. A renderer draws it
-/// once, when it changes.
+/// once for the size it is shown at, and again when either changes.
 #[derive(Clone, PartialEq)]
 pub struct TextLabel {
     pub text: Arc<str>,
-    /// The texture's size in pixels. Longer text ends in an ellipsis.
-    pub width: u32,
-    pub height: u32,
+    /// Its size on the canvas, in canvas pixels. Longer text ends in an ellipsis.
+    pub width: f32,
+    pub height: f32,
     pub font_size: f32,
 }
 

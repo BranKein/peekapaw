@@ -644,6 +644,10 @@
       "reconnect": "다시 연결",
       "test": "테스트"
     },
+    "notice_scale": {
+      "label": "알림 크기",
+      "description": "고양이 크기와 따로 조절됩니다."
+    },
     "test": {
       "label": "알림 테스트",
       "description": "에이전트가 작업을 끝냈을 때 고양이의 반응을 보여 줍니다."

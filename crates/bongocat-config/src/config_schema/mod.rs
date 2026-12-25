@@ -189,6 +189,9 @@ impl NativeConfig {
         {
             return Err(ConfigError::InvalidValue("cat.sleep_after_minutes"));
         }
+        if !(50..=200).contains(&self.cat.notice_scale_percent) {
+            return Err(ConfigError::InvalidValue("cat.notice_scale_percent"));
+        }
         if !(MINIMUM_RANDOM_BEHAVIOR_INTERVAL_SECONDS..=MAXIMUM_RANDOM_BEHAVIOR_INTERVAL_SECONDS)
             .contains(&self.model.random_behavior.interval_seconds)
         {

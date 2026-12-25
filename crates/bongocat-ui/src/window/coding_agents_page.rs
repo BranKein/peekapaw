@@ -121,9 +121,36 @@ pub(super) fn group(
         locale,
         "coding_agents.test.description",
     ));
+    let size = SettingItem::new(
+        bongocat_i18n::text(locale, "coding_agents.notice_scale.label"),
+        SettingField::number_input(
+            NumberFieldOptions {
+                min: 50.0,
+                max: 200.0,
+                step: 25.0,
+            },
+            {
+                let view = view.clone();
+                move |app| {
+                    let snapshot = view.read(app).snapshot.as_ref();
+                    snapshot.map_or(100.0, |s| f64::from(s.cat.notice_scale_percent))
+                }
+            },
+            {
+                let view = view.clone();
+                move |value, app| {
+                    view.update(app, |view, cx| view.set_notice_scale_value(value, cx));
+                }
+            },
+        ),
+    )
+    .description(bongocat_i18n::text(
+        locale,
+        "coding_agents.notice_scale.description",
+    ));
     SettingGroup::new().items(
         rows.into_iter()
-            .chain([test])
+            .chain([size, test])
             .map(|row| row.keywords(keywords.clone())),
     )
 }

@@ -644,6 +644,10 @@
       "reconnect": "重新连接",
       "test": "测试"
     },
+    "notice_scale": {
+      "label": "通知大小",
+      "description": "不随猫咪的大小变化。"
+    },
     "test": {
       "label": "测试通知",
       "description": "展示编程助手完成任务时猫咪的反应。"

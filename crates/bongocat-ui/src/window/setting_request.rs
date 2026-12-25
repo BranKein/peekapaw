@@ -76,6 +76,10 @@ impl SettingsView {
             Some(SettingValue::MaximumFps { maximum_fps, .. }) => Some(*maximum_fps),
             _ => None,
         };
+        let sent_notice_scale = match value.as_ref() {
+            Some(SettingValue::Cat { settings, .. }) => Some(settings.notice_scale_percent),
+            _ => None,
+        };
         let sent_random_behavior = match value.as_ref() {
             Some(SettingValue::RandomBehaviorSettings { settings, .. }) => Some(*settings),
             _ => None,
@@ -435,6 +439,14 @@ impl SettingsView {
                     if view.maximum_fps_debouncer.is_pending() {
                         view.schedule_maximum_fps_flush(cx);
                     }
+                }
+                if result.is_ok()
+                    && let Some(percent) = sent_notice_scale
+                {
+                    view.notice_scale_debouncer.mark_sent(&percent);
+                }
+                if view.notice_scale_debouncer.is_pending() {
+                    view.schedule_notice_scale_flush(cx);
                 }
                 if result.is_ok()
                     && let Some(settings) = sent_random_behavior

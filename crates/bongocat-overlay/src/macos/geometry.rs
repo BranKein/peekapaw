@@ -94,9 +94,16 @@ pub(crate) fn centered_origin(mtm: MainThreadMarker, width: f64, height: f64) ->
 pub(crate) fn screen_bounds_all(
     mtm: MainThreadMarker,
 ) -> Result<Vec<OverlayScreenBounds>, OverlayError> {
+    screen_bounds(mtm, NSScreen::frame)
+}
+
+fn screen_bounds(
+    mtm: MainThreadMarker,
+    area: fn(&NSScreen) -> NSRect,
+) -> Result<Vec<OverlayScreenBounds>, OverlayError> {
     let mut bounds = Vec::new();
     for screen in NSScreen::screens(mtm) {
-        let frame = screen.frame();
+        let frame = area(&screen);
         bounds.push(OverlayScreenBounds {
             x: rounded_i32(frame.origin.x)?,
             y: rounded_i32(frame.origin.y)?,
@@ -105,6 +112,13 @@ pub(crate) fn screen_bounds_all(
         });
     }
     Ok(bounds)
+}
+
+/// The same without the menu bar, the notch and the Dock, for what is there to be read.
+pub(crate) fn readable_screen_bounds(
+    mtm: MainThreadMarker,
+) -> Result<Vec<OverlayScreenBounds>, OverlayError> {
+    screen_bounds(mtm, NSScreen::visibleFrame)
 }
 
 pub(crate) fn overlay_bounds_visible(mtm: MainThreadMarker, bounds: OverlayWindowBounds) -> bool {

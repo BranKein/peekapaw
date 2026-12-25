@@ -644,6 +644,10 @@
       "reconnect": "Reconnecter",
       "test": "Tester"
     },
+    "notice_scale": {
+      "label": "Taille de la notification",
+      "description": "Ne change pas avec la taille du chat."
+    },
     "test": {
       "label": "Notification de test",
       "description": "Montre la réaction du chat quand un agent a terminé."

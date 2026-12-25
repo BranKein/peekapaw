@@ -368,7 +368,7 @@ impl Renderer {
         // copies from immutable snapshot slices into device-owned buffers.
         unsafe {
             self.model
-                .sync_snapshot(&self.device, &self.context, &frame.snapshot)
+                .sync_snapshot(&self.device, &self.context, &frame.snapshot, self.width)
         }
         .map_err(windows_error("update D3D11 model snapshot"))?;
         Ok(false)

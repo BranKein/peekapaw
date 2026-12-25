@@ -29,8 +29,9 @@ pub(crate) struct GpuModel {
     pub(crate) mirror_horizontal: bool,
     pub(crate) active_keys: Vec<KeyOverlay>,
     pub(crate) masked_drawable_count: usize,
-    /// What the texture [`TextureId::LABEL`] shows.
-    pub(crate) label: Option<TextLabel>,
+    /// What the texture [`TextureId::LABEL`] shows, and at which scale.
+    pub(crate) label: Option<(TextLabel, f32)>,
+    pub(crate) shape: Shape,
     /// The plugin layer, drawn as one quad above every other layer.
     pub(crate) plugin_layer: Option<PluginLayer>,
 }
@@ -109,10 +110,15 @@ impl GpuModel {
     ) -> Result<Self, OverlayError> {
         validate_render_snapshot(resources, snapshot)
             .map_err(|error| OverlayError::new(error.to_string()))?;
+        let mut shape = Shape::default();
         let textures = resources
             .textures
             .iter()
-            .map(|asset| load_texture(device, asset).map(|texture| (asset.id, texture)))
+            .map(|asset| {
+                let (texture, coverage) = load_texture(device, asset)?;
+                shape.textures.insert(asset.id, coverage);
+                Ok((asset.id, texture))
+            })
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         let key_textures = resources
             .key_assets
@@ -127,7 +133,7 @@ impl GpuModel {
                         height: asset.height,
                     },
                 )
-                .map(|texture| (asset.id, texture))
+                .map(|(texture, _)| (asset.id, texture))
             })
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         let background = resources
@@ -144,7 +150,11 @@ impl GpuModel {
                     },
                 )
             })
-            .transpose()?;
+            .transpose()?
+            .map(|(texture, coverage)| {
+                shape.background = Some(coverage);
+                texture
+            });
         let canvas_bounds = ModelBounds::from_canvas(snapshot.canvas);
         let key_overlay_buffers = resources
             .key_assets
@@ -254,23 +264,27 @@ impl GpuModel {
                 .filter(|drawable| !drawable.masks.is_empty())
                 .count(),
             label: None,
+            shape,
             plugin_layer: None,
         };
-        model.sync_label(device, snapshot);
+        model.sync_label(device, snapshot, drawable_width);
         Ok(model)
     }
 
-    /// Draw the snapshot's text when it changed. A new texture each time, because
-    /// the GPU may still read the last one. Text the system cannot draw is left out.
-    fn sync_label(&mut self, device: &Device, snapshot: &RenderSnapshot) {
-        if self.label == snapshot.label {
+    /// Draw the snapshot's text when it or its size changed. A new texture each time,
+    /// because the GPU may still read the last one. Text the system cannot draw is
+    /// left out.
+    fn sync_label(&mut self, device: &Device, snapshot: &RenderSnapshot, drawable_width: u64) {
+        let scale = drawable_width as f32 / snapshot.canvas.width;
+        let label = snapshot.label.clone().map(|label| (label, scale));
+        if self.label == label {
             return;
         }
         self.textures.remove(&TextureId::LABEL);
-        self.label.clone_from(&snapshot.label);
-        if let Some(label) = &self.label {
-            let pixels = label_pixels(label);
-            let texture = create_texture(device, label.width, label.height, &pixels);
+        self.label = label;
+        if let Some((label, scale)) = &self.label {
+            let (width, height, pixels) = label_pixels(label, *scale);
+            let texture = create_texture(device, width, height, &pixels);
             self.textures.insert(TextureId::LABEL, texture);
         }
     }
@@ -279,6 +293,7 @@ impl GpuModel {
         &mut self,
         device: &Device,
         snapshot: &RenderSnapshot,
+        drawable_width: u64,
     ) -> Result<(), OverlayError> {
         if !snapshot.model_opacity.is_finite() || !(0.0..=1.0).contains(&snapshot.model_opacity) {
             return Err(OverlayError::new("model opacity is outside [0, 1]"));
@@ -335,7 +350,7 @@ impl GpuModel {
         self.active_keys.clone_from(&snapshot.active_keys);
         self.model_opacity = snapshot.model_opacity;
         self.mirror_horizontal = snapshot.mirror_horizontal;
-        self.sync_label(device, snapshot);
+        self.sync_label(device, snapshot, drawable_width);
         Ok(())
     }
 
@@ -446,7 +461,10 @@ fn create_texture(device: &Device, width: u32, height: u32, pixels: &[u8]) -> Te
     texture
 }
 
-pub(crate) fn load_texture(device: &Device, asset: &TextureAsset) -> Result<Texture, OverlayError> {
+pub(crate) fn load_texture(
+    device: &Device,
+    asset: &TextureAsset,
+) -> Result<(Texture, Coverage), OverlayError> {
     let image = ImageReader::open(&asset.path)
         .map_err(|error| OverlayError::new(format!("open {}: {error}", asset.path.display())))?
         .decode()
@@ -458,12 +476,8 @@ pub(crate) fn load_texture(device: &Device, asset: &TextureAsset) -> Result<Text
             asset.path.display()
         )));
     }
-    Ok(create_texture(
-        device,
-        asset.width,
-        asset.height,
-        image.as_raw(),
-    ))
+    let texture = create_texture(device, asset.width, asset.height, image.as_raw());
+    Ok((texture, Coverage::of(&image)))
 }
 
 /// Read one frame's pixels out of a drawable texture.

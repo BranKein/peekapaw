@@ -644,6 +644,10 @@
       "reconnect": "重新連線",
       "test": "測試"
     },
+    "notice_scale": {
+      "label": "通知大小",
+      "description": "不隨貓咪的大小變化。"
+    },
     "test": {
       "label": "測試通知",
       "description": "展示助理完成工作時貓咪的反應。"

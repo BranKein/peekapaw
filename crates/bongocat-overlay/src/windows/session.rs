@@ -195,6 +195,8 @@ impl NativeOverlay {
 }
 
 pub(crate) struct ProductOverlaySession {
+    /// Before the cat's window, which owns this one on the desktop.
+    pub(crate) notice: Option<NoticeWindow>,
     pub(crate) overlay: NativeOverlay,
     pub(crate) runtime_client: RuntimeClient,
     pub(crate) render_consumer: RenderConsumer,
@@ -233,6 +235,9 @@ pub(crate) struct ProductOverlaySession {
     /// same alpha channel, and the pointer routing treats either one as
     /// "not ours right now".
     pub(crate) idle: IdleHide,
+    /// Whether the pointer is over a part of the window that shows nothing, which
+    /// lets it through to what is behind.
+    pub(crate) beside: bool,
     pub(crate) placement: OverlayPlacementConstraint,
     /// Monotonic base for every time-based rule in this session. The hover fade
     /// and the placement settle delay both measure elapsed time from it, so the
@@ -317,6 +322,7 @@ impl ProductOverlaySession {
                 )
             });
         Ok(Self {
+            notice: None,
             overlay,
             runtime_client,
             render_consumer,
@@ -340,6 +346,7 @@ impl ProductOverlaySession {
             hud_layer: OverlayPluginLayer::default(),
             hover: PointerHoverHide::default(),
             idle: IdleHide::default(),
+            beside: false,
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
         })
@@ -365,6 +372,12 @@ impl ProductOverlaySession {
     }
 
     pub(crate) fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
+        let outcome = self.tick_model()?;
+        self.update_notice()?;
+        Ok(outcome)
+    }
+
+    fn tick_model(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         let runtime_snapshot = self.runtime_client.snapshot();
         if runtime_snapshot.state == RuntimeState::Stopped {
             return Err(OverlayError::new(
@@ -419,6 +432,7 @@ impl ProductOverlaySession {
                     replacement.set_visible(true)?;
                     self.frames_presented = self.frames_presented.saturating_add(1);
                 }
+                self.notice = None;
                 self.overlay = replacement;
             } else {
                 if next_options.window_mode {
@@ -569,6 +583,7 @@ impl ProductOverlaySession {
                 }
                 self.last_frame = frame.clone();
                 self.previous_snapshot = frame.snapshot;
+                self.notice = None;
                 self.overlay = replacement;
                 self.frames_presented = self.frames_presented.saturating_add(1);
                 return Ok(if overlay_visible {
@@ -799,6 +814,14 @@ impl ProductOverlaySession {
             gamepad_axis_published,
             now,
         });
+        // A press belongs to the window it began in, however far the pointer goes.
+        // SAFETY: the call takes no pointer and only reads the key state.
+        let pressed = [VK_LBUTTON, VK_RBUTTON]
+            .iter()
+            .any(|button| unsafe { GetAsyncKeyState(i32::from(button.0)) } < 0);
+        if !pressed {
+            self.beside = self.pointer_is_beside(bounds, cursor);
+        }
         let alpha = if options.window_mode {
             1.0
         } else {
@@ -807,7 +830,10 @@ impl ProductOverlaySession {
         self.overlay.apply_presentation(
             alpha,
             !options.window_mode
-                && ((options.click_through && !held) || self.hover.hidden() || self.idle.hidden()),
+                && ((options.click_through && !held)
+                    || self.hover.hidden()
+                    || self.idle.hidden()
+                    || self.beside),
         )?;
         self.runtime_client.set_companion_signals(companion_signals(
             pointer,
@@ -818,6 +844,27 @@ impl ProductOverlaySession {
             self.hud_layer.targets(),
         ));
         Ok(())
+    }
+
+    /// Away from the window the answer is no, so a quick click on the cat is not lost
+    /// before the next tick.
+    fn pointer_is_beside(&self, bounds: OverlayWindowBounds, cursor: Option<CursorSample>) -> bool {
+        let Some(pointer) = cursor.map(|sample| sample.pointer) else {
+            return false;
+        };
+        if !pointer_inside_window(bounds, pointer.x, pointer.y) {
+            return false;
+        }
+        let x = (pointer.x - f64::from(bounds.x)) as f32;
+        let y = (pointer.y - f64::from(bounds.y)) as f32;
+        let share = [x / bounds.width as f32, y / bounds.height as f32];
+        !self.hud_layer.covers(x, y)
+            && !self
+                .overlay
+                .renderer
+                .model
+                .shape
+                .covers(&self.last_frame.snapshot, share)
     }
 
     /// Create a native window that already carries the current hover fade.

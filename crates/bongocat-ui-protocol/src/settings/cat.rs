@@ -6,6 +6,8 @@ pub struct SettingsCat {
     pub batting: bool,
     /// Whether the cat has a mouse beside its keyboard.
     pub desk_mouse: bool,
+    /// The size of a coding agent's notice, whatever the size of the cat.
+    pub notice_scale_percent: u16,
     /// Minutes without input until the cat falls asleep, or `None` for never.
     pub sleep_after_minutes: Option<u16>,
     pub icon_forehead_spot: bool,
@@ -16,6 +18,7 @@ impl Default for SettingsCat {
         Self {
             batting: true,
             desk_mouse: true,
+            notice_scale_percent: 100,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }

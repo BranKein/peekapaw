@@ -196,6 +196,16 @@ impl OverlayPluginLayer {
         self.layer.as_ref()
     }
 
+    /// Whether a panel is drawn at a device-pixel point.
+    pub(crate) fn covers(&self, x: f32, y: f32) -> bool {
+        self.layer.as_ref().is_some_and(|layer| {
+            let (x, y) = (x - layer.origin_x, y - layer.origin_y);
+            (0.0..layer.width as f32).contains(&x)
+                && (0.0..layer.height as f32).contains(&y)
+                && layer.pixels[(y as usize * layer.width as usize + x as usize) * 4 + 3] > 0
+        })
+    }
+
     /// The interactive controls of the current layer.
     pub fn targets(&self) -> &OverlayPluginTargets {
         &self.targets

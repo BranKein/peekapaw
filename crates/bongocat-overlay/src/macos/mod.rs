@@ -8,6 +8,7 @@
 
 mod cover_capture;
 mod geometry;
+mod notice;
 mod pipelines;
 mod renderer;
 mod resize_monitor;
@@ -22,6 +23,7 @@ mod textures;
 // module would be the same list eight times.
 pub(crate) use cover_capture::*;
 pub(crate) use geometry::*;
+pub(crate) use notice::*;
 pub(crate) use pipelines::*;
 pub(crate) use renderer::*;
 pub(crate) use resize_monitor::*;
@@ -42,9 +44,10 @@ use crate::{
     default_overlay_window_dimensions, drawable_cull_mode,
     hover::{PointerHoverHide, PointerHoverObservation, pointer_inside_window},
     idle::{IdleHide, IdleObservation},
-    label_pixels, model_switch_window_bounds, model_window_dimensions,
+    label_pixels, model_switch_window_bounds, model_window_dimensions, notice_placement,
     placement::{OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens},
     resize_drag::{ResizeBase, ResizeDrag, ResizeOutcome},
+    shape::{Coverage, Shape},
     validate_frame_smoke, validate_model_generation_advance,
 };
 use block2::RcBlock;

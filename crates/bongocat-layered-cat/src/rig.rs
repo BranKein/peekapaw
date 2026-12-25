@@ -8,7 +8,6 @@ use crate::{
     CatInput, Pose, Shape,
     motion::{GROOM_DURATION, Motion, Part, Play, Startle, Swipe, YAWN_DURATION, shoulder, twitch},
 };
-use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
 use std::{f32::consts::TAU, time::Duration};
 
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
@@ -90,14 +89,6 @@ const EYE_Y: f32 = 212.0;
 const WHISKERS_Y: f32 = 247.0;
 const CHIN: [f32; 2] = [X, 280.0];
 const FEET: [f32; 2] = [X, 500.0];
-const BUBBLE_TIP: [f32; 2] = [400.0, 124.0];
-/// Not one of the [`PARTS`]: its picture is drawn from the event's text.
-pub(crate) const PROJECT: &str = "project";
-/// Under the agent's name, inside the bubble.
-pub(crate) const PROJECT_RECT: [f32; 4] = [463.0, 60.0, 158.0, 28.0];
-pub(crate) const PROJECT_FONT: f32 = 21.0;
-/// The ink the other writing is drawn with.
-pub(crate) const INK: [f32; 4] = [43.0 / 255.0, 36.0 / 255.0, 48.0 / 255.0, 1.0];
 const BLINK_PERIOD: f32 = 4.3;
 const BLINK_CLOSED: f32 = 0.13;
 /// How far a drowsy eye's upper lid hangs down, as a part of being shut.
@@ -130,12 +121,12 @@ const MAXIMUM_STEP: f32 = 0.1;
 pub(crate) struct Transform([f32; 6]);
 
 impl Transform {
-    fn translate(x: f32, y: f32) -> Self {
+    pub(crate) fn translate(x: f32, y: f32) -> Self {
         Self([1.0, 0.0, 0.0, 1.0, x, y])
     }
 
     /// Scale, then rotate, about `pivot`.
-    fn about(pivot: [f32; 2], degrees: f32, scale: [f32; 2]) -> Self {
+    pub(crate) fn about(pivot: [f32; 2], degrees: f32, scale: [f32; 2]) -> Self {
         let (sin, cos) = degrees.to_radians().sin_cos();
         let (a, b, c, d) = (
             cos * scale[0],
@@ -154,7 +145,7 @@ impl Transform {
     }
 
     /// Apply `self` first, then `outer`.
-    fn then(self, outer: Self) -> Self {
+    pub(crate) fn then(self, outer: Self) -> Self {
         let [a, b, c, d, x, y] = self.0;
         let [oa, ob, oc, od, ox, oy] = outer.0;
         Self([
@@ -488,7 +479,7 @@ fn mix_point(from: [f32; 2], to: [f32; 2], amount: f32) -> [f32; 2] {
     [mix(from[0], to[0], amount), mix(from[1], to[1], amount)]
 }
 
-fn smooth(value: f32) -> f32 {
+pub(crate) fn smooth(value: f32) -> f32 {
     let value = value.clamp(0.0, 1.0);
     value * value * (3.0 - 2.0 * value)
 }
@@ -514,7 +505,7 @@ fn ease(value: &mut f32, target: f32, rate: f32, step: f32) {
 }
 
 /// Overshoots once and settles at `1`.
-fn pop(progress: f32) -> f32 {
+pub(crate) fn pop(progress: f32) -> f32 {
     let t = progress.clamp(0.0, 1.0) - 1.0;
     1.0 + 2.7 * t * t * t + 1.7 * t * t
 }
@@ -987,7 +978,6 @@ impl Rig {
                 smooth(self.sleep * 3.0 - 2.0) * (0.8 + 0.1 * index as f32),
             );
         }
-        self.bubble(&mut scene, event);
         self.head = Some(head);
         scene.0
     }
@@ -1704,48 +1694,6 @@ impl Rig {
             scene.add(part, head, f32::from(shut && shown == part));
         }
     }
-
-    fn bubble(&self, scene: &mut Scene, event: Option<(&AgentEvent, Duration)>) {
-        let age = event.map_or(0.0, |(_, age)| age.as_secs_f32());
-        let kind = event.map(|(event, _)| event.kind);
-        let source = event.map(|(event, _)| event.source);
-        let size = pop(age / 0.28).max(0.01);
-        // A nudge every two seconds, for as long as an answer is awaited.
-        let nudge = if kind == Some(AgentEventKind::NeedsAttention) && (age % 2.0) < 0.45 {
-            (age * 34.0).sin() * 3.0
-        } else {
-            0.0
-        };
-        let transform = Transform::about(BUBBLE_TIP, nudge, [size, size]);
-        let shown = |visible: bool| f32::from(visible) * smooth(age / 0.1);
-        scene.add("bubble", transform, shown(event.is_some()));
-        for (part, visible) in [
-            ("badge_finished", kind == Some(AgentEventKind::Finished)),
-            (
-                "badge_attention",
-                kind == Some(AgentEventKind::NeedsAttention),
-            ),
-        ] {
-            scene.add_text(part, transform, shown(visible));
-        }
-        let named = event.is_some_and(|(event, _)| event.project.is_some());
-        let name = if named {
-            // Smaller and higher, to leave a line for the project.
-            Transform::about([540.0, 55.0], 0.0, [0.84, 0.84])
-                .then(Transform::translate(0.0, -14.0))
-                .then(transform)
-        } else {
-            transform
-        };
-        for (part, visible) in [
-            ("label_claude", source == Some(AgentSource::Claude)),
-            ("label_codex", source == Some(AgentSource::Codex)),
-            ("label_t3", source == Some(AgentSource::T3)),
-        ] {
-            scene.add_text(part, name, shown(visible));
-        }
-        scene.add_text(PROJECT, transform, shown(named));
-    }
 }
 
 /// Placements in drawing order.
@@ -1753,10 +1701,10 @@ impl Rig {
 /// A renderer matches a drawable by its index, so every frame must add the same
 /// ones; what is not wanted is added with no opacity.
 #[derive(Default)]
-struct Scene(Vec<Placement>);
+pub(crate) struct Scene(pub(crate) Vec<Placement>);
 
 impl Scene {
-    fn add(&mut self, part: &'static str, transform: Transform, opacity: f32) {
+    pub(crate) fn add(&mut self, part: &'static str, transform: Transform, opacity: f32) {
         self.0.push(Placement {
             part,
             mesh: Mesh::Quad,
@@ -1780,7 +1728,7 @@ impl Scene {
         }
     }
 
-    fn add_text(&mut self, part: &'static str, transform: Transform, opacity: f32) {
+    pub(crate) fn add_text(&mut self, part: &'static str, transform: Transform, opacity: f32) {
         self.add(part, transform, opacity);
         if let Some(placement) = self.0.last_mut() {
             placement.is_text = true;

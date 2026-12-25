@@ -325,6 +325,44 @@ impl SettingsView {
 }
 
 impl SettingsView {
+    pub(crate) fn schedule_notice_scale_flush(&mut self, cx: &mut Context<Self>) {
+        self.notice_scale_timer_generation = self.notice_scale_timer_generation.saturating_add(1);
+        let generation = self.notice_scale_timer_generation;
+        let executor = cx.background_executor().clone();
+        cx.spawn(async move |this, cx| {
+            executor.timer(crate::SETTINGS_PATCH_DEBOUNCE).await;
+            let _ = this.update(cx, |view, cx| {
+                if view.notice_scale_timer_generation == generation
+                    && view.pending.is_none()
+                    && let Some(percent) = view.notice_scale_debouncer.ready(Instant::now())
+                {
+                    view.send_notice_scale(percent, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn send_notice_scale(&mut self, percent: u16, cx: &mut Context<Self>) {
+        let Some(mut settings) = self.snapshot.as_ref().map(|snapshot| snapshot.cat) else {
+            return;
+        };
+        settings.notice_scale_percent = percent;
+        self.set_cat(settings, cx);
+        if self.pending.is_none() {
+            // Nothing to send: it is back at the value it had.
+            self.notice_scale_debouncer.mark_sent(&percent);
+        }
+    }
+
+    pub(crate) fn set_notice_scale_value(&mut self, raw: f64, cx: &mut Context<Self>) {
+        let percent = raw.round().clamp(50.0, 200.0) as u16;
+        match self.notice_scale_debouncer.observe(percent, Instant::now()) {
+            Some(percent) if self.pending.is_none() => self.send_notice_scale(percent, cx),
+            _ => self.schedule_notice_scale_flush(cx),
+        }
+    }
+
     pub(crate) fn schedule_random_behavior_flush(&mut self, cx: &mut Context<Self>) {
         self.random_behavior_timer_generation =
             self.random_behavior_timer_generation.saturating_add(1);
@@ -516,6 +554,8 @@ impl SettingsView {
                 }),
                 cx,
             );
+        } else if let Some(percent) = self.notice_scale_debouncer.flush(now) {
+            self.send_notice_scale(percent, cx);
         } else if let Some(settings) = self.random_behavior_debouncer.flush(now) {
             self.start_request(
                 PendingOperation::RandomBehavior,

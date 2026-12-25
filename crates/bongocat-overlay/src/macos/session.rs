@@ -11,6 +11,8 @@ use bongocat_plugin_hud::{HudConsumer, HudViewport, HudViewportReporter};
 pub(crate) const RIGHT_ARROW: PhysicalKey = PhysicalKey::from_hid_usage(0x4f);
 
 pub(crate) struct ProductOverlaySession {
+    /// Before the cat's window, which owns this one on the desktop.
+    pub(crate) notice: Option<NoticeWindow>,
     pub(crate) application: Retained<NSApplication>,
     pub(crate) overlay: NativeOverlay,
     pub(crate) runtime_client: RuntimeClient,
@@ -52,6 +54,9 @@ pub(crate) struct ProductOverlaySession {
     /// same alpha channel, and the pointer routing treats either one as
     /// "not ours right now".
     pub(crate) idle: IdleHide,
+    /// Whether the pointer is over a part of the window that shows nothing, which
+    /// lets it through to what is behind.
+    pub(crate) beside: bool,
     pub(crate) placement: OverlayPlacementConstraint,
     /// Monotonic base for every time-based rule in this session. The hover fade
     /// and the placement settle delay both measure elapsed time from it, so the
@@ -152,6 +157,7 @@ impl ProductOverlaySession {
             hud_interaction_sender.clone(),
         );
         Ok(Self {
+            notice: None,
             application,
             overlay,
             runtime_client,
@@ -178,6 +184,7 @@ impl ProductOverlaySession {
             right_button_monitor: context_menu_monitor,
             hover: PointerHoverHide::default(),
             idle: IdleHide::default(),
+            beside: false,
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
         })
@@ -210,6 +217,12 @@ impl ProductOverlaySession {
     }
 
     pub(crate) fn tick(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
+        let outcome = self.tick_model()?;
+        self.update_notice()?;
+        Ok(outcome)
+    }
+
+    fn tick_model(&mut self) -> Result<OverlayTickOutcome, OverlayError> {
         let runtime_snapshot = self.runtime_client.snapshot();
         if runtime_snapshot.state == RuntimeState::Stopped {
             return Err(OverlayError::new(
@@ -260,6 +273,7 @@ impl ProductOverlaySession {
                     replacement.set_visible(true)?;
                     self.frames_presented = self.frames_presented.saturating_add(1);
                 }
+                self.notice = None;
                 self.overlay = replacement;
                 let mtm = MainThreadMarker::new().ok_or_else(|| {
                     OverlayError::new("macOS overlay settings update lost the main thread")
@@ -452,6 +466,7 @@ impl ProductOverlaySession {
                 }
                 self.last_frame = frame.clone();
                 self.previous_snapshot = frame.snapshot;
+                self.notice = None;
                 self.overlay = replacement;
                 let mtm = MainThreadMarker::new().ok_or_else(|| {
                     OverlayError::new("macOS overlay model update lost the main thread")
@@ -611,10 +626,17 @@ impl ProductOverlaySession {
             gamepad_axis_published,
             now,
         });
+        // A press belongs to the window it began in, however far the pointer goes.
+        if NSEvent::pressedMouseButtons() == 0 {
+            self.beside = self.pointer_is_beside(bounds);
+        }
         let alpha = f64::from(options.opacity_percent) / 100.0 * fade * idle_fade;
         self.overlay.apply_presentation(
             alpha,
-            (options.click_through && !held) || self.hover.hidden() || self.idle.hidden(),
+            (options.click_through && !held)
+                || self.hover.hidden()
+                || self.idle.hidden()
+                || self.beside,
         );
         let scale = self.overlay.panel.backingScaleFactor() as f32;
         self.runtime_client.set_companion_signals(companion_signals(
@@ -626,6 +648,30 @@ impl ProductOverlaySession {
             self.hud_layer.targets(),
         ));
         Ok(())
+    }
+
+    /// Read from AppKit, which needs no permission. Away from the window the answer is
+    /// no, so a quick click on the cat is not lost before the next tick.
+    fn pointer_is_beside(&self, bounds: OverlayWindowBounds) -> bool {
+        let NSPoint { x, y } = NSEvent::mouseLocation();
+        if !pointer_inside_window(bounds, x, y) {
+            return false;
+        }
+        let x = x - f64::from(bounds.x);
+        let y = f64::from(bounds.y) + f64::from(bounds.height) - y;
+        let scale = self.overlay.panel.backingScaleFactor();
+        let share = [
+            (x / f64::from(bounds.width)) as f32,
+            (y / f64::from(bounds.height)) as f32,
+        ];
+        !self
+            .hud_layer
+            .covers((x * scale) as f32, (y * scale) as f32)
+            && !self
+                .overlay
+                .model
+                .shape
+                .covers(&self.last_frame.snapshot, share)
     }
 
     /// Create a native window that already carries the current hover fade.

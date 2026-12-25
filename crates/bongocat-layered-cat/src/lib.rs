@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod motion;
+mod notice;
 mod rig;
 #[cfg(test)]
 mod tests;
@@ -20,7 +21,7 @@ use bongocat_agent_events::AgentEvent;
 use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
-    BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, ModelBounds,
+    BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, ModelBounds, Notice,
     RenderResources, RenderSnapshot, TextLabel, TextureId, Vertex,
 };
 use motion::Motion;
@@ -85,6 +86,8 @@ pub struct CatSettings {
     pub batting: bool,
     /// Whether a mouse stands beside the keyboard for the cat to use.
     pub desk_mouse: bool,
+    /// The size of a coding agent's notice, whatever the size of the cat.
+    pub notice_scale_percent: u16,
     /// How long nothing happens before the cat sleeps, or `None` for never.
     pub sleep_after: Option<Duration>,
 }
@@ -94,6 +97,7 @@ impl Default for CatSettings {
         Self {
             batting: true,
             desk_mouse: true,
+            notice_scale_percent: 100,
             sleep_after: Some(Duration::from_secs(60)),
         }
     }
@@ -283,9 +287,11 @@ impl LayeredCat {
 
     /// How long the cat may rest at the pace it just moved with.
     fn rest_after(&mut self, input: &CatInput, now: Duration, snapshot: &RenderSnapshot) {
+        let notice = snapshot.notice.iter().flat_map(|it| &it.sides[0].drawables);
         let parts: Vec<_> = snapshot
             .drawables
             .iter()
+            .chain(notice)
             .map(|part| {
                 (
                     part.opacity,
@@ -319,47 +325,87 @@ impl LayeredCat {
         let placements = self
             .rig
             .place(self.pose, &self.motion, input, &self.shape, now);
-        let canvas = CanvasInfo {
-            width: rig::CANVAS[0],
-            height: rig::CANVAS[1],
-            origin_x: rig::CANVAS[0] * 0.5,
-            origin_y: rig::CANVAS[1] * 0.5,
-            pixels_per_unit: rig::CANVAS[0],
-        };
-        let snapshot = RenderSnapshot {
-            canvas,
-            bounds: ModelBounds::from_canvas(canvas),
-            active_keys: Vec::new(),
-            model_opacity: 1.0,
-            mirror_horizontal: input.mirror,
-            label: self.project_label(now),
-            drawables: placements
-                .iter()
-                .enumerate()
-                .map(|(index, placement)| self.drawable(index, placement, input.mirror))
-                .collect(),
-        };
+        let mut snapshot = self.picture(&placements, input.mirror, ([0.0; 2], rig::CANVAS));
+        snapshot.notice = self.notice(input, now);
         self.rest_after(input, now, &snapshot);
         snapshot
     }
 
-    /// The project's name, at the same two pixels to a canvas pixel as the parts.
-    fn project_label(&self, now: Duration) -> Option<TextLabel> {
-        let project = self.motion.event(now)?.0.project.as_ref()?;
-        let [_, _, width, height] = rig::PROJECT_RECT;
-        Some(TextLabel {
+    fn notice(&self, input: &CatInput, now: Duration) -> Option<Notice> {
+        let (event, age) = self.motion.event(now)?;
+        let placements = notice::place(event, age);
+        let [_, _, width, height] = notice::PROJECT_RECT;
+        let label = event.project.as_ref().map(|project| TextLabel {
             text: project.text(),
-            width: (width * 2.0) as u32,
-            height: (height * 2.0) as u32,
-            font_size: rig::PROJECT_FONT * 2.0,
+            width,
+            height,
+            font_size: notice::PROJECT_FONT,
+        });
+        let side = |mirror| {
+            let mut side = self.picture(&placements, mirror, (notice::ORIGIN, notice::CANVAS));
+            side.label.clone_from(&label);
+            Arc::new(side)
+        };
+        let share = |[x, y]: [f32; 2]| {
+            let ([left, top], [width, height]) = (notice::ORIGIN, notice::CANVAS);
+            [(x - left) / width, (y - top) / height]
+        };
+        let [x, y] = notice::TIP;
+        let x = if input.mirror { rig::CANVAS[0] - x } else { x };
+        let [left, top, right, bottom] = notice::BODY;
+        let ([left, top], [right, bottom]) = (share([left, top]), share([right, bottom]));
+        Some(Notice {
+            scale_percent: input.settings.notice_scale_percent,
+            anchor: [x / rig::CANVAS[0], y / rig::CANVAS[1]],
+            tip: share(notice::TIP),
+            body: [left, top, right, bottom],
+            prefers_left: input.mirror,
+            sides: [side(false), side(true)],
         })
     }
 
-    fn drawable(&self, index: usize, placement: &Placement, mirror: bool) -> DrawableSnapshot {
-        let project = placement.part == rig::PROJECT;
+    /// What `placements` look like through a part of the canvas: its corner and size.
+    fn picture(
+        &self,
+        placements: &[Placement],
+        mirror: bool,
+        view: ([f32; 2], [f32; 2]),
+    ) -> RenderSnapshot {
+        let [width, height] = view.1;
+        let canvas = CanvasInfo {
+            width,
+            height,
+            origin_x: width * 0.5,
+            origin_y: height * 0.5,
+            pixels_per_unit: rig::CANVAS[0],
+        };
+        RenderSnapshot {
+            canvas,
+            bounds: ModelBounds::from_canvas(canvas),
+            active_keys: Vec::new(),
+            model_opacity: 1.0,
+            mirror_horizontal: mirror,
+            label: None,
+            drawables: placements
+                .iter()
+                .enumerate()
+                .map(|(index, placement)| self.drawable(index, placement, mirror, view))
+                .collect(),
+            notice: None,
+        }
+    }
+
+    fn drawable(
+        &self,
+        index: usize,
+        placement: &Placement,
+        mirror: bool,
+        (origin, size): ([f32; 2], [f32; 2]),
+    ) -> DrawableSnapshot {
+        let project = placement.part == notice::PROJECT;
         let (part, texture_size) = if project {
             let atlas = [0.0, 0.0, 1.0, 1.0];
-            let rect = rig::PROJECT_RECT;
+            let rect = notice::PROJECT_RECT;
             (Part { rect, atlas }, [1.0, 1.0])
         } else {
             (self.parts[placement.part], self.texture_size)
@@ -393,7 +439,7 @@ impl LayeredCat {
             blend_mode: BlendMode::Normal,
             double_sided: true,
             inverted_mask: false,
-            multiply_color: if project { rig::INK } else { [1.0; 4] },
+            multiply_color: if project { notice::INK } else { [1.0; 4] },
             screen_color: [0.0; 4],
             masks: Vec::new(),
             vertices: points
@@ -403,8 +449,8 @@ impl LayeredCat {
                     let u = if flip { 1.0 - u } else { u };
                     Vertex {
                         position: [
-                            (x - rig::CANVAS[0] * 0.5) / rig::CANVAS[0],
-                            (rig::CANVAS[1] * 0.5 - y) / rig::CANVAS[0],
+                            (x - origin[0] - size[0] * 0.5) / rig::CANVAS[0],
+                            (origin[1] + size[1] * 0.5 - y) / rig::CANVAS[0],
                         ],
                         uv: [
                             (atlas_x + u * atlas_width) / texture_size[0],

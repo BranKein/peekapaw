@@ -51,6 +51,13 @@
         "icon_forehead_spot": {
           "type": "boolean"
         },
+        "notice_scale_percent": {
+          "default": 100,
+          "format": "uint16",
+          "maximum": 200,
+          "minimum": 50,
+          "type": "integer"
+        },
         "sleep_after_minutes": {
           "format": "uint16",
           "maximum": 1440,
@@ -677,6 +684,7 @@
         "batting": true,
         "desk_mouse": true,
         "icon_forehead_spot": true,
+        "notice_scale_percent": 100,
         "sleep_after_minutes": 1
       }
     },

@@ -12,6 +12,14 @@ pub struct CatConfig {
     /// Whether a small mouse stands beside the cat's keyboard and the cat uses it.
     #[serde(default = "desk_mouse_by_default")]
     pub desk_mouse: bool,
+    /// The size of a coding agent's notice. `100` is its size beside a cat at 100%,
+    /// whatever the size of the cat.
+    #[serde(default = "notice_scale_by_default")]
+    #[cfg_attr(
+        any(test, feature = "schema-generation"),
+        schemars(range(min = 50, max = 200))
+    )]
+    pub notice_scale_percent: u16,
     /// Minutes without input until the cat falls asleep, or `null` for never.
     #[cfg_attr(
         any(test, feature = "schema-generation"),
@@ -28,11 +36,17 @@ const fn desk_mouse_by_default() -> bool {
     true
 }
 
+/// For documents written before the field.
+const fn notice_scale_by_default() -> u16 {
+    100
+}
+
 impl Default for CatConfig {
     fn default() -> Self {
         Self {
             batting: true,
             desk_mouse: desk_mouse_by_default(),
+            notice_scale_percent: notice_scale_by_default(),
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }

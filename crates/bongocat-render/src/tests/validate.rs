@@ -76,8 +76,8 @@ fn render_snapshot_validation_rejects_each_shared_gpu_preflight_violation() {
     );
     label.label = Some(TextLabel {
         text: "text".into(),
-        width: 8,
-        height: 8,
+        width: 8.0,
+        height: 8.0,
         font_size: 8.0,
     });
     assert_eq!(validate_render_snapshot(&resources, &label), Ok(()));

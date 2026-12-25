@@ -56,11 +56,15 @@ pub(crate) const FRAME_SMOKE_GRID_DIMENSION: u64 = 17;
 const MIN_OVERLAY_WINDOW_DIMENSION: f32 = 64.0;
 const MAX_OVERLAY_WINDOW_DIMENSION: u32 = 16_384;
 
-/// The label's pixels, or empty ones if the system cannot draw its text: a cat
-/// without a caption is better than no cat.
-pub(crate) fn label_pixels(label: &TextLabel) -> Vec<u8> {
-    bongocat_platform::draw_text_line(&label.text, label.width, label.height, label.font_size)
-        .unwrap_or_else(|| vec![0; label.width as usize * label.height as usize * 4])
+/// The label's width, height and pixels at `scale` pixels to a canvas pixel, or empty
+/// ones if the system cannot draw its text: a cat without a caption is better than no cat.
+pub(crate) fn label_pixels(label: &TextLabel, scale: f32) -> (u32, u32, Vec<u8>) {
+    let [width, height] = [label.width, label.height].map(|side| (side * scale).ceil() as u32);
+    let [width, height] = [width.max(1), height.max(1)];
+    let pixels =
+        bongocat_platform::draw_text_line(&label.text, width, height, label.font_size * scale)
+            .unwrap_or_else(|| vec![0; width as usize * height as usize * 4]);
+    (width, height, pixels)
 }
 
 /// Upper bound of the overlay corner radius, in percent of the window box.
@@ -101,11 +105,13 @@ mod bounds;
 mod dimensions;
 mod error;
 mod frame;
+mod notice;
 mod plugin_layer;
 mod presentation;
 mod preview;
 mod product_session;
 mod report;
+mod shape;
 #[cfg(test)]
 mod tests;
 mod timing;
@@ -114,6 +120,7 @@ pub(crate) use blend::*;
 pub(crate) use bounds::*;
 pub(crate) use dimensions::*;
 pub(crate) use frame::*;
+pub(crate) use notice::*;
 pub(crate) use presentation::*;
 pub(crate) use preview::*;
 pub(crate) use product_session::*;

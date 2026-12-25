@@ -27,7 +27,7 @@ transport that needs no authentication and no port.
   line-breaking, bidirectional and invisible characters. It is cleaned again when read,
   is never logged, and may be missing.
 - The snapshot carries the name as text, and the overlay has the operating system draw
-  it into a small texture when it changes: Core Text on macOS, GDI on Windows. Both
+  it into a small texture when it or its size changes: Core Text on macOS, GDI on Windows. Both
   find a font for any script, so none is bundled. The plugin HUD's rasterizer has one
   font per platform and lacks Hangul on macOS. Text the system cannot draw is left out.
 - The page tells five states apart: connected, not connected, connected to another

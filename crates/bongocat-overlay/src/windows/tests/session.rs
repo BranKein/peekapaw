@@ -51,6 +51,7 @@ fn hover_hide_hit_tests_the_pointer_position_rather_than_the_model_position() {
     overlay.draw_capturing(true).unwrap();
     report_model_commit(&client, &consumer, token, ModelCommitOutcome::Prepared).unwrap();
     let mut session = ProductOverlaySession {
+        notice: None,
         overlay,
         runtime_client: client.clone(),
         render_consumer: consumer,
@@ -74,6 +75,7 @@ fn hover_hide_hit_tests_the_pointer_position_rather_than_the_model_position() {
         hud_layer: OverlayPluginLayer::default(),
         hover: PointerHoverHide::default(),
         idle: IdleHide::default(),
+        beside: false,
         placement: OverlayPlacementConstraint::default(),
         session_started: Instant::now(),
     };
@@ -172,6 +174,7 @@ fn window_mode_numeric_scale_uses_model_size_instead_of_saved_geometry() {
     report_model_commit(&client, &consumer, token, ModelCommitOutcome::Prepared).unwrap();
     // Exercise the real typed-command/tick path without capturing desktop input.
     let mut session = ProductOverlaySession {
+        notice: None,
         overlay,
         runtime_client: client.clone(),
         render_consumer: consumer,
@@ -195,6 +198,7 @@ fn window_mode_numeric_scale_uses_model_size_instead_of_saved_geometry() {
         hud_layer: OverlayPluginLayer::default(),
         hover: PointerHoverHide::default(),
         idle: IdleHide::default(),
+        beside: false,
         placement: OverlayPlacementConstraint::default(),
         session_started: Instant::now(),
     };

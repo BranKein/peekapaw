@@ -80,6 +80,7 @@ updates
 | `model`       | `random_behavior.interval_seconds`    | 随机播放间隔秒数，`[1, 3600]`          |
 | `cat`         | `batting`                             | 小猫伸爪拨弄靠近的指针，默认 `true`    |
 | `cat`         | `desk_mouse`                          | 小猫键盘旁有小鼠标并会去扶它，默认 `true`；早期文档没有此字段 |
+| `cat`         | `notice_scale_percent`                | 编程助手通知气泡的大小，`[50, 200]`，默认 `100`，与小猫的缩放无关；早期文档没有此字段 |
 | `cat`         | `sleep_after_minutes`                 | 无输入多少分钟后睡着，`[1, 1440]` 或 `null`（从不），默认 `1` |
 | `cat`         | `icon_forehead_spot`                  | 应用图标是否带额头压痕，默认 `true`    |
 | `model`       | `gamepad_auto_switch.enabled`         | 手柄连接状态变化时是否自动切换模型，默认 `false` |

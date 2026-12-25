@@ -311,7 +311,9 @@ impl NativeOverlay {
                 "render resources changed within one model generation",
             ));
         }
-        self.model.sync_snapshot(&self.device, &frame.snapshot)?;
+        let drawable_width = self.layer.drawable_size().width.round() as u64;
+        self.model
+            .sync_snapshot(&self.device, &frame.snapshot, drawable_width)?;
         self.needs_draw = true;
         Ok(false)
     }

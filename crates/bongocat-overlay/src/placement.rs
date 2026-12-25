@@ -124,7 +124,7 @@ pub(crate) fn correction_for_screens(
 }
 
 /// The display a window belongs to: largest overlap, then nearest center.
-fn nearest_screen(
+pub(crate) fn nearest_screen(
     screens: &[OverlayScreenBounds],
     bounds: OverlayWindowBounds,
 ) -> Option<OverlayScreenBounds> {

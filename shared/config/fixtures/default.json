@@ -63,6 +63,7 @@
   "cat": {
     "batting": true,
     "desk_mouse": true,
+    "notice_scale_percent": 100,
     "sleep_after_minutes": 1,
     "icon_forehead_spot": true
   },

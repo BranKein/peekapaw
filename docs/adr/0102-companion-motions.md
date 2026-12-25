@@ -85,7 +85,8 @@ them.
 **Clicks and petting** are observed, never consumed. The overlay session already
 knows the pointer and the button from the input service. It publishes both with
 whether the window takes pointer events; when it does not, the cat only looks.
-Dragging (ADR-0080), the context menu and click-through therefore behave as before. A
+Dragging (ADR-0080), the context menu and click-through therefore behave as before,
+except that clicks beside the drawn cat pass to what is behind (ADR-0106). A
 press that lasts over 400 ms or moves over 12 points on the desktop is a drag, and a
 plugin's control keeps its own clicks. In click-through the cat does not react to a
 click, because the click belongs to what is beneath it.

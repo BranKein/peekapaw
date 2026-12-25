@@ -37,8 +37,9 @@ pub(crate) struct GpuModel {
     pub(crate) mirror_horizontal: bool,
     pub(crate) active_keys: Vec<KeyOverlay>,
     pub(crate) masked_drawable_count: usize,
-    /// What the texture [`TextureId::LABEL`] shows.
-    pub(crate) label: Option<TextLabel>,
+    /// What the texture [`TextureId::LABEL`] shows, and at which scale.
+    pub(crate) label: Option<(TextLabel, f32)>,
+    pub(crate) shape: Shape,
     /// The plugin layer, uploaded as one texture and drawn as one quad above
     /// every other layer. `None` while no plugin draws anything.
     pub(crate) plugin_layer: Option<PluginLayer>,
@@ -130,11 +131,14 @@ impl GpuModel {
     ) -> WindowsResult<Self> {
         validate_render_snapshot(resources, snapshot)
             .map_err(|error| invariant_error(error.message()))?;
+        let mut shape = Shape::default();
         let textures = resources
             .textures
             .iter()
             .map(|asset| {
-                unsafe { load_texture(device, context, asset) }.map(|texture| (asset.id, texture))
+                let (texture, coverage) = unsafe { load_texture(device, context, asset) }?;
+                shape.textures.insert(asset.id, coverage);
+                Ok((asset.id, texture))
             })
             .collect::<WindowsResult<BTreeMap<_, _>>>()?;
         let key_textures = resources
@@ -148,7 +152,7 @@ impl GpuModel {
                     height: asset.height,
                 };
                 unsafe { load_texture(device, context, &texture) }
-                    .map(|texture| (asset.id, texture))
+                    .map(|(texture, _)| (asset.id, texture))
             })
             .collect::<WindowsResult<BTreeMap<_, _>>>()?;
         let background = resources
@@ -166,7 +170,11 @@ impl GpuModel {
                     },
                 )
             })
-            .transpose()?;
+            .transpose()?
+            .map(|(texture, coverage)| {
+                shape.background = Some(coverage);
+                texture
+            });
         let canvas_bounds = ModelBounds::from_canvas(snapshot.canvas);
         let mut key_overlay_buffers = BTreeMap::new();
         for asset in &resources.key_assets {
@@ -266,39 +274,43 @@ impl GpuModel {
                 .filter(|drawable| !drawable.masks.is_empty())
                 .count(),
             label: None,
+            shape,
             plugin_layer: None,
         };
-        unsafe { model.sync_label(device, snapshot)? };
+        unsafe { model.sync_label(device, snapshot, width)? };
         Ok(model)
     }
 
-    /// Draw the snapshot's text when it changed. Text the system cannot draw is left
-    /// out.
+    /// Draw the snapshot's text when it or its size changed. Text the system cannot
+    /// draw is left out.
     unsafe fn sync_label(
         &mut self,
         device: &ID3D11Device,
         snapshot: &RenderSnapshot,
+        drawable_width: u32,
     ) -> WindowsResult<()> {
-        if self.label == snapshot.label {
+        let scale = drawable_width as f32 / snapshot.canvas.width;
+        let label = snapshot.label.clone().map(|label| (label, scale));
+        if self.label == label {
             return Ok(());
         }
-        if let Some(label) = &snapshot.label {
-            let pixels = label_pixels(label);
+        if let Some((label, scale)) = &label {
+            let (width, height, pixels) = label_pixels(label, *scale);
             let texture = unsafe {
                 create_texture_resource(
                     device,
-                    label.width,
-                    label.height,
+                    width,
+                    height,
                     MODEL_TEXTURE_FORMAT,
                     pixels.as_ptr(),
-                    label.width * 4,
+                    width * 4,
                 )
             }?;
             self.textures.insert(TextureId::LABEL, texture);
         } else {
             self.textures.remove(&TextureId::LABEL);
         }
-        self.label.clone_from(&snapshot.label);
+        self.label = label;
         Ok(())
     }
 
@@ -307,6 +319,7 @@ impl GpuModel {
         device: &ID3D11Device,
         context: &ID3D11DeviceContext,
         snapshot: &RenderSnapshot,
+        drawable_width: u32,
     ) -> WindowsResult<()> {
         if !snapshot.model_opacity.is_finite() || !(0.0..=1.0).contains(&snapshot.model_opacity) {
             return Err(invariant_error("model opacity is outside [0, 1]"));
@@ -363,7 +376,7 @@ impl GpuModel {
         self.active_keys.clone_from(&snapshot.active_keys);
         self.model_opacity = snapshot.model_opacity;
         self.mirror_horizontal = snapshot.mirror_horizontal;
-        unsafe { self.sync_label(device, snapshot) }
+        unsafe { self.sync_label(device, snapshot, drawable_width) }
     }
 }
 
@@ -396,7 +409,7 @@ pub(crate) unsafe fn load_texture(
     device: &ID3D11Device,
     context: &ID3D11DeviceContext,
     asset: &TextureAsset,
-) -> WindowsResult<TextureResource> {
+) -> WindowsResult<(TextureResource, Coverage)> {
     let mut image = ImageReader::open(&asset.path)
         .map_err(|error| Error::new(HRESULT(0x80004005_u32 as i32), error.to_string()))?
         .decode()
@@ -419,6 +432,7 @@ pub(crate) unsafe fn load_texture(
             asset.width.saturating_mul(4),
         )
     }
+    .map(|texture| (texture, Coverage::of(&image)))
 }
 
 /// Convert straight-alpha PNG data before any GPU filtering occurs.

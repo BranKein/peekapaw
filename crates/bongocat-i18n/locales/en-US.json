@@ -644,6 +644,10 @@
       "reconnect": "Reconnect",
       "test": "Test"
     },
+    "notice_scale": {
+      "label": "Notification size",
+      "description": "Does not change with the size of the cat."
+    },
     "test": {
       "label": "Test notification",
       "description": "Shows how the cat reacts when an agent finishes."

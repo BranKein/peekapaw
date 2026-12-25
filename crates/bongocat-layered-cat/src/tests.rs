@@ -568,7 +568,9 @@ fn a_mirrored_cat_keeps_its_writing_readable() {
     let mut cat = preset("grey");
     cat.notify(CLAUDE_FINISHED, ms(0));
     let uv = |snapshot: &RenderSnapshot| {
-        let label = snapshot
+        let notice = snapshot.notice.as_ref().expect("a notice");
+        let side = &notice.sides[usize::from(notice.prefers_left)];
+        let label = side
             .drawables
             .iter()
             .rfind(|drawable| drawable.visible)
@@ -601,15 +603,63 @@ fn every_event_brings_its_own_project() {
     for step in 0..1_500 {
         let snapshot = cat.frame(&CatInput::default(), ms(step * 16));
         let caption = |part: &&DrawableSnapshot| part.texture_id == TextureId::LABEL;
-        let shown = snapshot.drawables.iter().find(caption).expect("caption");
-        assert!(!shown.visible || snapshot.label.is_some());
-        let text = snapshot.label.map(|label| label.text.to_string());
+        let text = snapshot.notice.and_then(|notice| {
+            let side = &notice.sides[0];
+            let shown = side.drawables.iter().find(caption).expect("caption");
+            assert!(!shown.visible || side.label.is_some());
+            side.label.as_ref().map(|label| label.text.to_string())
+        });
         if texts.last() != Some(&text) {
             texts.push(text);
         }
     }
     let name = |text: &str| Some(text.to_owned());
     assert_eq!(texts, [name("first"), name("둘째"), None]);
+}
+
+/// The notice's canvas has room for it at every moment, on either side, and its tail
+/// points at the cat.
+#[test]
+fn a_notice_is_never_cut_off() {
+    for (kind, mirror) in [AgentEventKind::Finished, AgentEventKind::NeedsAttention]
+        .into_iter()
+        .flat_map(|kind| [(kind, false), (kind, true)])
+    {
+        let mut cat = preset("grey");
+        cat.notify(
+            AgentEvent {
+                kind,
+                project: ProjectName::new("peekapaw"),
+                ..CLAUDE_FINISHED
+            },
+            ms(0),
+        );
+        let input = CatInput {
+            mirror,
+            settings: CatSettings {
+                notice_scale_percent: 150,
+                ..CatSettings::default()
+            },
+            ..CatInput::default()
+        };
+        let tails = [0, 16, 100, 200, 300, 2_050, 2_100, 2_200, 2_300].map(|at| {
+            let snapshot = cat.frame(&input, ms(at));
+            let notice = snapshot.notice.expect("a notice");
+            assert_eq!(notice.scale_percent, 150);
+            assert_eq!(notice.prefers_left, mirror);
+            assert_eq!(notice.anchor[0] > 0.5, !mirror);
+            for side in &notice.sides {
+                let bounds = side.bounds;
+                for vertex in side.drawables.iter().flat_map(|part| &part.vertices) {
+                    let [x, y] = vertex.position;
+                    assert!(bounds.min_x <= x && x <= bounds.max_x, "{x} at {at} ms");
+                    assert!(bounds.min_y <= y && y <= bounds.max_y, "{y} at {at} ms");
+                }
+            }
+            (notice.tip, notice.anchor)
+        });
+        assert!(tails.iter().all(|tail| *tail == tails[0]));
+    }
 }
 
 /// The agent's name makes room for a project, and only for one.
@@ -625,7 +675,8 @@ fn the_caption_stays_inside_the_bubble() {
         cat.notify(event, ms(0));
         cat.frame(&CatInput::default(), ms(0));
         let snapshot = cat.frame(&CatInput::default(), ms(400));
-        let visible = snapshot.drawables.into_iter().filter(|part| part.visible);
+        let side = Arc::clone(&snapshot.notice.expect("a notice").sides[0]);
+        let visible = side.drawables.iter().filter(|part| part.visible);
         let mut boxes: Vec<[f32; 4]> = visible
             .map(|part| {
                 let corner = |at: usize| part.vertices[at].position;

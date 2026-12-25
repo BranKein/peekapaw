@@ -644,6 +644,10 @@
       "reconnect": "Kết nối lại",
       "test": "Thử"
     },
+    "notice_scale": {
+      "label": "Kích thước thông báo",
+      "description": "Không thay đổi theo kích thước của mèo."
+    },
     "test": {
       "label": "Thông báo thử",
       "description": "Cho thấy mèo phản ứng thế nào khi tác nhân làm xong."

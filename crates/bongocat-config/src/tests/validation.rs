@@ -1209,6 +1209,20 @@ fn a_document_written_before_the_desk_mouse_keeps_it() {
 }
 
 #[test]
+fn a_document_written_before_the_notice_size_gets_the_usual_one() {
+    let old = include_bytes!("../../../../shared/config/fixtures/accept-cat-never-sleeps.json");
+    assert!(!String::from_utf8_lossy(old).contains("notice_scale_percent"));
+    let (mut config, _) = parse_config(old).expect("existing v1 configuration");
+    assert_eq!(config.cat.notice_scale_percent, 100);
+    for (percent, valid) in [(49, false), (50, true), (200, true), (201, false)] {
+        config.cat.notice_scale_percent = percent;
+        let bytes = serde_json::to_vec(&config).expect("serialize configuration");
+        let read = parse_config(&bytes).ok().map(|(read, _)| read);
+        assert_eq!(read, valid.then(|| config.clone()), "{percent}");
+    }
+}
+
+#[test]
 fn a_document_written_before_the_cats_gets_their_defaults() {
     let old = include_bytes!("../../../../shared/config/fixtures/accept-before-cat.json");
     let (config, _) = parse_config(old).expect("existing v1 configuration");

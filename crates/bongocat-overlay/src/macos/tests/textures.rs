@@ -98,6 +98,7 @@ fn a_drawable_without_triangles_still_prepares_the_gpu_model() {
         model_opacity: 1.0,
         mirror_horizontal: false,
         label: None,
+        notice: None,
         drawables: vec![drawable(0, vec![0, 1, 2]), drawable(1, Vec::new())],
     };
 
@@ -126,23 +127,32 @@ fn a_drawable_without_triangles_still_prepares_the_gpu_model() {
     // Text is drawn when it changes, not with every frame.
     let mut model = model;
     let mut snapshot = snapshot;
-    let mut texture = |text: Option<&str>| {
+    let mut texture = |text: Option<&str>, pixels: u64| {
         snapshot.label = text.map(|text| TextLabel {
             text: text.into(),
-            width: 64,
-            height: 32,
+            width: 64.0,
+            height: 32.0,
             font_size: 20.0,
         });
-        model.sync_snapshot(&device, &snapshot).expect("sync");
+        model
+            .sync_snapshot(&device, &snapshot, pixels)
+            .expect("sync");
         let texture = model.textures.get(&TextureId::LABEL)?;
-        Some(texture.as_ptr())
+        Some((texture.width(), texture.as_ptr()))
     };
-    assert_eq!(texture(None), None);
-    let first = texture(Some("first"));
+    assert_eq!(texture(None, 2), None);
+    let first = texture(Some("first"), 2);
     assert!(first.is_some());
-    assert_eq!(texture(Some("first")), first);
-    assert!(texture(Some("둘째")).is_some());
-    assert_eq!(texture(None), None);
+    assert_eq!(texture(Some("first"), 2), first);
+    let width = |drawn: Option<(u64, _)>| drawn.map(|(width, _)| width);
+    let larger = width(texture(Some("first"), 4));
+    assert_eq!(
+        larger,
+        width(first).map(|width| width * 2),
+        "drawn again when larger"
+    );
+    assert!(texture(Some("둘째"), 4).is_some());
+    assert_eq!(texture(None, 4), None);
 
     let _ = std::fs::remove_file(&texture_path);
 }

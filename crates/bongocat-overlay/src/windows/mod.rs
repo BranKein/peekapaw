@@ -8,6 +8,7 @@
 
 mod cover_capture;
 mod geometry;
+mod notice;
 mod pipelines;
 mod renderer;
 mod session;
@@ -24,6 +25,7 @@ mod window_proc;
 // module would be the same list ten times.
 pub(crate) use cover_capture::*;
 pub(crate) use geometry::*;
+pub(crate) use notice::*;
 pub(crate) use pipelines::*;
 pub(crate) use renderer::*;
 pub(crate) use session::*;
@@ -46,9 +48,10 @@ use crate::{
     drawable_cull_mode,
     hover::{PointerHoverHide, PointerHoverObservation, pointer_inside_window},
     idle::{IdleHide, IdleObservation},
-    label_pixels,
+    label_pixels, notice_placement,
     placement::{OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens},
     resize_drag::{ResizeBase, ResizeDrag, ResizeOutcome},
+    shape::{Coverage, Shape},
     validate_frame_smoke, validate_model_generation_advance,
 };
 use bongocat_input::PressedModifiers;
@@ -147,7 +150,9 @@ use windows::{
         },
         UI::{
             HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow},
-            Input::KeyboardAndMouse::{ReleaseCapture, SetCapture},
+            Input::KeyboardAndMouse::{
+                GetAsyncKeyState, ReleaseCapture, SetCapture, VK_LBUTTON, VK_RBUTTON,
+            },
             WindowsAndMessaging::{
                 CREATESTRUCTW, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
                 EnumWindows, GWL_EXSTYLE, GWL_STYLE, GWLP_USERDATA, GetClientRect, GetCursorPos,

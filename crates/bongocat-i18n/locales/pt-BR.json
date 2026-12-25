@@ -644,6 +644,10 @@
       "reconnect": "Reconectar",
       "test": "Testar"
     },
+    "notice_scale": {
+      "label": "Tamanho da notificação",
+      "description": "Não muda com o tamanho do gato."
+    },
     "test": {
       "label": "Notificação de teste",
       "description": "Mostra como o gato reage quando um agente termina."
