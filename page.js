@@ -33,7 +33,7 @@ const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" fon
 const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
 
 /* ---------- the cat at the top ---------- */
-const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9,cover:0,grab:null,up:0,dx:0,dy:0,swing:0,was:0,landed:-9};
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9,cover:0,grab:null,up:0,dx:0,dy:0,swing:0,was:0,landed:-9,paws:[{strike:0,typing:0,tap:0,code:null},{strike:0,typing:0,tap:0,code:null}],at:0,far:-9,hold:0,mx:0,my:0};
 let now=0;
 function place(e){
   const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
@@ -51,6 +51,10 @@ function partAt(x,y){
 const same=(a,b)=>a?.name==b?.name&&a?.q==b?.q;
 function touch(x,y){
   const h=hero,part=partAt(x,y);
+  // Moved far from the cat, it takes its mouse and pushes it along.
+  if(Math.hypot(x-300,y-350)>=270){
+    h.far=now;h.mx=clamp(h.mx+(x-h.x)*.05,-14,14);h.my=clamp(h.my+(y-h.y)*.05,-9,9);
+  }else h.far=-9;
   if(part?.name=='head'&&h.part?.name=='head'){
     h.stroke=(now-h.moved<.6?h.stroke:0)+Math.abs(x-h.x);
     if(h.act=='pet')h.from=now;
@@ -77,7 +81,13 @@ for(const end of['pointerup','pointercancel'])addEventListener(end,e=>{hero.grab
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key=='Tab')return;
   hero.key=hero.seen=now;hero.side=1-hero.side;hero.act='';
+  const p=hero.paws[hero.side];
+  // A paw still on its key lifts a little, or the tap would not show.
+  p.strike=.06;p.typing=1;p.tap=Math.min(p.tap,.35);p.code=e.code;
+  hero.paws[1-hero.side].strike=0;
 });
+addEventListener('keyup',e=>{for(const p of hero.paws)if(p.code==e.code)p.code=null});
+addEventListener('blur',()=>{for(const p of hero.paws)p.code=null});
 // A plain field that shows dots: a real password field would make browsers offer to save it.
 const typed=$('typed'),secret=$('secret');
 function setSecret(on){
@@ -126,6 +136,11 @@ function hearts(age,until){
 function lifted(dx,dy,swing,t,st){
   return sit({desk:true})+`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${swing.toFixed(1)} 300 150)">${sit({gx:0,gy:.3,dil:.7,t,swing,...st},'lift')}</g>`;
 }
+// Typing, holding the mouse, or both at once.
+function busy(paws,hold,mx,my,gx,gy,t){
+  const[l,r]=paws,typing=Math.max(l.typing,r.typing),w=clamp(typing*1.6,0,1),x=gx*(1-w),y=gy*(1-w)+.7*w;
+  return sit({gx:x,gy:y,paws,hold:hold?{f:hold,x:mx,y:my}:null,blink:blinks(t),tilt:`translate(${x*4} ${y*3+(l.tap+r.tap)*1.5}) rotate(${x*3+typing*3+hold*5} 300 280)`},'type');
+}
 function drawHero(t){
   const h=hero,held=!!h.grab?.on;
   if(held){
@@ -147,6 +162,17 @@ function drawHero(t){
   h.petting=on;
   h.pet=clamp(h.pet+(on?.09:-.07),0,1);
   h.sway+=((on?clamp((h.x-300)/(CATS[me].hw*.8),-1,1):0)-h.sway)*.16;
+  // Down fast, up slower, and it keeps hovering for a moment after the last key.
+  const dt=Math.min(t-h.at,.05);h.at=t;
+  for(const p of h.paws){
+    p.strike=Math.max(0,p.strike-dt);
+    const down=p.code!=null||p.strike>0,to=(v,goal,rate)=>v+(goal-v)*(1-Math.exp(-rate*dt));
+    p.tap=to(p.tap,+down,down?45:22);p.typing=to(p.typing,+down,2.2);
+  }
+  const holding=t-h.far<1.5&&!still;
+  h.hold+=((holding?1:0)-h.hold)*(1-Math.exp(-9*dt));
+  if(h.hold<.02&&!holding)h.hold=0;
+  h.mx*=Math.exp(-1.2*dt);h.my*=Math.exp(-1.2*dt);
   const c=drawCat(t);
   return h.cover>0?c:c+hearts(t-h.petAt,h.petEnd-h.petAt+.01);
 }
@@ -160,7 +186,8 @@ function drawCat(t){
   if(h.act=='angry')return sit({gx,gy,mood:'angry',tilt:`rotate(${Math.sin(t*40)*1.2} 300 280)`})+vein(408,120);
   if(h.pet>0)return petted(h.pet,h.sway,t);
   if(h.act=='surprise')return sit({gx,gy,mood:'surprise',dil:.6})+alarm;
-  if(t-h.key<.5)return sit({gx:0,gy:.7,side:h.side},'type');
+  const typing=Math.max(h.paws[0].typing,h.paws[1].typing);
+  if(typing>.03||h.hold)return busy(h.paws,h.hold,h.mx,h.my,gx,gy,t);
   // Eases in and out, and keeps the part it was on until it has let go.
   const on=h.part&&h.part.name!='head';
   if(on&&(h.f<.05||same(h.held,h.part)))h.held=h.part;
@@ -194,6 +221,7 @@ const MOVES=[
  ['눈 가리기','macOS에서 비밀번호를 치는 동안에는 보지 않습니다.',()=>sit({},'cover')],
  ['돌아앉기','가끔 등을 돌리고 꼬리만 흔듭니다.',t=>sit({k:wave(t,2.4),gx:wave(t,.8)*4},'back')],
  ['털실 안고 눕기','놀다 지치면 털실을 안고 뒹굽니다.',t=>sit({lie:'hug',k:wave(t,1.8),mood:'happy'},'lie')],
+ ['마우스 잡기','마우스를 멀리서 움직이면 옆으로 옮겨 앉아 자기 마우스를 잡고 따라 움직입니다.',t=>busy([{typing:0,tap:0},{typing:0,tap:0}],ease(clamp(t*3,0,1)),wave(t,2.6)*14,wave(t,4.1)*9,-.8+wave(t,2.6)*.2,.5,t)],
  ['매달리기','맨 위 고양이를 잡고 끌어 보세요. 들린 채로 대롱대롱 매달립니다.',t=>lifted(wave(t,1.7)*70,-34,wave(t-.35,1.7)*-13,t)],
  ['산책하기','옆 모니터까지 걸어가기도 합니다.',t=>`<ellipse cx="318" cy="588" rx="150" ry="9" fill="#000" opacity=".16"/><g transform="translate(318 398) scale(1.32)">${walker(me,(t*1.1)%1)}</g>`],
 ];
@@ -302,7 +330,8 @@ let last=0;
 function frame(ms){
   requestAnimationFrame(frame);
   const t=ms/1000;
-  if(t-last<.03)return;
+  // Twice as often while typing, or a strike would be over between two pictures.
+  if(t-last<(t-hero.key<1?.012:.03))return;
   const dt=Math.min(t-last,.1);
   last=now=t;
   for(const v of VIEWS)if(v.on)v.el.innerHTML=v.draw(t,dt);

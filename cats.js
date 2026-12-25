@@ -29,15 +29,34 @@ function cat(o,pose,S0={}){const id='k'+uid++,X=300,hy=208,{hw,hh,bw}=o,B=500,s=
  const leg=(d,x,y,up,sockD,v)=>{const G=(a,b,def)=>v?`x1="${v[0]+(v[2]-v[0])*a}" y1="${v[1]+(v[3]-v[1])*a}" x2="${v[0]+(v[2]-v[0])*b}" y2="${v[1]+(v[3]-v[1])*b}"`:def;return`<linearGradient id="${id}g${up}" gradientUnits="userSpaceOnUse" ${G(.02,.4,`x1="0" x2="0" y1="${up?400:372}" y2="${up?320:440}"`)}><stop offset="0" stop-color="${o.t}" stop-opacity="0"/><stop offset="1" stop-color="${o.t}"/></linearGradient><path d="${d}" fill="none" stroke="url(#${id}g${up})" stroke-width="49" stroke-linecap="round"/><linearGradient id="${id}f${up}" gradientUnits="userSpaceOnUse" ${G(-.1,.12,`x1="0" x2="0" y1="${up?410:350}" y2="${up?360:405}"`)}><stop offset="0" stop-color="${o.c}" stop-opacity="0"/><stop offset="1" stop-color="${o.c}"/></linearGradient><path d="${d}" fill="none" stroke="url(#${id}f${up})" stroke-width="43" stroke-linecap="round"/>${sockD?`<linearGradient id="${id}s${up}" gradientUnits="userSpaceOnUse" ${G(.5,.8,`x1="0" x2="0" y1="${up?300:415}" y2="${up?245:465}"`)}><stop offset="0" stop-color="${s}" stop-opacity="0"/><stop offset="1" stop-color="${s}"/></linearGradient><path d="${sockD}" fill="none" stroke="url(#${id}s${up})" stroke-width="43" stroke-linecap="round"/>`:''}<ellipse cx="${x}" cy="${y}" rx="29" ry="${up?27:21}" fill="${st}"/><ellipse cx="${x}" cy="${y+(up?-1.5:-2.5)}" rx="27.5" ry="${up?25:18.5}" fill="${s}"/>${m(q=>`<path d="M${x+q*8} ${y+(up?-21:5)} v${up?10:9}" stroke="${st}" stroke-width="3" stroke-linecap="round"/>`)}`};
  const down=q=>{const x=X+q*28;return leg(`M${X+q*25} 385 L${x} 488`,x,502,0,o.sockLen&&`M${X+q*27.4} ${488-o.sockLen} L${x} 488`)};
  let legs,bat='';
- if(pose=='type')legs=leg(`M${X-34} 372 C${X-60} 400 ${X-62} 412 ${X-58} 428`,X-58,436,0,o.sockLen&&`M${X-60} 414 L${X-58} 445`)+leg(`M${X+30} 380 C${X+44} 430 ${X+62} 470 ${X+72} 505`,X+74,520,0,o.sockLen&&`M${X+57} 462 L${X+72} 505`);
- if(pose=='type'&&S0.side)legs=`<g transform="matrix(-1 0 0 1 600 0)">${legs}</g>`;
+ let lit='',dip=0;
+ const hold=pose=='type'&&S0.hold,scoot=hold?-70*(f=>f*f*(3-2*f))(S0.hold.f):0,SC=`translate(${scoot} 0)`,shift=hold?`translate(${S0.hold.f*S0.hold.x-scoot*.3} ${S0.hold.f*S0.hold.y+scoot*24/70})`:'';
+ // Typing as in the app: a paw rests, hovers over the keys while it types, and strikes.
+ // Five points of a leg for the right side: the curve, then the paw.
+ if(pose=='type'){const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+  const hf=S0.hold?S0.hold.f:0,held=sm(hf);
+  legs=m(q=>{const p=S0.paws[q<0?0:1];let P=mix(mix([25,385,26,419,27,453,28,488,28,502],[34,372,60,400,62,412,58,428,58,436],sm(p.typing*1.6)),[30,380,44,430,62,470,72,505,74,520],sm(p.tap*1.3)).map((v,i)=>i%2?v:X+q*v);
+   if(q<0&&hf){
+    // The shoulder leans with the body; the paw reaches for the mouse on the desk.
+    const a=-10*held*Math.PI/180,c=Math.cos(a),n=Math.sin(a),sx=300-42*c+128*n,sy=500-42*n-128*c;
+    const tx=75+21*held+S0.hold.x*hf+70*held,ty=532-24*held+S0.hold.y*hf,d=Math.hypot(tx-sx,ty-sy)||1,len=Math.min(d,138),ux=(tx-sx)/d,uy=(ty-sy)/d,sag=22+(138-len)*.42,
+     end=[sx+ux*len,sy+uy*len],el=[sx+ux*len*.5+uy*sag,sy+uy*len*.5-ux*sag],k=2/3;
+    P=mix(P,[sx,sy,sx+(el[0]-sx)*k,sy+(el[1]-sy)*k,end[0]+(el[0]-end[0])*k,end[1]+(el[1]-end[1])*k,...end,...end],held);
+   }
+   const[ax,ay,bx,by,cx,cy,dx,dy,px,py]=P,L=Math.hypot(dx-cx,dy-cy)||1,n=o.sockLen/L;
+   dip+=p.tap;
+   const col=Math.max(0,Math.min(10,Math.round((px+scoot-142.3)/27.8)));
+   lit+=`<rect x="${142.3+col*27.8-11.5}" y="542" width="23" height="17" rx="4" fill="${o.kb[2]}" opacity="${sm(p.tap*1.6-.4)}"/>`;
+   const paw=leg(`M${ax} ${ay} C${bx} ${by} ${cx} ${cy} ${dx} ${dy}`,px,py,0,o.sockLen&&`M${dx-(dx-cx)*n} ${dy-(dy-cy)*n} L${dx} ${dy}`);
+   return paw});
+ }
  if(pose=='type');else if(pose=='cover'){const w=S0.low||0;legs=m(q=>leg(`M${X+q*62} 385 C${X+q*82} ${330+w*.4} ${X+q*66} ${270+w*.8} ${X+q*(o.ex+4)} ${ey+22+w}`,X+q*o.ex,ey+2+w,1,o.sockLen&&`M${X+q*(o.ex+22)} ${ey+62+w*.8} L${X+q*(o.ex+4)} ${ey+22+w}`))}
  else if(S0.bat){const{q,x,y}=S0.bat,sx=X+q*42,sy=372,L=Math.hypot(x-sx,y-sy)||1,MAX=138,d=Math.min(L,MAX),tx=sx+(x-sx)/L*d,ty=sy+(y-sy)/L*d,sl=22+(MAX-d)*.42,nx=-(ty-sy)/d*sl*-q,ny=(tx-sx)/d*sl*-q,ex=(sx+tx)/2+(nx*q>0?nx:-nx),ey2=(sy+ty)/2+(nx*q>0?ny:-ny);legs=S0.both?'':down(-q);bat=leg(`M${sx} ${sy} Q${ex} ${ey2} ${tx} ${ty}`,tx,ty,1,o.sockLen&&`M${sx+(tx-sx)*.7} ${sy+(ty-sy)*.7} L${tx} ${ty}`,[sx,sy,tx,ty]);if(S0.both){const f=v=>600-v;bat+=leg(`M${f(sx)} ${sy} Q${f(ex)} ${ey2} ${f(tx)} ${ty}`,f(tx),ty,1,o.sockLen&&`M${f(sx+(tx-sx)*.7)} ${sy+(ty-sy)*.7} L${f(tx)} ${ty}`,[f(sx),sy,f(tx),ty])}}
  else legs=m(down);
  const [k1,k2,k3]=o.kb;let kb=`<rect x="118" y="506" width="364" height="86" rx="15" fill="${k1}"/>`;
- for(let r=0;r<3;r++){let x=131;const ws=r==0?Array(12).fill(23):r==1?[33,...Array(10).fill(23),23]:[33,23,23,141,23,23,33];const tot=ws.reduce((a,b)=>a+b)+5*(ws.length-1),f=338/tot;ws.forEach((w,i)=>{kb+=`<rect x="${x}" y="${517+r*22}" width="${w*f}" height="17" rx="4.5" fill="${(r==0&&i==0)||(r==2&&i==ws.length-1)||(pose=='type'&&r==0&&i==8)?k3:k2}"/>`;x+=(w+5)*f})}
+ for(let r=0;r<3;r++){let x=131;const ws=r==0?Array(12).fill(23):r==1?[33,...Array(10).fill(23),23]:[33,23,23,141,23,23,33];const tot=ws.reduce((a,b)=>a+b)+5*(ws.length-1),f=338/tot;ws.forEach((w,i)=>{kb+=`<rect x="${x}" y="${517+r*22}" width="${w*f}" height="17" rx="4.5" fill="${(r==0&&i==0)||(r==2&&i==ws.length-1)?k3:k2}"/>`;x+=(w+5)*f})}
  kb=`<rect x="118" y="520" width="364" height="80" rx="15" fill="#000" opacity=".13"/><g transform="rotate(180 300 549)">${kb}</g>`;const mouse=`<ellipse cx="72" cy="556" rx="25" ry="33" fill="${k1}"/><rect x="68" y="563" width="8" height="15" rx="4" fill="${k3}"/>`;
- const LN=S0.bat?`rotate(${(S0.lean||0).toFixed(2)} 300 500)`:'',br=S0.br||0,loaf=pose=='loaf',tilt=S0.tilt?S0.tilt:loaf?`translate(-14 ${132+br*3}) rotate(-3 300 280)`:pose=='sleep'?`translate(6 ${44+br*4}) rotate(7 300 280)`:S0.eye!=null&&pose!='pet'?`translate(${(S0.gx||0)*4} ${(S0.gy||0)*3}) rotate(${(S0.gx||0)*3} 300 280)`:pose=='pet'?`rotate(-7 300 280)`:pose=='type'?'rotate(3 300 280)':'';
+ const LN=S0.bat?`rotate(${(S0.lean||0).toFixed(2)} 300 500)`:S0.hold?`rotate(${-10*S0.hold.f} 300 500)`:'',br=S0.br||0,loaf=pose=='loaf',tilt=S0.tilt?S0.tilt:loaf?`translate(-14 ${132+br*3}) rotate(-3 300 280)`:pose=='sleep'?`translate(6 ${44+br*4}) rotate(7 300 280)`:S0.eye!=null&&pose!='pet'?`translate(${(S0.gx||0)*4} ${(S0.gy||0)*3}) rotate(${(S0.gx||0)*3} 300 280)`:pose=='pet'?`rotate(-7 300 280)`:pose=='type'?'rotate(3 300 280)':'';
  const lw=bw*1.42,loafD=`M300 ${352+br*3} C${300+lw*.62} ${340+br*3} ${300+lw} ${388+br*2} ${300+lw} 446 C${300+lw} 486 ${300+lw-22} 504 ${300+lw-60} 504 L${300-lw+60} 504 C${300-lw+22} 504 ${300-lw} 486 ${300-lw} 446 C${300-lw} ${388+br*2} ${300-lw*.62} ${340+br*3} 300 ${352+br*3}Z`;
  const zz=[[0,0,30],[26,-32,40],[62,-72,54]].map(([a,b,z],i)=>`<text x="${(loaf?410:418)+a}" y="${(loaf?268:178)+b-br*4}" font-family="Arial Rounded MT Bold,Arial" font-weight="800" font-size="${z}" fill="#2b2430" opacity="${.35+i*.12}">z</text>`).join('');
  const defs=`<clipPath id="${id}h"><path d="${headD()}"/></clipPath><clipPath id="${id}b"><path d="${bodyD}"/></clipPath>`,headG=t=>`<g transform="${t}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>`;
@@ -67,11 +86,11 @@ function cat(o,pose,S0={}){const id='k'+uid++,X=300,hy=208,{hw,hh,bw}=o,B=500,s=
  <path d="M${300+lw-26} 474 C${300+lw+26} 512 ${300+lw-34} 516 ${300+lw-84} 508" fill="none" stroke="${o.t}" stroke-width="33" stroke-linecap="round"/><path d="M${300+lw-26} 472 C${300+lw+26} 509 ${300+lw-34} 513 ${300+lw-84} 505" fill="none" stroke="${o.tail}" stroke-width="28" stroke-linecap="round"/>
  <g transform="${tilt}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>${zz}`;
  return`<clipPath id="${id}h"><path d="${headD()}"/></clipPath><clipPath id="${id}b"><path d="${bodyD}"/></clipPath>
- <path transform="rotate(${S0.wag||0} ${X+bw-20} 482)" d="M${X+bw-46} 480 C${X+bw+62} 492 ${X+bw+52} 420 ${X+bw+38} 388 C${X+bw+26} 356 ${X+bw+44} 334 ${X+bw+66} 338" fill="none" stroke="${o.tail}" stroke-width="30" stroke-linecap="round"/>
+ <g transform="${SC}"><path transform="rotate(${S0.wag||0} ${X+bw-20} 482)" d="M${X+bw-46} 480 C${X+bw+62} 492 ${X+bw+52} 420 ${X+bw+38} 388 C${X+bw+26} 356 ${X+bw+44} 334 ${X+bw+66} 338" fill="none" stroke="${o.tail}" stroke-width="30" stroke-linecap="round"/>
  ${m(q=>`<ellipse cx="${X+q*(bw-34)}" cy="497" rx="36" ry="18" fill="${st}"/><ellipse cx="${X+q*(bw-34)}" cy="494.5" rx="34" ry="16" fill="${s}"/>`)}
- <g transform="${LN}"><path d="${bodyD}" fill="${o.c}"/><g clip-path="url(#${id}b)">${o.body||''}<path transform="${tilt}" d="${headD(9)}" fill="${o.t}" opacity=".5"/></g></g>
- ${S0.bare?'':kb+mouse}${pose=='cover'?'':legs}
- <g transform="${LN} ${tilt}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>${pose=='sleep'?zz:''}${pose=='cover'?legs:bat&&`<g transform="${LN}">${bat}</g>`}
+ <g transform="${LN}"><path d="${bodyD}" fill="${o.c}"/><g clip-path="url(#${id}b)">${o.body||''}<path transform="${tilt}" d="${headD(9)}" fill="${o.t}" opacity=".5"/></g></g></g>
+ ${S0.bare?'':`<g transform="translate(0 ${dip*1.2})">${kb}${lit}</g>`+(shift?`<g transform="${shift}">${mouse}</g>`:mouse)}<g transform="${SC}">${pose=='cover'?'':legs}</g>
+ <g transform="${SC} ${LN} ${tilt}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>${pose=='sleep'?zz:''}${pose=='cover'?legs:bat&&`<g transform="${LN}">${bat}</g>`}
  ${pose=='pet'?`<g fill="#ee7f8b"><path id="q" d="M420 96 c-9 -20 -36 -10 -28 11 c5 12 19 18 28 27 c9 -9 23 -15 28 -27 c8 -21 -19 -31 -28 -11z"/><path transform="translate(262 38) scale(.5)" d="M420 96 c-9 -20 -36 -10 -28 11 c5 12 19 18 28 27 c9 -9 23 -15 28 -27 c8 -21 -19 -31 -28 -11z"/></g>`:''}`}
 
 const E=(x,y,rx,ry,f,e='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${e}/>`;
