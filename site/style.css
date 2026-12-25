@@ -2,7 +2,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-x:clip}
 h1,h2{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(52px,8vw,104px)}
+h1{font-size:clamp(46px,6.2vw,84px);display:flex;align-items:center;gap:.16em}
+h1 img{width:1.2em;height:1.2em;margin-left:-.09em}
 h2{font-size:clamp(32px,4vw,50px)}
 p{max-width:32em;margin:18px 0}
 svg{display:block;overflow:visible;width:100%;height:auto;user-select:none;-webkit-user-select:none}
@@ -18,9 +19,19 @@ section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp
 .play{background:var(--play)}
 .hero,section,footer{transition:background-color .35s}
 
-.hero{min-height:min(100svh,900px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end;padding-bottom:0;padding-top:32px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 78%,var(--deep)) 11%,var(--bg) 11%)}
+.hero{--floor:158px;min-height:min(100svh,900px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end;padding-bottom:0;padding-top:32px;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 78%,var(--deep)) var(--floor),var(--bg) var(--floor))}
 .words{align-self:center;padding-bottom:12%}
-.hero>svg{max-height:calc(min(100svh,900px) - 32px);cursor:grab;touch-action:pan-y;margin-bottom:-1px}
+.stage>svg{max-height:calc(min(100svh,900px) - 122px);cursor:grab;touch-action:pan-y}
+.stage>svg:active{cursor:grabbing}
+/* Looks like a second small keyboard of the cat at the top. */
+.desk{display:flex;gap:9px;max-width:430px;margin:14px auto 28px;padding:9px;border-radius:20px;background:var(--kb,#4d5f78);box-shadow:0 7px 0 rgb(0 0 0/.13)}
+.desk input{flex:1;font:inherit;color:var(--ink);background:#fffaf1;border:0;border-radius:12px;padding:6px 14px;height:44px;box-shadow:inset 0 0 0 2px rgb(43 36 48/.1)}
+.desk input::placeholder{color:#6d6478;opacity:1;font-size:15px}
+.desk input:focus-visible{outline-offset:0}
+.desk input.secret{-webkit-text-security:disc}
+.desk input.secret::placeholder{-webkit-text-security:none}
+.desk button{flex:none;min-height:0;height:44px;border:0;border-radius:12px;padding:0 15px;font-size:15px;font-weight:600;background:var(--accent,#f0a13c);box-shadow:0 4px 0 rgb(0 0 0/.22)}
+.desk button[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 rgb(0 0 0/.22);background:var(--ink);color:#fff}
 .hint{font-weight:600}
 .touch{display:none}
 @media(pointer:coarse){.touch{display:inline}.keys{display:none}}
@@ -58,7 +69,8 @@ footer p{max-width:1220px;margin:0 auto}
   .hero,section,.screen{grid-template-columns:minmax(0,1fr)}
   .hero{min-height:0;gap:4px}
   .words{padding-bottom:0}
-  .hero>svg{max-height:62svh}
+  .hero{--floor:138px}
+  .stage>svg{max-height:62svh}
   .play svg,.work svg{order:2;max-height:56svh}
   dl{grid-template-columns:minmax(0,1fr)}
   .cats button{width:58px;height:58px}

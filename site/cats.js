@@ -31,7 +31,7 @@ function cat(o,pose,S0={}){const id='k'+uid++,X=300,hy=208,{hw,hh,bw}=o,B=500,s=
  let legs,bat='';
  if(pose=='type')legs=leg(`M${X-34} 372 C${X-60} 400 ${X-62} 412 ${X-58} 428`,X-58,436,0,o.sockLen&&`M${X-60} 414 L${X-58} 445`)+leg(`M${X+30} 380 C${X+44} 430 ${X+62} 470 ${X+72} 505`,X+74,520,0,o.sockLen&&`M${X+57} 462 L${X+72} 505`);
  if(pose=='type'&&S0.side)legs=`<g transform="matrix(-1 0 0 1 600 0)">${legs}</g>`;
- if(pose=='type');else if(pose=='cover')legs=m(q=>leg(`M${X+q*62} 385 C${X+q*82} 330 ${X+q*66} 270 ${X+q*(o.ex+4)} ${ey+22}`,X+q*o.ex,ey+2,1,o.sockLen&&`M${X+q*(o.ex+22)} ${ey+62} L${X+q*(o.ex+4)} ${ey+22}`));
+ if(pose=='type');else if(pose=='cover'){const w=S0.low||0;legs=m(q=>leg(`M${X+q*62} 385 C${X+q*82} ${330+w*.4} ${X+q*66} ${270+w*.8} ${X+q*(o.ex+4)} ${ey+22+w}`,X+q*o.ex,ey+2+w,1,o.sockLen&&`M${X+q*(o.ex+22)} ${ey+62+w*.8} L${X+q*(o.ex+4)} ${ey+22+w}`))}
  else if(S0.bat){const{q,x,y}=S0.bat,sx=X+q*42,sy=372,L=Math.hypot(x-sx,y-sy)||1,MAX=138,d=Math.min(L,MAX),tx=sx+(x-sx)/L*d,ty=sy+(y-sy)/L*d,sl=22+(MAX-d)*.42,nx=-(ty-sy)/d*sl*-q,ny=(tx-sx)/d*sl*-q,ex=(sx+tx)/2+(nx*q>0?nx:-nx),ey2=(sy+ty)/2+(nx*q>0?ny:-ny);legs=S0.both?'':down(-q);bat=leg(`M${sx} ${sy} Q${ex} ${ey2} ${tx} ${ty}`,tx,ty,1,o.sockLen&&`M${sx+(tx-sx)*.7} ${sy+(ty-sy)*.7} L${tx} ${ty}`,[sx,sy,tx,ty]);if(S0.both){const f=v=>600-v;bat+=leg(`M${f(sx)} ${sy} Q${f(ex)} ${ey2} ${f(tx)} ${ty}`,f(tx),ty,1,o.sockLen&&`M${f(sx+(tx-sx)*.7)} ${sy+(ty-sy)*.7} L${f(tx)} ${ty}`,[f(sx),sy,f(tx),ty])}}
  else legs=m(down);
  const [k1,k2,k3]=o.kb;let kb=`<rect x="118" y="506" width="364" height="86" rx="15" fill="${k1}"/>`;
@@ -41,6 +41,14 @@ function cat(o,pose,S0={}){const id='k'+uid++,X=300,hy=208,{hw,hh,bw}=o,B=500,s=
  const lw=bw*1.42,loafD=`M300 ${352+br*3} C${300+lw*.62} ${340+br*3} ${300+lw} ${388+br*2} ${300+lw} 446 C${300+lw} 486 ${300+lw-22} 504 ${300+lw-60} 504 L${300-lw+60} 504 C${300-lw+22} 504 ${300-lw} 486 ${300-lw} 446 C${300-lw} ${388+br*2} ${300-lw*.62} ${340+br*3} 300 ${352+br*3}Z`;
  const zz=[[0,0,30],[26,-32,40],[62,-72,54]].map(([a,b,z],i)=>`<text x="${(loaf?410:418)+a}" y="${(loaf?268:178)+b-br*4}" font-family="Arial Rounded MT Bold,Arial" font-weight="800" font-size="${z}" fill="#2b2430" opacity="${.35+i*.12}">z</text>`).join('');
  const defs=`<clipPath id="${id}h"><path d="${headD()}"/></clipPath><clipPath id="${id}b"><path d="${bodyD}"/></clipPath>`,headG=t=>`<g transform="${t}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>`;
+ // Held up by the scruff, as in the app: the legs and tail hang and swing behind the hand.
+ if(S0.desk)return kb+mouse;
+ if(pose=='lift'){const t=S0.t||0,sw=S0.swing||0,hang=Math.sin(t*4.19)*9-sw*1.2,
+  stroke=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`,
+  tail=`M${X+6} 470 C${X+10} 505 ${X+12+hang*.2} 535 ${X+8+hang*.5} 565 C${X+4+hang*.7} 588 ${X-4+hang*.9} 602 ${X-14+hang} 606`,
+  hind=m(q=>{const hip=bw*.42,x=X+q*(hip+6+(Math.sin(t*5.7+q)*4-sw*.5)*q),d=`M${X+q*hip} 440 C${X+q*(hip+4)} 475 ${X+q*(hip+6)} 505 ${x} 540`;return stroke(d,42,o.t)+stroke(d,37,o.c)+E(x,540,24,18,st)+E(x,538,23,16,s)}),
+  front=m(q=>{const k=Math.min(1,bw/112),dy=Math.sin(t*4.83+q)*3,x=X+q*52*k;return leg(`M${X+q*58*k} 326 C${X+q*72*k} 356 ${X+q*62*k} 380 ${x} ${414+dy}`,x,416+dy,1,o.sockLen&&`M${X+q*61*k} 372 L${x} ${414+dy}`)});
+  return`${defs}${stroke(tail,30,o.tail)}${hind}<g transform="translate(300 250) scale(.9 1.05) translate(-300 -250)"><path d="${bodyD}" fill="${o.c}"/><g clip-path="url(#${id}b)">${o.body||''}</g></g>${front}${headG(tilt)}`}
  if(pose=='lie'){const k=S0.k||0,mode=S0.lie||'rest',hx0=196,top=S0.fat||366,
   B=`M176 504 C150 470 168 404 226 ${top+20} C282 ${top-6} 372 ${top-12} 428 ${top+14} C486 ${top+42} 506 504 470 504Z`,
   hd={rest:[0,416,-7],flop:[-4,430,-30+k*6],bat:[2,404,-9],hug:[4,388,8]}[mode],h=`translate(${hx0+hd[0]-300} ${hd[1]-208}) rotate(${hd[2]} 300 208)`,
@@ -62,7 +70,7 @@ function cat(o,pose,S0={}){const id='k'+uid++,X=300,hy=208,{hw,hh,bw}=o,B=500,s=
  <path transform="rotate(${S0.wag||0} ${X+bw-20} 482)" d="M${X+bw-46} 480 C${X+bw+62} 492 ${X+bw+52} 420 ${X+bw+38} 388 C${X+bw+26} 356 ${X+bw+44} 334 ${X+bw+66} 338" fill="none" stroke="${o.tail}" stroke-width="30" stroke-linecap="round"/>
  ${m(q=>`<ellipse cx="${X+q*(bw-34)}" cy="497" rx="36" ry="18" fill="${st}"/><ellipse cx="${X+q*(bw-34)}" cy="494.5" rx="34" ry="16" fill="${s}"/>`)}
  <g transform="${LN}"><path d="${bodyD}" fill="${o.c}"/><g clip-path="url(#${id}b)">${o.body||''}<path transform="${tilt}" d="${headD(9)}" fill="${o.t}" opacity=".5"/></g></g>
- ${kb}${mouse}${pose=='cover'?'':legs}
+ ${S0.bare?'':kb+mouse}${pose=='cover'?'':legs}
  <g transform="${LN} ${tilt}">${m(ear)}<path d="${headD()}" fill="${o.c}"/><g clip-path="url(#${id}h)">${o.head||''}</g>${wh}${face}</g>${pose=='sleep'?zz:''}${pose=='cover'?legs:bat&&`<g transform="${LN}">${bat}</g>`}
  ${pose=='pet'?`<g fill="#ee7f8b"><path id="q" d="M420 96 c-9 -20 -36 -10 -28 11 c5 12 19 18 28 27 c9 -9 23 -15 28 -27 c8 -21 -19 -31 -28 -11z"/><path transform="translate(262 38) scale(.5)" d="M420 96 c-9 -20 -36 -10 -28 11 c5 12 19 18 28 27 c9 -9 23 -15 28 -27 c8 -21 -19 -31 -28 -11z"/></g>`:''}`}
 

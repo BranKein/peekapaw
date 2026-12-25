@@ -1,6 +1,7 @@
 {
 const $=id=>document.getElementById(id);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ICONS=['calico','tuxedo','grey','siamese','cheese'].map(n=>`icon-${n}.png`);
 const NAMES=['삼색이','턱시도','회색 통통이','샴','치즈냥'];
 // The footer, and the band of the motions, on which every part of that cat stands out.
 const TONES=[['#274a51','#8cc5bd'],['#33504a','#a9d387'],['#313f56','#f2b45c'],['#43345a','#93cbee'],['#28506c','#86b9dc']];
@@ -13,6 +14,8 @@ function choose(i){
   const root=document.documentElement.style;
   root.setProperty('--bg',CATS[i].bg);root.setProperty('--deep',TONES[i][0]);root.setProperty('--play',TONES[i][1]);
   press($('cats'),i);
+  ['kb','key','accent'].forEach((n,k)=>root.setProperty('--'+n,CATS[i].kb[k]));
+  $('icon').src=$('tab').href=ICONS[i];
   try{localStorage.setItem('cat',i)}catch{}
 }
 function press(group,i){[...group.children].forEach((b,n)=>b.setAttribute('aria-pressed',n==i))}
@@ -30,11 +33,11 @@ const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" fon
 const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
 
 /* ---------- the cat at the top ---------- */
-const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9};
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9,cover:0,grab:null,up:0,dx:0,dy:0,swing:0,was:0,landed:-9};
 let now=0;
 function place(e){
   const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
-  return[330+(e.clientX-r.left-r.width/2)*k,310+(e.clientY-r.top-r.height/2)*k];
+  return[300+(e.clientX-r.left-r.width/2)*k,310+(e.clientY-r.top-r.height/2)*k];
 }
 // What the pointer is on, as in the app: resting it there is enough, no click needed.
 function partAt(x,y){
@@ -62,16 +65,36 @@ function touch(x,y){
   }
   h.x=x;h.y=y;h.seen=h.moved=now;
 }
-addEventListener('pointermove',e=>touch(...place(e)),{passive:true});
-for(const end of['pointerup','pointercancel'])addEventListener(end,e=>{if(e.pointerType!='mouse')setTimeout(()=>hero.part=null,900)});
+addEventListener('pointermove',e=>{
+  const[x,y]=place(e),g=hero.grab;
+  if(g&&e.pointerType=='mouse'&&!(e.buttons&1))hero.grab=null;
+  else if(g&&!g.on&&Math.hypot(x-g.x,y-g.y)>16){g.on=true;hero.act='';hero.taps=[]}
+  if(hero.grab?.on){hero.x=x;hero.y=y;hero.seen=now}else touch(x,y);
+},{passive:true});
+// Keeps a finger that picked up the cat from scrolling the page.
+$('hero').addEventListener('touchmove',e=>{if(hero.grab)e.preventDefault()},{passive:false});
+for(const end of['pointerup','pointercancel'])addEventListener(end,e=>{hero.grab=null;if(e.pointerType!='mouse')setTimeout(()=>hero.part=null,900)});
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key=='Tab')return;
   hero.key=hero.seen=now;hero.side=1-hero.side;hero.act='';
 });
+// A plain field that shows dots: a real password field would make browsers offer to save it.
+const typed=$('typed'),secret=$('secret');
+function setSecret(on){
+  secret.setAttribute('aria-pressed',on);
+  typed.classList.toggle('secret',on);
+  typed.value='';
+  typed.placeholder=on?'진짜 비밀번호는 넣지 마세요':'여기에 아무 글자나 쳐 보세요';
+}
+setSecret(false);
+// Keeps the field focused, so that the cat does not look in between.
+secret.addEventListener('pointerdown',e=>e.preventDefault());
+secret.addEventListener('click',()=>{setSecret(!typed.classList.contains('secret'));typed.focus()});
 $('hero').addEventListener('pointerdown',e=>{
   const[x,y]=place(e);
   touch(x,y);
   const o=CATS[me],on=hero.part?.name;
+  if(on=='head'||(Math.abs(x-300)<o.bw&&y>250&&y<500)){e.preventDefault();hero.grab={x,y,on:false}}
   if(!on&&(Math.abs(x-300)>o.bw||y<250||y>500))return;
   hero.taps=[...hero.taps.filter(t=>now-t<2.5),now];
   const act=hero.taps.length>5?'angry':on=='head'?'pet':on?'':'surprise';
@@ -99,18 +122,41 @@ function hearts(age,until){
   }
   return out;
 }
+// The cat off the desk: `dx`, `dy` from its seat, leaning back by `swing` degrees.
+function lifted(dx,dy,swing,t,st){
+  return sit({desk:true})+`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${swing.toFixed(1)} 300 150)">${sit({gx:0,gy:.3,dil:.7,t,swing,...st},'lift')}</g>`;
+}
 function drawHero(t){
-  const h=hero,on=h.act=='pet'&&t-h.from<1.1;
+  const h=hero,held=!!h.grab?.on;
+  if(held){
+    const x=clamp(h.x-h.grab.x,-300,300),y=clamp(h.y-h.grab.y-34,-190,-24);
+    h.swing+=(clamp(-(x-h.dx)*.9,-16,16)-h.swing)*.3;h.dx=x;h.dy+=(y-h.dy)*.5;h.up=1;
+    return lifted(h.dx,h.dy,h.swing+wave(t,3.7)*2,t,{gx:clamp(h.swing/-16,-1,1)});
+  }
+  if(h.up){
+    // Drops back onto its seat and squashes a little.
+    h.dx*=.7;h.dy=Math.min(0,h.dy+28);h.swing*=.7;
+    if(h.dy<0&&!still)return lifted(h.dx,h.dy,h.swing,t);
+    h.up=h.dx=h.dy=h.swing=0;h.landed=t;
+  }
+  const squash=still?0:Math.max(0,1-(t-h.landed)/.3)*.09;
+  if(squash)return sit({desk:true})+`<g transform="translate(300 500) scale(${1+squash} ${1-squash}) translate(-300 -500)">${sit({blink:1,bare:true})}</g>`;
+  const on=h.act=='pet'&&t-h.from<1.1;
   if(on&&!h.petting)h.petAt=t-(t-h.petEnd<1?h.petEnd-h.petAt:0);
   if(on)h.petEnd=t;
   h.petting=on;
   h.pet=clamp(h.pet+(on?.09:-.07),0,1);
   h.sway+=((on?clamp((h.x-300)/(CATS[me].hw*.8),-1,1):0)-h.sway)*.16;
-  return drawCat(t)+hearts(t-h.petAt,h.petEnd-h.petAt+.01);
+  const c=drawCat(t);
+  return h.cover>0?c:c+hearts(t-h.petAt,h.petEnd-h.petAt+.01);
 }
 function drawCat(t){
   const h=hero,age=t-h.from,gx=clamp((h.x-300)/260,-1,1),gy=clamp((h.y-212)/260,-1,1);
   if(h.act&&age>{pet:1.1,surprise:.8,angry:2.2}[h.act])h.act='';
+  const hide=document.activeElement==typed&&typed.classList.contains('secret');
+  h.cover=still?+hide:clamp(h.cover+(hide?.14:-.14),0,1);
+  if(hide)h.seen=t;
+  if(h.cover>0)return sit({low:(1-ease(h.cover))*170,blink:h.cover>.5?1:0},'cover');
   if(h.act=='angry')return sit({gx,gy,mood:'angry',tilt:`rotate(${Math.sin(t*40)*1.2} 300 280)`})+vein(408,120);
   if(h.pet>0)return petted(h.pet,h.sway,t);
   if(h.act=='surprise')return sit({gx,gy,mood:'surprise',dil:.6})+alarm;
@@ -148,6 +194,7 @@ const MOVES=[
  ['눈 가리기','macOS에서 비밀번호를 치는 동안에는 보지 않습니다.',()=>sit({},'cover')],
  ['돌아앉기','가끔 등을 돌리고 꼬리만 흔듭니다.',t=>sit({k:wave(t,2.4),gx:wave(t,.8)*4},'back')],
  ['털실 안고 눕기','놀다 지치면 털실을 안고 뒹굽니다.',t=>sit({lie:'hug',k:wave(t,1.8),mood:'happy'},'lie')],
+ ['매달리기','맨 위 고양이를 잡고 끌어 보세요. 들린 채로 대롱대롱 매달립니다.',t=>lifted(wave(t,1.7)*70,-34,wave(t-.35,1.7)*-13,t)],
  ['산책하기','옆 모니터까지 걸어가기도 합니다.',t=>`<ellipse cx="318" cy="588" rx="150" ry="9" fill="#000" opacity=".16"/><g transform="translate(318 398) scale(1.32)">${walker(me,(t*1.1)%1)}</g>`],
 ];
 let move=0,moved=0;
