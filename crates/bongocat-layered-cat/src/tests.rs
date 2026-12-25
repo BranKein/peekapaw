@@ -1073,7 +1073,7 @@ fn a_resting_cat_needs_few_frames_but_reacts_at_once() {
     cat.notify(CLAUDE_FINISHED, ms(16_217));
     assert!(cat.is_due(&idle, ms(16_217)));
     let cheering = drawn(&mut cat, 16_217, &idle);
-    assert!((75..100).contains(&cheering), "{cheering} frames in 3 s");
+    assert!((40..60).contains(&cheering), "{cheering} frames in 3 s");
 }
 
 #[test]

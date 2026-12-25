@@ -22,6 +22,8 @@ resize the cat's window, its saved position and everything that depends on them.
   on the right, or on the left of a mirrored cat; if it would leave the screen there it
   changes sides, and only if neither side has room is it moved into the screen.
 - Its text is drawn again for the size in pixels it is shown at.
+- Two windows cost more than one, so once the opening hop is over the cat and the notice
+  are drawn 12 times a second, and the notice is only drawn and placed when it changed.
 
 **Clicks beside the cat.** Neither AppKit nor Windows lets a click on a transparent
 part of a GPU-drawn window reach another application, so the cat's window took every

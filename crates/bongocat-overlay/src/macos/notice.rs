@@ -5,6 +5,8 @@ use super::*;
 pub(crate) struct NoticeWindow {
     overlay: NativeOverlay,
     shown: Arc<RenderSnapshot>,
+    /// What the last placement went by: the cat's frame, its window and opacity.
+    placed_for: Option<(Arc<RenderSnapshot>, OverlayWindowBounds, f64, bool)>,
 }
 
 impl ProductOverlaySession {
@@ -13,9 +15,10 @@ impl ProductOverlaySession {
         let cat = &self.overlay.panel;
         let snapshot = &self.last_frame.snapshot;
         let Some(notice) = snapshot.notice.as_ref().filter(|_| cat.isVisible()) else {
-            if let Some(window) = &self.notice {
+            if let Some(window) = &mut self.notice {
                 cat.removeChildWindow(&window.overlay.panel);
                 window.overlay.set_visible(false)?;
+                window.placed_for = None;
             }
             return Ok(());
         };
@@ -23,6 +26,24 @@ impl ProductOverlaySession {
             .ok_or_else(|| OverlayError::new("macOS notice update lost the main thread"))?;
         // AppKit measures upwards; the placement does not.
         let bounds = self.window_bounds()?;
+        // Asking for the screens costs too much for every tick. The cat has a new frame
+        // ten times a second at the least, so a changed screen is noticed by then.
+        let placed_for = (
+            Arc::clone(snapshot),
+            bounds,
+            self.overlay.applied_alpha,
+            self.options.always_on_top,
+        );
+        if self.notice.as_ref().is_some_and(|window| {
+            !window.overlay.needs_draw
+                && window.placed_for.as_ref().is_some_and(|before| {
+                    Arc::ptr_eq(&before.0, &placed_for.0)
+                        && (before.1, before.2, before.3)
+                            == (placed_for.1, placed_for.2, placed_for.3)
+                })
+        }) {
+            return Ok(());
+        }
         let down = |y: i32, height: u32| -y.saturating_add_unsigned(height);
         let cat_bounds = OverlayWindowBounds {
             y: down(bounds.y, bounds.height),
@@ -50,9 +71,10 @@ impl ProductOverlaySession {
             self.notice = Some(NoticeWindow {
                 overlay: NativeOverlay::create(mtm, &frame, options, Some(place))?,
                 shown: Arc::clone(picture),
+                placed_for: None,
             });
         }
-        let Some(NoticeWindow { overlay, shown }) = &mut self.notice else {
+        let Some(NoticeWindow { overlay, shown, .. }) = &mut self.notice else {
             return Ok(());
         };
         let before = overlay.layer.drawable_size().width;
@@ -86,6 +108,10 @@ impl ProductOverlaySession {
             // ancestor of the other.
             unsafe { cat.addChildWindow_ordered(panel, NSWindowOrderingMode::Above) };
         }
-        overlay.set_visible(true)
+        overlay.set_visible(true)?;
+        if let Some(window) = &mut self.notice {
+            window.placed_for = Some(placed_for);
+        }
+        Ok(())
     }
 }

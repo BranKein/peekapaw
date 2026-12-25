@@ -42,6 +42,11 @@ const LONGEST_REST: Duration = Duration::from_millis(100);
 /// The longest the eyes may stay behind a pointer that moves. A quick one has them
 /// turn quickly, which shortens the rest by itself.
 const GAZE_REST: Duration = Duration::from_millis(50);
+/// The shortest rest once an agent reaction has begun. It goes on for many seconds, with
+/// a second window to draw, and a paw that waves needs no more than 12 frames a second.
+const STEADY_REST: Duration = Duration::from_millis(78);
+/// The hop and the notice that pops up are over by then.
+const REACTION_OPENING: Duration = Duration::from_millis(600);
 const MAXIMUM_LAYERS_BYTES: u64 = 64 * 1024;
 
 #[derive(Debug, thiserror::Error)]
@@ -299,12 +304,18 @@ impl LayeredCat {
                 )
             })
             .collect();
+        let steady = matches!(self.pose, Pose::AgentFinished | Pose::AgentNeedsAttention)
+            && self
+                .motion
+                .event(now)
+                .is_some_and(|(_, age)| age >= REACTION_OPENING);
+        let shortest = if steady { STEADY_REST } else { Duration::ZERO };
         let rest = self.drawn.as_ref().map_or(Duration::ZERO, |drawn| {
             let moved = drawn.parts.iter().zip(&parts).fold(0.0_f32, moved_furthest);
             let elapsed = now.saturating_sub(drawn.at);
             elapsed
                 .mul_f32((VISIBLE_STEP / moved.max(0.01)).min(100.0))
-                .min(LONGEST_REST)
+                .clamp(shortest, LONGEST_REST)
         });
         self.drawn = Some(Drawn {
             input: *input,
