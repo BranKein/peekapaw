@@ -118,6 +118,7 @@ pub(crate) const fn cat_config_from_settings(
         batting: settings.batting,
         desk_mouse: settings.desk_mouse,
         notice_scale_percent: settings.notice_scale_percent,
+        declined_hooks_version: settings.declined_hooks_version,
         sleep_after_minutes: settings.sleep_after_minutes,
         icon_forehead_spot: settings.icon_forehead_spot,
     }
@@ -130,6 +131,7 @@ pub(crate) const fn settings_cat_from_config(
         batting: config.batting,
         desk_mouse: config.desk_mouse,
         notice_scale_percent: config.notice_scale_percent,
+        declined_hooks_version: config.declined_hooks_version,
         sleep_after_minutes: config.sleep_after_minutes,
         icon_forehead_spot: config.icon_forehead_spot,
     }

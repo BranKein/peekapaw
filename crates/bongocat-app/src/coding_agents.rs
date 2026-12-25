@@ -2,7 +2,7 @@
 //! changing the agents' own configuration, always on the settings worker.
 
 use bongocat_agent_events::{
-    Agent, CommandContext, HookStatus, hooks_file, hooks_status, set_hooks,
+    Agent, CommandContext, HOOKS_VERSION, HookStatus, hooks_file, hooks_status, set_hooks,
 };
 use bongocat_ui_protocol::{
     SettingsCodingAgent, SettingsCodingAgentState, SettingsCodingAgentStatus,
@@ -33,6 +33,7 @@ pub(crate) fn read() -> Vec<SettingsCodingAgentStatus> {
                     Ok(HookStatus::Installed) => SettingsCodingAgentState::Connected,
                     Ok(HookStatus::NotInstalled) => SettingsCodingAgentState::NotConnected,
                     Ok(HookStatus::Outdated) => SettingsCodingAgentState::Outdated,
+                    Ok(HookStatus::Elsewhere) => SettingsCodingAgentState::Elsewhere,
                     Ok(HookStatus::AgentMissing) => SettingsCodingAgentState::NotFound,
                     Err(_) => SettingsCodingAgentState::Unreadable,
                 },
@@ -42,6 +43,17 @@ pub(crate) fn read() -> Vec<SettingsCodingAgentStatus> {
             })
             .into()
     })
+}
+
+/// Whom the app asks about by itself, unless `declined` says later to these hooks.
+pub(crate) fn to_update(
+    mut agents: Vec<SettingsCodingAgentStatus>,
+    declined: u32,
+) -> Vec<SettingsCodingAgentStatus> {
+    agents.retain(|status| {
+        status.state == SettingsCodingAgentState::Outdated && declined < HOOKS_VERSION
+    });
+    agents
 }
 
 pub(crate) fn set_connected(name: SettingsCodingAgent, connected: bool) -> Result<(), String> {
@@ -56,4 +68,34 @@ fn under_home(file: &Path) -> String {
             || file.display().to_string(),
             |rest| Path::new("~").join(rest).display().to_string(),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_outdated_hooks_nobody_declined_are_offered() {
+        use SettingsCodingAgentState as State;
+        let offered = |state, declined| {
+            let status = SettingsCodingAgentStatus {
+                agent: SettingsCodingAgent::Claude,
+                state,
+                config_file: String::new(),
+            };
+            !to_update(vec![status], declined).is_empty()
+        };
+        assert!(offered(State::Outdated, 0));
+        assert!(offered(State::Outdated, HOOKS_VERSION - 1), "newer hooks");
+        assert!(!offered(State::Outdated, HOOKS_VERSION));
+        for state in [
+            State::Connected,
+            State::NotConnected,
+            State::Elsewhere,
+            State::NotFound,
+            State::Unreadable,
+        ] {
+            assert!(!offered(state, 0), "{state:?}");
+        }
+    }
 }

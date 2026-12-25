@@ -8,6 +8,8 @@ pub struct SettingsCat {
     pub desk_mouse: bool,
     /// The size of a coding agent's notice, whatever the size of the cat.
     pub notice_scale_percent: u16,
+    /// The version of the agent hooks whose update the user put off, or `0`.
+    pub declined_hooks_version: u32,
     /// Minutes without input until the cat falls asleep, or `None` for never.
     pub sleep_after_minutes: Option<u16>,
     pub icon_forehead_spot: bool,
@@ -19,6 +21,7 @@ impl Default for SettingsCat {
             batting: true,
             desk_mouse: true,
             notice_scale_percent: 100,
+            declined_hooks_version: 0,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }
@@ -39,8 +42,10 @@ impl SettingsCodingAgent {
 pub enum SettingsCodingAgentState {
     Connected,
     NotConnected,
-    /// Connected by a copy of the app at another place, or only in part.
+    /// Connected by an earlier version, only in part, or by an app that is gone.
     Outdated,
+    /// Connected to another copy of the app.
+    Elsewhere,
     /// The agent has never run here, so it has no configuration to change.
     NotFound,
     /// The configuration exists and cannot be read.

@@ -736,6 +736,15 @@ pub(crate) fn run_worker(receiver: Receiver<CommandEnvelope>, bootstrap: Runtime
                             current.last_command_sequence = Some(sequence);
                         });
                     }
+                    WorkerCommand::Product(RuntimeCommand::SetAgentWork(projects)) => {
+                        if let Some(renderer) = &mut renderer {
+                            renderer.set_agent_work(projects);
+                        }
+                        publish(&snapshot, |current| {
+                            current.last_command_failure = None;
+                            current.last_command_sequence = Some(sequence);
+                        });
+                    }
                     WorkerCommand::Shutdown => {
                         if !shutdown_delay.is_zero() {
                             thread::sleep(shutdown_delay);

@@ -67,9 +67,9 @@ use bongocat_ui::{
     open_settings_window,
 };
 use bongocat_ui_protocol::{
-    AutomaticUpdateSettings, SettingsClient, SettingsError, SettingsErrorCode,
-    SettingsModelAvailability, SettingsModelKey, SettingsModelOrigin, SettingsOverlay,
-    SettingsSnapshot,
+    AutomaticUpdateSettings, SettingsClient, SettingsCodingAgentStatus, SettingsError,
+    SettingsErrorCode, SettingsModelAvailability, SettingsModelKey, SettingsModelOrigin,
+    SettingsOverlay, SettingsSnapshot,
 };
 use gpui_kit::{
     App, Application as GpuiApplication, Global, QuitMode, assets::AllAssets,
@@ -122,9 +122,10 @@ use product_windows::{
     apply_taskbar_icon_visibility, product_taskbar_icon_state, take_update_restart_request,
 };
 use product_windows::{
-    ensure_settings_window, handle_shortcut_toggle_settings, open_update_window_and_check,
-    product_overlay_state, publish_overlay_scale, published_update_phase, request_update_check,
-    show_update_window, update_settings_window, update_window_is_open,
+    ensure_settings_window, handle_shortcut_toggle_settings, offer_agent_hooks_update,
+    open_update_window_and_check, product_overlay_state, publish_overlay_scale,
+    published_update_phase, request_update_check, show_update_window, update_settings_window,
+    update_window_is_open,
 };
 #[cfg(target_os = "windows")]
 use smoke_status::write_smoke_marker;
@@ -137,6 +138,10 @@ use update_schedule::{
     AUTOMATIC_UPDATE_CHECK_STARTUP_DELAY, AUTOMATIC_UPDATE_SETTINGS_POLL_INTERVAL,
     AUTOMATIC_UPDATE_SETTINGS_RETRY_INTERVAL, automatic_update_schedule_delay,
 };
+
+/// How long nobody presses a key or a button before the app may ask about its agent
+/// hooks, so the window does not take the keyboard from somebody who types.
+const QUIET_BEFORE_AGENT_HOOKS_OFFER: Duration = Duration::from_secs(3);
 
 fn gpui_application() -> GpuiApplication {
     // Quitting is owned by the product shutdown paths (tray menu, smoke recipes,
@@ -513,6 +518,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let render_consumer = application.take_render_consumer()?;
     let expect_visible_frame = true;
     let frame_runtime_client = runtime_client.clone();
+    let agent_hooks_runtime = runtime_client.clone();
     let frame_source_shutdown = FrameSourceShutdown::default();
     let failures = Arc::new(Mutex::new(Vec::new()));
     let run_failures = Arc::clone(&failures);
@@ -894,6 +900,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     &cx.global::<ProductCoordinator>().failures,
                     format!("apply Dock visibility after window close: {error}"),
                 );
+            }
+        })
+        .detach();
+
+        // An update of the app may bring hooks that the coding agents do not have yet.
+        // Nothing is asked while the user is busy: the window would take the keyboard.
+        let agent_hooks_client = settings_client.clone();
+        cx.spawn(async move |cx| {
+            let last_input = || agent_hooks_runtime.snapshot().input.last_input_sequence;
+            loop {
+                let seen = last_input();
+                Timer::after(QUIET_BEFORE_AGENT_HOOKS_OFFER).await;
+                if !cx.update(|cx| cx.has_global::<ProductCoordinator>()) {
+                    return;
+                }
+                if last_input() == seen {
+                    break;
+                }
+            }
+            if let Ok(agents) = agent_hooks_client.read_coding_agent_updates().await {
+                cx.update(|cx| offer_agent_hooks_update(agents, cx));
             }
         })
         .detach();

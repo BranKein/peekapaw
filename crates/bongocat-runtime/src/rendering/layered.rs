@@ -1,7 +1,8 @@
 //! The layered cat's half of the renderer.
 
 use super::*;
-use bongocat_agent_events::AgentEvent;
+use bongocat_agent_events::{AgentEvent, ProjectName};
+use std::sync::Arc;
 
 impl RuntimeRenderer {
     /// How long nothing new will need drawing if no input arrives.
@@ -23,6 +24,15 @@ impl RuntimeRenderer {
         {
             cat.notify(event, now);
         }
+    }
+
+    pub(crate) fn set_agent_work(&mut self, projects: Arc<[Option<ProjectName>]>) {
+        for active in [&mut self.active, &mut self.pending].into_iter().flatten() {
+            if let RenderModel::Layered(cat) = &mut active.model {
+                cat.set_work(Arc::clone(&projects));
+            }
+        }
+        self.agent_work = projects;
     }
 }
 

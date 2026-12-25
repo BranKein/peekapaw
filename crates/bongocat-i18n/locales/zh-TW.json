@@ -633,15 +633,17 @@
     "status": {
       "connected": "已連線。設定檔：%{file}",
       "not_connected": "未連線。連線時會修改 %{file}。",
-      "outdated": "需要處理：已連線到其他位置的應用程式。重新連線時會修改 %{file}。",
+      "outdated": "需要更新：這些掛鉤由較早的版本安裝。更新會修改 %{file}。",
+      "elsewhere": "需要處理：已連線到其他位置的應用程式。重新連線時會修改 %{file}。",
       "not_found": "找不到。請先執行一次 %{name}，再回到這裡。",
       "unreadable": "需要處理：無法讀取 %{file}。"
     },
-    "codex_trust": "Codex 會略過未受信任的新掛鉤：請在 Codex 中開啟 /hooks，信任 peekapaw 的三個掛鉤。",
+    "codex_trust": "Codex 會略過未信任的新掛鉤。請在 Codex 中開啟 /hooks 並信任 peekapaw 的所有掛鉤。",
     "actions": {
       "connect": "連線",
       "disconnect": "中斷連線",
       "reconnect": "重新連線",
+      "update": "更新",
       "test": "測試"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "測試通知",
       "description": "展示助理完成工作時貓咪的反應。"
+    },
+    "update": {
+      "title": "更新程式設計助理掛鉤",
+      "description": "peekapaw 安裝的掛鉤需要更新。更新會修改以下檔案：",
+      "codex_trust": "在你重新信任之前，Codex 會略過已變更的掛鉤。更新後，請在 Codex 中開啟 /hooks 並信任 peekapaw 的掛鉤。",
+      "later": "稍後"
     }
   }
 }

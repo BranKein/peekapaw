@@ -118,6 +118,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             source,
             kind,
             project: None,
+            session: None,
         })
     };
     let finished = event(AgentSource::Claude, AgentEventKind::Finished);

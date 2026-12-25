@@ -31,6 +31,7 @@ impl RuntimeRenderer {
         let (model, resources, snapshot) = if committed.index().is_layered() {
             let mut cat =
                 LayeredCat::load(committed).map_err(|_| RuntimeRenderErrorCode::ModelLoadFailed)?;
+            cat.set_work(Arc::clone(&self.agent_work));
             // Signals belong to the window this model is not in yet.
             let snapshot = cat.frame(
                 &layered_input(input, CompanionSignals::default(), self.model_settings),

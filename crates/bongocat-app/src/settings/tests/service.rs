@@ -591,6 +591,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
         batting: false,
         desk_mouse: false,
         notice_scale_percent: 150,
+        declined_hooks_version: 1,
         sleep_after_minutes: None,
         icon_forehead_spot: false,
     };

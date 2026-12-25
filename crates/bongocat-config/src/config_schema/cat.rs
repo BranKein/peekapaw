@@ -20,6 +20,10 @@ pub struct CatConfig {
         schemars(range(min = 50, max = 200))
     )]
     pub notice_scale_percent: u16,
+    /// The version of the coding agent hooks whose update the user put off, or `0`.
+    /// They are asked again about a later one.
+    #[serde(default)]
+    pub declined_hooks_version: u32,
     /// Minutes without input until the cat falls asleep, or `null` for never.
     #[cfg_attr(
         any(test, feature = "schema-generation"),
@@ -47,6 +51,7 @@ impl Default for CatConfig {
             batting: true,
             desk_mouse: desk_mouse_by_default(),
             notice_scale_percent: notice_scale_by_default(),
+            declined_hooks_version: 0,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }

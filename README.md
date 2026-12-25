@@ -42,12 +42,14 @@ and press Connect for each agent you use.
 - Codex ignores new hooks until you trust them: start `codex`, open `/hooks` and trust the
   `agent-event` hooks.
 - T3 Code runs the same agents, so it needs nothing more.
-- Restart sessions that are already open. Connect again if you move the app.
+- Restart sessions that are already open.
+- When an update of the app needs other hooks, or you moved the app, it asks before it changes them.
+  Trust them again in Codex afterwards.
 - On the command line, the app's own program does the same:
   `bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`.
 
-The cat shows the agent and the name of the project's folder. Only that and whether the agent finished
-or needs you reach the cat, and only on your computer.
+The cat shows the agent and the name of the project's folder. Only that, whether the agent works,
+finished or needs you, and a code that tells sessions apart reach the cat, and only on your computer.
 
 ## More models
 

@@ -215,6 +215,14 @@ pub enum SettingsCommand {
         connected: bool,
         reply: SettingsReply<Result<Vec<SettingsCodingAgentStatus>, SettingsError>>,
     },
+    /// The agents whose hooks need an update the user has not put off yet.
+    ReadCodingAgentUpdates {
+        reply: SettingsReply<Result<Vec<SettingsCodingAgentStatus>, SettingsError>>,
+    },
+    /// Do not ask again before the hooks have a later version.
+    DeclineCodingAgentUpdate {
+        reply: SettingsReply<Result<(), SettingsError>>,
+    },
     /// Show the reaction to an agent that finished.
     TestCodingAgentReaction {
         reply: SettingsReply<Result<(), SettingsError>>,

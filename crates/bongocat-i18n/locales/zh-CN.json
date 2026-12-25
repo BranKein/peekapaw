@@ -633,15 +633,17 @@
     "status": {
       "connected": "已连接。设置文件：%{file}",
       "not_connected": "未连接。连接时会修改 %{file}。",
-      "outdated": "需要处理：已连接到其他位置的应用。重新连接时会修改 %{file}。",
+      "outdated": "需要更新：这些钩子由早期版本安装。更新会修改 %{file}。",
+      "elsewhere": "需要处理：已连接到其他位置的应用。重新连接时会修改 %{file}。",
       "not_found": "未找到。请先运行一次 %{name}，再回到这里。",
       "unreadable": "需要处理：无法读取 %{file}。"
     },
-    "codex_trust": "Codex 会跳过未受信任的新钩子：请在 Codex 中打开 /hooks，信任 peekapaw 的三个钩子。",
+    "codex_trust": "Codex 会跳过未信任的新钩子。请在 Codex 中打开 /hooks 并信任 peekapaw 的所有钩子。",
     "actions": {
       "connect": "连接",
       "disconnect": "断开连接",
       "reconnect": "重新连接",
+      "update": "更新",
       "test": "测试"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "测试通知",
       "description": "展示编程助手完成任务时猫咪的反应。"
+    },
+    "update": {
+      "title": "更新编程助手钩子",
+      "description": "peekapaw 安装的钩子需要更新。更新会修改以下文件：",
+      "codex_trust": "在你重新信任之前，Codex 会跳过已更改的钩子。更新后，请在 Codex 中打开 /hooks 并信任 peekapaw 的钩子。",
+      "later": "稍后"
     }
   }
 }

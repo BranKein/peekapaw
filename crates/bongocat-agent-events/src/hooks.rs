@@ -18,47 +18,46 @@ pub(crate) struct HookEvent {
     pub kind: AgentEventKind,
 }
 
+/// Raised whenever [`EVENTS`] or the command changes, so an app can tell the hooks an
+/// earlier or a later one installed. Hooks without a number are version 1.
+pub const HOOKS_VERSION: u32 = 2;
+
 /// One hook per moment, so nothing is announced twice.
 ///
 /// Claude's `Notification` is left out on purpose: `idle_prompt` repeats `Stop`
 /// and `permission_prompt` repeats `PermissionRequest`, seconds later. Subagents
 /// end with `SubagentStop`, which neither agent reports as `Stop`.
-pub(crate) const EVENTS: [HookEvent; 7] = [
-    event(Agent::Claude, "Stop", None, AgentEventKind::Finished),
-    event(
-        Agent::Claude,
-        "StopFailure",
-        None,
-        AgentEventKind::NeedsAttention,
-    ),
-    // Also covers AskUserQuestion and ExitPlanMode.
-    event(
-        Agent::Claude,
-        "PermissionRequest",
-        None,
-        AgentEventKind::NeedsAttention,
-    ),
-    event(
-        Agent::Claude,
-        "Elicitation",
-        None,
-        AgentEventKind::NeedsAttention,
-    ),
-    event(Agent::Codex, "Stop", None, AgentEventKind::Finished),
-    event(
-        Agent::Codex,
-        "PermissionRequest",
-        None,
-        AgentEventKind::NeedsAttention,
-    ),
-    // Codex asks its questions through this tool and has no event for them.
-    event(
-        Agent::Codex,
-        "PreToolUse",
-        Some("^request_user_input$"),
-        AgentEventKind::NeedsAttention,
-    ),
-];
+///
+/// Neither agent says when the user has answered. `PostToolUse` would, at the price of
+/// a process for every tool call, so a session that waits counts as running throughout.
+pub(crate) const EVENTS: [HookEvent; 13] = {
+    use {
+        Agent::{Claude, Codex},
+        AgentEventKind::{Failed, Finished, NeedsAttention, Started, Stopped},
+    };
+    [
+        event(Claude, "UserPromptSubmit", None, Started),
+        event(Claude, "Stop", None, Finished),
+        event(Claude, "StopFailure", None, Failed),
+        // Also covers AskUserQuestion and ExitPlanMode.
+        event(Claude, "PermissionRequest", None, NeedsAttention),
+        event(Claude, "Elicitation", None, NeedsAttention),
+        event(Claude, "Interrupt", None, Stopped),
+        event(Claude, "SessionEnd", None, Stopped),
+        event(Codex, "UserPromptSubmit", None, Started),
+        event(Codex, "Stop", None, Finished),
+        event(Codex, "PermissionRequest", None, NeedsAttention),
+        // Codex asks its questions through this tool and has no event for them.
+        event(
+            Codex,
+            "PreToolUse",
+            Some("^request_user_input$"),
+            NeedsAttention,
+        ),
+        event(Codex, "Interrupt", None, Stopped),
+        event(Codex, "SessionEnd", None, Stopped),
+    ]
+};
 
 const fn event(
     agent: Agent,
@@ -93,7 +92,7 @@ pub(crate) fn run(args: &[String], context: &CommandContext<'_>) -> Result<Strin
             (false, _) => format!("already installed in {file}"),
             (true, Agent::Claude) => format!("installed in {file}"),
             (true, Agent::Codex) => format!(
-                "installed in {file}\nCodex skips new hooks until you trust them: start codex, open /hooks and trust the three agent-event hooks"
+                "installed in {file}\nCodex skips new hooks until you trust them: start codex, open /hooks and trust the agent-event hooks"
             ),
         }),
         "uninstall" => Ok(if change(agent, &directory, false, context)? {
@@ -105,6 +104,7 @@ pub(crate) fn run(args: &[String], context: &CommandContext<'_>) -> Result<Strin
             HookStatus::Installed => "installed",
             HookStatus::NotInstalled => "not installed",
             HookStatus::Outdated => "outdated: run install again",
+            HookStatus::Elsewhere => "installed by another copy of the app",
             HookStatus::AgentMissing => return Err(missing(agent, &directory)),
         }
         .to_owned()),
@@ -114,10 +114,13 @@ pub(crate) fn run(args: &[String], context: &CommandContext<'_>) -> Result<Strin
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HookStatus {
+    /// Also when a later version of the app installed them: they are not ours to undo.
     Installed,
     NotInstalled,
-    /// Some hooks are missing or start a copy of the app at another place.
+    /// Of an earlier version, only in part, or for an app that is gone.
     Outdated,
+    /// They start another copy of the app, which looks after them itself.
+    Elsewhere,
     /// The agent has no configuration directory, so it never ran here.
     AgentMissing,
 }
@@ -171,13 +174,63 @@ fn status(
     install(&mut wanted, agent, &handler).map_err(|error| config.refuse(error))?;
     let mut without = config.root.clone();
     uninstall(&mut without, agent);
-    Ok(if wanted == config.root {
+    if wanted == config.root {
+        return Ok(HookStatus::Installed);
+    }
+    if without == config.root {
+        return Ok(HookStatus::NotInstalled);
+    }
+    let installed: Vec<_> = installed_commands(&config.root, agent).collect();
+    let version = installed
+        .iter()
+        .map(|command| command_version(agent, command));
+    let other_app = installed
+        .iter()
+        .filter_map(|command| command_executable(command))
+        .any(|path| path != context.executable && path.exists());
+    Ok(if version.max() > Some(HOOKS_VERSION) {
         HookStatus::Installed
-    } else if without == config.root {
-        HookStatus::NotInstalled
+    } else if other_app {
+        HookStatus::Elsewhere
     } else {
         HookStatus::Outdated
     })
+}
+
+/// Every command of ours in the file.
+fn installed_commands(
+    root: &Map<String, Value>,
+    agent: Agent,
+) -> impl Iterator<Item = &str> + use<'_> {
+    root.get("hooks")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(Map::values)
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter_map(|group| group["hooks"].as_array())
+        .flatten()
+        .filter(move |handler| is_ours(agent, handler))
+        .filter_map(|handler| handler["command"].as_str())
+}
+
+/// The number after `agent-event <agent> v`.
+fn command_version(agent: Agent, command: &str) -> u32 {
+    command
+        .split_once(&format!("' {} ", command_marker(agent)))
+        .and_then(|(_, rest)| rest.split(' ').next()?.strip_prefix('v')?.parse().ok())
+        .unwrap_or(1)
+}
+
+/// The app that a command of ours starts.
+fn command_executable(command: &str) -> Option<PathBuf> {
+    let (before, after, quote) = if cfg!(windows) {
+        ("-LiteralPath '", "') {", "''")
+    } else {
+        ("test -x '", "' && '", r"'\''")
+    };
+    let path = command.split_once(before)?.1.split_once(after)?.0;
+    Some(path.replace(quote, "'").into())
 }
 
 fn home_directory(agent: Agent, context: &CommandContext<'_>) -> Result<PathBuf, String> {
@@ -296,14 +349,14 @@ fn handler(agent: Agent, executable: &Path) -> Result<Value, String> {
     } else {
         unix_command(agent, executable)
     };
-    Ok(json!({ "type": "command", "command": command, "timeout": 5 }))
+    Ok(json!({ "type": "command", "command": command, "timeout": 3 }))
 }
 
 /// Succeeds silently when the app is gone. Claude runs this with `sh`, Codex with
 /// the user's login shell, so it sticks to what sh, bash, zsh and fish share.
 fn unix_command(agent: Agent, executable: &str) -> String {
     let path = format!("'{}'", executable.replace('\'', r"'\''"));
-    let command = command_marker(agent);
+    let command = command_with_version(agent);
     format!("test -x {path} && {path} {command} >/dev/null 2>&1 || true")
 }
 
@@ -316,7 +369,7 @@ fn windows_command(agent: Agent, executable: &str) -> Result<String, String> {
         return Err("the app path contains a character that shells expand".to_owned());
     }
     let path = format!("'{}'", executable.replace('\'', "''"));
-    let command = command_marker(agent);
+    let command = command_with_version(agent);
     Ok(format!(
         "powershell.exe -NoProfile -NonInteractive -Command \"if (Test-Path -LiteralPath {path}) {{ & {path} {command} | Out-Null }}; exit 0\""
     ))
@@ -325,6 +378,10 @@ fn windows_command(agent: Agent, executable: &str) -> Result<String, String> {
 /// What identifies a hook as ours, wherever the app was when it was installed.
 fn command_marker(agent: Agent) -> String {
     format!("agent-event {}", agent.name())
+}
+
+fn command_with_version(agent: Agent) -> String {
+    format!("{} v{HOOKS_VERSION}", command_marker(agent))
 }
 
 fn is_ours(agent: Agent, handler: &Value) -> bool {
@@ -520,9 +577,78 @@ mod tests {
             executable: Path::new("/Other/cat"),
             ..context
         };
+        // The app that installed them is not there, so this one takes over.
         assert_eq!(hooks_status(Agent::Codex, &moved), Ok(HookStatus::Outdated));
         assert_eq!(set_hooks(Agent::Codex, false, &moved), Ok(true));
         assert_eq!(status(), Ok(HookStatus::NotInstalled));
+    }
+
+    #[test]
+    fn versions_tell_whose_hooks_need_an_update() {
+        let directory = tempdir().expect("tempdir");
+        let path = file(&directory, "claude");
+        let status = |app: &str| command_with("status", "claude", &directory, app).expect("status");
+        fs::write(&path, FOREIGN).expect("write");
+        command("install", "claude", &directory).expect("install");
+        let installed = fs::read_to_string(&path).expect("read");
+        assert!(installed.contains("agent-event claude v2 "));
+
+        // Before there were numbers, there was only the first set.
+        let mut first: Value = serde_json::from_str(&installed).expect("json");
+        for name in ["UserPromptSubmit", "Interrupt", "SessionEnd"] {
+            assert!(
+                first["hooks"]
+                    .as_object_mut()
+                    .expect("hooks")
+                    .remove(name)
+                    .is_some()
+            );
+        }
+        let first = serde_json::to_string_pretty(&first)
+            .expect("json")
+            .replace(" v2 ", " ");
+        fs::write(&path, &first).expect("write");
+        assert_eq!(
+            status("/Apps/My Cat.app/cat"),
+            "outdated: run install again"
+        );
+        command("install", "claude", &directory).expect("update");
+        let root = |text: &str| serde_json::from_str::<Value>(text).expect("json");
+        let updated = root(&fs::read_to_string(&path).expect("read"));
+        assert_eq!(updated, root(&installed));
+        assert_eq!(
+            updated["hooks"]["Stop"][0]["hooks"][0]["command"],
+            "other-tool stop"
+        );
+
+        // A later app's hooks are left alone, whatever they are.
+        fs::write(
+            &path,
+            first.replace("agent-event claude ", "agent-event claude v3 "),
+        )
+        .expect("write");
+        assert_eq!(status("/Apps/My Cat.app/cat"), "installed");
+
+        // Another copy of the app looks after its own.
+        let other = directory.path().join("it's another cat");
+        fs::write(&other, "").expect("write");
+        fs::write(&path, FOREIGN).expect("write");
+        command_with(
+            "install",
+            "claude",
+            &directory,
+            other.to_str().expect("utf-8"),
+        )
+        .expect("install");
+        assert_eq!(
+            status("/Apps/My Cat.app/cat"),
+            "installed by another copy of the app"
+        );
+        fs::remove_file(&other).expect("remove");
+        assert_eq!(
+            status("/Apps/My Cat.app/cat"),
+            "outdated: run install again"
+        );
     }
 
     #[test]
@@ -612,7 +738,7 @@ mod tests {
         run();
         assert_eq!(
             fs::read_to_string(&log).expect("log"),
-            "agent-event claude\n"
+            format!("agent-event claude v{HOOKS_VERSION}\n")
         );
     }
 
@@ -620,7 +746,7 @@ mod tests {
     fn the_windows_command_quotes_and_is_recognised() {
         let command =
             windows_command(Agent::Codex, r"C:\Program Files\it's\cat.exe").expect("path");
-        assert!(command.contains(r"& 'C:\Program Files\it''s\cat.exe' agent-event codex |"));
+        assert!(command.contains(r"& 'C:\Program Files\it''s\cat.exe' agent-event codex v2 |"));
         assert!(is_ours(Agent::Codex, &json!({ "command": command })));
         assert!(windows_command(Agent::Codex, r"C:\100%\cat.exe").is_err());
     }

@@ -7,11 +7,13 @@ const CLAUDE_FINISHED: AgentEvent = AgentEvent {
     source: AgentSource::Claude,
     kind: AgentEventKind::Finished,
     project: None,
+    session: None,
 };
 const CODEX_WAITS: AgentEvent = AgentEvent {
     source: AgentSource::Codex,
     kind: AgentEventKind::NeedsAttention,
     project: None,
+    session: None,
 };
 
 const CATS: [&str; 5] = ["calico", "tuxedo", "grey", "siamese", "cheese"];

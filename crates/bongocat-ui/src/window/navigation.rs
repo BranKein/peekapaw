@@ -64,6 +64,10 @@ impl SettingsNavigationMemory {
         );
     }
 
+    pub fn select_coding_agents(&self) {
+        self.select(SettingsNavigationPage::CodingAgents);
+    }
+
     pub(super) fn select(&self, page: SettingsNavigationPage) {
         self.page.set(page);
     }

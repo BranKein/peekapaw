@@ -144,6 +144,33 @@ pub(crate) fn ensure_settings_window(cx: &mut App) -> Result<SettingsWindowHandl
     Ok(window_handle)
 }
 
+/// Open the coding agents page and ask there whether to update the agents' hooks.
+pub(crate) fn offer_agent_hooks_update(agents: Vec<SettingsCodingAgentStatus>, cx: &mut App) {
+    // The app may have begun to quit while the hooks were read.
+    if agents.is_empty() || !cx.has_global::<ProductCoordinator>() {
+        return;
+    }
+    cx.global::<ProductCoordinator>()
+        .settings_navigation_memory
+        .select_coding_agents();
+    let result = ensure_settings_window(cx).and_then(|window_handle| {
+        window_handle
+            .update(cx, |_, window, cx| {
+                // A dialog belongs to the window's root, which this update holds.
+                cx.defer_in(window, |view, window, cx| {
+                    view.offer_coding_agent_update(agents, window, cx);
+                });
+            })
+            .map_err(|error| error.to_string())
+    });
+    if let Err(error) = result {
+        record_failure(
+            &Arc::clone(&cx.global::<ProductCoordinator>().failures),
+            error,
+        );
+    }
+}
+
 /// The open update window, opening it first when there is none.
 ///
 /// The window is a singleton like the settings window: the system menu, the About

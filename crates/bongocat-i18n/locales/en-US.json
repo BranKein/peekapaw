@@ -633,15 +633,17 @@
     "status": {
       "connected": "Connected. Settings file: %{file}",
       "not_connected": "Not connected. Connecting changes %{file}.",
-      "outdated": "Needs attention: connected to a copy of the app at another location. Reconnecting changes %{file}.",
+      "outdated": "Update needed: these hooks are from an earlier version. Updating changes %{file}.",
+      "elsewhere": "Needs attention: connected to a copy of the app at another location. Reconnecting changes %{file}.",
       "not_found": "Not found. Start %{name} once, then come back here.",
       "unreadable": "Needs attention: %{file} could not be read."
     },
-    "codex_trust": "Codex skips new hooks until you trust them: open /hooks in Codex and trust the three peekapaw hooks.",
+    "codex_trust": "Codex skips new hooks until you trust them. Open /hooks in Codex and trust all peekapaw hooks.",
     "actions": {
       "connect": "Connect",
       "disconnect": "Disconnect",
       "reconnect": "Reconnect",
+      "update": "Update",
       "test": "Test"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "Test notification",
       "description": "Shows how the cat reacts when an agent finishes."
+    },
+    "update": {
+      "title": "Update coding agent hooks",
+      "description": "The hooks that peekapaw installed need an update. Updating changes these files:",
+      "codex_trust": "Codex skips changed hooks until you trust them again. After the update, open /hooks in Codex and trust the peekapaw hooks.",
+      "later": "Later"
     }
   }
 }

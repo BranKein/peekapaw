@@ -22,6 +22,7 @@ fn description(status: &SettingsCodingAgentStatus, language: SettingsLanguage) -
             SettingsCodingAgentState::Connected => "coding_agents.status.connected",
             SettingsCodingAgentState::NotConnected => "coding_agents.status.not_connected",
             SettingsCodingAgentState::Outdated => "coding_agents.status.outdated",
+            SettingsCodingAgentState::Elsewhere => "coding_agents.status.elsewhere",
             SettingsCodingAgentState::NotFound => "coding_agents.status.not_found",
             SettingsCodingAgentState::Unreadable => "coding_agents.status.unreadable",
         },
@@ -48,6 +49,10 @@ fn actions(state: SettingsCodingAgentState) -> &'static [(bool, &'static str)] {
         SettingsCodingAgentState::Connected => &[(false, "coding_agents.actions.disconnect")],
         SettingsCodingAgentState::NotConnected => &[(true, "coding_agents.actions.connect")],
         SettingsCodingAgentState::Outdated => &[
+            (false, "coding_agents.actions.disconnect"),
+            (true, "coding_agents.actions.update"),
+        ],
+        SettingsCodingAgentState::Elsewhere => &[
             (false, "coding_agents.actions.disconnect"),
             (true, "coding_agents.actions.reconnect"),
         ],
@@ -155,10 +160,136 @@ pub(super) fn group(
     )
 }
 
+/// What an update changes, one line for each agent.
+fn update_text(agents: &[SettingsCodingAgentStatus], language: SettingsLanguage) -> Vec<String> {
+    let locale = language.catalog_locale();
+    let text = |key| bongocat_i18n::text(locale, key).to_owned();
+    let mut lines = vec![text("coding_agents.update.description")];
+    lines.extend(
+        agents
+            .iter()
+            .map(|status| format!("{}: {}", agent_name(status.agent), status.config_file)),
+    );
+    if agents
+        .iter()
+        .any(|status| status.agent == SettingsCodingAgent::Codex)
+    {
+        lines.push(text("coding_agents.update.codex_trust"));
+    }
+    lines
+}
+
 impl SettingsView {
+    /// Ask whether to update the hooks of `agents`. Nothing changes without a yes.
+    pub fn offer_coding_agent_update(
+        &mut self,
+        agents: Vec<SettingsCodingAgentStatus>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Never on top of another dialog; the page offers the same until the next start.
+        if window.has_active_dialog(cx) {
+            return;
+        }
+        let language = self.display_language();
+        let locale = language.catalog_locale();
+        let lines = update_text(&agents, language);
+        let agents: Rc<[_]> = agents.iter().map(|status| status.agent).collect();
+        let view = cx.entity().downgrade();
+        window.open_dialog(cx, move |dialog, _, _| {
+            let answer = |update: bool| {
+                let (view, agents) = (view.clone(), Rc::clone(&agents));
+                move |cx: &mut App| {
+                    let _ = view.update(cx, |view, cx| {
+                        view.answer_coding_agent_update(&agents, update, cx);
+                    });
+                }
+            };
+            let button = |id, key, update| {
+                let answer = answer(update);
+                Button::new(id)
+                    .label(bongocat_i18n::text(locale, key))
+                    .on_click(move |_, window, cx| {
+                        window.close_dialog(cx);
+                        answer(cx);
+                    })
+            };
+            let lines = lines.clone();
+            let later = answer(false);
+            dialog
+                .title(bongocat_i18n::text(locale, "coding_agents.update.title"))
+                .w(px(460.))
+                .button_props(
+                    DialogButtonProps::default()
+                        // Somebody who still types must not agree with the Enter key.
+                        .on_ok(|_, _, _| false)
+                        // Escape, the close button and a click beside the dialog.
+                        .on_cancel(move |_, _, cx| {
+                            later(cx);
+                            true
+                        }),
+                )
+                .content(move |content, _, _| {
+                    content.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap_2()
+                            .children(lines.iter().map(|line| div().child(line.clone()))),
+                    )
+                })
+                .footer(
+                    div()
+                        .flex()
+                        .w_full()
+                        .justify_end()
+                        .gap_2()
+                        .child(button(
+                            "coding-agent-update-later",
+                            "coding_agents.update.later",
+                            false,
+                        ))
+                        .child(
+                            button(
+                                "coding-agent-update-now",
+                                "coding_agents.actions.update",
+                                true,
+                            )
+                            .primary(),
+                        ),
+                )
+        });
+    }
+
+    pub(super) fn answer_coding_agent_update(
+        &mut self,
+        agents: &[SettingsCodingAgent],
+        update: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let client = self.client.clone();
+        let agents = agents.to_vec();
+        self.request_coding_agents(
+            async move {
+                let mut failure = None;
+                if update {
+                    // Each agent has a file of its own, so one that fails stops no other.
+                    for agent in agents {
+                        let result = client.set_coding_agent_connected(agent, true).await;
+                        failure = failure.or(result.err());
+                    }
+                } else {
+                    failure = client.decline_coding_agent_update().await.err();
+                }
+                (client.read_coding_agents().await, failure)
+            },
+            cx,
+        );
+    }
+
     pub(super) fn read_coding_agents(&mut self, cx: &mut Context<Self>) {
         let client = self.client.clone();
-        self.request_coding_agents(async move { client.read_coding_agents().await }, cx);
+        self.request_coding_agents(async move { (client.read_coding_agents().await, None) }, cx);
     }
 
     pub(super) fn set_coding_agent_connected(
@@ -169,14 +300,24 @@ impl SettingsView {
     ) {
         let client = self.client.clone();
         self.request_coding_agents(
-            async move { client.set_coding_agent_connected(agent, connected).await },
+            async move {
+                (
+                    client.set_coding_agent_connected(agent, connected).await,
+                    None,
+                )
+            },
             cx,
         );
     }
 
     fn request_coding_agents(
         &mut self,
-        request: impl Future<Output = Result<Vec<SettingsCodingAgentStatus>, SettingsError>> + 'static,
+        request: impl Future<
+            Output = (
+                Result<Vec<SettingsCodingAgentStatus>, SettingsError>,
+                Option<SettingsError>,
+            ),
+        > + 'static,
         cx: &mut Context<Self>,
     ) {
         if self.coding_agents_busy {
@@ -185,7 +326,7 @@ impl SettingsView {
         self.coding_agents_busy = true;
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = request.await;
+            let (result, failure) = request.await;
             let _ = this.update(cx, |view, cx| {
                 view.coding_agents_busy = false;
                 match result {
@@ -196,6 +337,9 @@ impl SettingsView {
                         view.coding_agents.get_or_insert_default();
                         view.pending_notification = Some(error);
                     }
+                }
+                if let Some(error) = failure {
+                    view.pending_notification = Some(error);
                 }
                 cx.notify();
             });

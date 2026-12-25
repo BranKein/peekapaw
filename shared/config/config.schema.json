@@ -44,6 +44,12 @@
         "batting": {
           "type": "boolean"
         },
+        "declined_hooks_version": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "desk_mouse": {
           "default": true,
           "type": "boolean"
@@ -682,6 +688,7 @@
       "$ref": "#/$defs/CatConfig",
       "default": {
         "batting": true,
+        "declined_hooks_version": 0,
         "desk_mouse": true,
         "icon_forehead_spot": true,
         "notice_scale_percent": 100,

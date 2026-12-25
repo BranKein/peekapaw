@@ -19,6 +19,7 @@ impl RuntimeRenderer {
             producer: bootstrap.producer,
             model_settings: ModelSettings::default(),
             companion_signals: CompanionSignals::default(),
+            agent_work: Arc::default(),
             next_model_generation: 0,
             next_transport_sequence: 0,
             active: None,

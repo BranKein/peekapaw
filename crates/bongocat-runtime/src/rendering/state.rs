@@ -20,6 +20,8 @@ pub(crate) struct RuntimeRenderer {
     pub(crate) producer: RenderProducer,
     pub(crate) model_settings: ModelSettings,
     pub(crate) companion_signals: CompanionSignals,
+    /// Kept here, so a cat that is chosen meanwhile knows of it.
+    pub(crate) agent_work: Arc<[Option<crate::ProjectName>]>,
     pub(crate) next_model_generation: u64,
     pub(crate) next_transport_sequence: u64,
     pub(crate) active: Option<ActiveRenderModel>,

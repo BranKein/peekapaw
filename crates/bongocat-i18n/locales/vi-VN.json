@@ -633,15 +633,17 @@
     "status": {
       "connected": "Đã kết nối. Tệp cài đặt: %{file}",
       "not_connected": "Chưa kết nối. Kết nối sẽ thay đổi %{file}.",
-      "outdated": "Cần chú ý: đang kết nối với bản ứng dụng ở vị trí khác. Kết nối lại sẽ thay đổi %{file}.",
+      "outdated": "Cần cập nhật: các hook này do phiên bản cũ cài đặt. Cập nhật sẽ thay đổi %{file}.",
+      "elsewhere": "Cần chú ý: đang kết nối với bản ứng dụng ở vị trí khác. Kết nối lại sẽ thay đổi %{file}.",
       "not_found": "Không tìm thấy. Hãy chạy %{name} một lần rồi quay lại đây.",
       "unreadable": "Cần chú ý: không thể đọc %{file}."
     },
-    "codex_trust": "Codex bỏ qua hook mới cho đến khi bạn tin cậy chúng: mở /hooks trong Codex và tin cậy ba hook của peekapaw.",
+    "codex_trust": "Codex bỏ qua hook mới cho đến khi bạn tin cậy chúng. Hãy mở /hooks trong Codex và tin cậy tất cả hook của peekapaw.",
     "actions": {
       "connect": "Kết nối",
       "disconnect": "Ngắt kết nối",
       "reconnect": "Kết nối lại",
+      "update": "Cập nhật",
       "test": "Thử"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "Thông báo thử",
       "description": "Cho thấy mèo phản ứng thế nào khi tác nhân làm xong."
+    },
+    "update": {
+      "title": "Cập nhật hook của tác nhân lập trình",
+      "description": "Các hook do peekapaw cài đặt cần được cập nhật. Cập nhật sẽ thay đổi các tệp sau:",
+      "codex_trust": "Codex bỏ qua hook đã thay đổi cho đến khi bạn tin cậy lại. Sau khi cập nhật, hãy mở /hooks trong Codex và tin cậy các hook của peekapaw.",
+      "later": "Để sau"
     }
   }
 }

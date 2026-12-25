@@ -24,6 +24,8 @@ struct EventFile {
     at_ms: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     project: Option<ProjectName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    session: Option<u64>,
 }
 
 fn now() -> Duration {
@@ -47,6 +49,7 @@ pub(crate) fn send(spool: &Path, event: AgentEvent) -> io::Result<()> {
         kind: event.kind,
         at_ms: millis(now),
         project: event.project,
+        session: event.session,
     })?;
     let name = format!("{}-{}.json", now.as_nanos(), process::id());
     write_private_atomic(&spool.join(name), &bytes)
@@ -92,6 +95,7 @@ impl AgentEventInbox {
                 source: file.source,
                 kind: file.kind,
                 project: file.project,
+                session: file.session,
             })
             .collect()
     }
@@ -143,6 +147,7 @@ mod tests {
         source: AgentSource::Claude,
         kind: AgentEventKind::Finished,
         project: None,
+        session: None,
     };
 
     #[test]
@@ -155,6 +160,7 @@ mod tests {
             kind: AgentEventKind::NeedsAttention,
             // The most bytes a name can take.
             project: ProjectName::new(&"\u{10ffff}".repeat(100)),
+            session: Some(u64::MAX),
         };
         send(&spool, EVENT).expect("send");
         std::thread::sleep(Duration::from_millis(5));

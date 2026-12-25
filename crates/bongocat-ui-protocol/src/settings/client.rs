@@ -454,6 +454,18 @@ impl SettingsClient {
         .await
     }
 
+    pub async fn read_coding_agent_updates(
+        &self,
+    ) -> Result<Vec<SettingsCodingAgentStatus>, SettingsError> {
+        self.request(|reply| SettingsCommand::ReadCodingAgentUpdates { reply })
+            .await
+    }
+
+    pub async fn decline_coding_agent_update(&self) -> Result<(), SettingsError> {
+        self.request(|reply| SettingsCommand::DeclineCodingAgentUpdate { reply })
+            .await
+    }
+
     pub async fn test_coding_agent_reaction(&self) -> Result<(), SettingsError> {
         self.request(|reply| SettingsCommand::TestCodingAgentReaction { reply })
             .await

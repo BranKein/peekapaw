@@ -17,7 +17,7 @@ mod tests;
 
 pub use motion::Pose;
 
-use bongocat_agent_events::AgentEvent;
+use bongocat_agent_events::{AgentEvent, ProjectName};
 use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
@@ -207,6 +207,8 @@ pub struct LayeredCat {
     rig: Rig,
     pose: Pose,
     drawn: Option<Drawn>,
+    /// The project of each agent at work, the one that began last first.
+    work: Arc<[Option<ProjectName>]>,
 }
 
 /// The last frame, to tell when the next one would look different.
@@ -244,6 +246,7 @@ impl LayeredCat {
             rig: Rig::default(),
             pose: Pose::default(),
             drawn: None,
+            work: Arc::default(),
         })
     }
 
@@ -264,6 +267,14 @@ impl LayeredCat {
     pub fn notify(&mut self, event: AgentEvent, now: Duration) {
         self.motion.notify(event, now);
         self.drawn = None;
+    }
+
+    /// Tell the cat which agents work now.
+    pub fn set_work(&mut self, projects: Arc<[Option<ProjectName>]>) {
+        if self.work != projects {
+            self.work = projects;
+            self.drawn = None;
+        }
     }
 
     /// Whether a frame at `now` would look different from the last one. Any new

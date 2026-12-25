@@ -4,23 +4,26 @@
 //! The agents run `<app> agent-event <agent>` from their own hooks. That short
 //! process drops one file in a spool directory which only exists while the app
 //! runs, and the app polls it through [`AgentEventInbox`]. An event carries
-//! nothing but its source, kind, time and the name of the project's folder:
-//! prompts, messages, paths and session ids are never kept.
+//! nothing but its source, kind, time, the name of the project's folder and a hash
+//! that tells sessions apart: prompts, messages, paths and session ids are never kept.
 
 #![forbid(unsafe_code)]
 
 mod hooks;
 mod project;
 mod spool;
+mod work;
 
-pub use hooks::{HookStatus, hooks_file, hooks_status, set_hooks};
+pub use hooks::{HOOKS_VERSION, HookStatus, hooks_file, hooks_status, set_hooks};
 pub use project::ProjectName;
 pub use spool::AgentEventInbox;
+pub use work::RunningWork;
 
 use serde::{Deserialize, Serialize};
 use std::{
     env,
     ffi::OsString,
+    hash::{DefaultHasher, Hash as _, Hasher as _},
     io::{BufReader, Read, Write},
     path::Path,
     sync::mpsc,
@@ -48,10 +51,16 @@ pub enum AgentSource {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentEventKind {
+    /// The main agent began a turn.
+    Started,
     /// The main agent ended its turn.
     Finished,
-    /// The agent waits for the user, or its turn died on an API error.
+    /// The agent waits for the user and will go on after an answer.
     NeedsAttention,
+    /// The turn died on an API error.
+    Failed,
+    /// The turn was interrupted or the session closed, which the user knows.
+    Stopped,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,6 +68,8 @@ pub struct AgentEvent {
     pub source: AgentSource,
     pub kind: AgentEventKind,
     pub project: Option<ProjectName>,
+    /// Tells the agent's sessions apart, and says nothing else about them.
+    pub session: Option<u64>,
 }
 
 /// What [`run_command`] needs to know about the process it runs in.
@@ -131,15 +142,11 @@ pub fn run_command(
         "agent-event" => {
             // An agent treats a failing or talking hook as a verdict, so every
             // problem here is silent.
-            if let [name] = rest
+            // What follows the name is for `agent-hooks`, or from a later version.
+            if let [name, ..] = rest
                 && let Some(agent) = Agent::parse(name)
-                && let Some((kind, project)) = read_event(agent, stdin)
+                && let Some(event) = read_event(agent, agent.source(context.env), stdin)
             {
-                let event = AgentEvent {
-                    source: agent.source(context.env),
-                    kind,
-                    project,
-                };
                 let _ = spool::send(context.spool, event);
             }
             Some(0)
@@ -159,18 +166,21 @@ pub fn run_command(
 #[derive(Deserialize)]
 struct HookPayload {
     hook_event_name: String,
-    /// Whatever it holds, it must not cost the event.
+    /// Whatever these hold, it must not cost the event.
     #[serde(default)]
     cwd: serde_json::Value,
+    #[serde(default)]
+    session_id: serde_json::Value,
 }
 
 /// Parsing stops at the end of the JSON object, so an agent that keeps stdin open
 /// costs nothing; the timeout covers one that never completes the object.
 fn read_event(
     agent: Agent,
+    source: AgentSource,
     stdin: impl Read + Send + 'static,
-) -> Option<(AgentEventKind, Option<ProjectName>)> {
-    let (event_name, received_name) = mpsc::channel();
+) -> Option<AgentEvent> {
+    let (event, received_event) = mpsc::channel();
     let (project, received_project) = mpsc::channel();
     thread::spawn(move || {
         let reader = BufReader::new(stdin.take(MAX_PAYLOAD_BYTES));
@@ -178,17 +188,27 @@ fn read_event(
         let Ok(payload) = payload else {
             return;
         };
-        let _ = event_name.send(payload.hook_event_name);
+        let session = payload.session_id.as_str().map(|id| {
+            let mut hasher = DefaultHasher::new();
+            (agent.name(), id).hash(&mut hasher);
+            hasher.finish()
+        });
+        let _ = event.send((payload.hook_event_name, session));
         let cwd = Path::new(payload.cwd.as_str().unwrap_or_default());
         let _ = project.send(project::project_name(cwd, env::home_dir().as_deref()));
     });
-    let name = received_name.recv_timeout(PAYLOAD_TIMEOUT).ok()?;
+    let (name, session) = received_event.recv_timeout(PAYLOAD_TIMEOUT).ok()?;
     let kind = hooks::EVENTS
         .iter()
         .find(|event| event.agent == agent && event.name == name)?
         .kind;
     let project = received_project.recv_timeout(PROJECT_TIMEOUT);
-    Some((kind, project.ok().flatten()))
+    Some(AgentEvent {
+        source,
+        kind,
+        project: project.ok().flatten(),
+        session,
+    })
 }
 
 #[cfg(test)]
@@ -202,6 +222,11 @@ mod tests {
     const CLAUDE_PERMISSION: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","permission_mode":"default","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"rm -rf node_modules","hook_event_name":"Stop"},"permission_suggestions":[]}"#;
     const CLAUDE_STOP_FAILURE: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","hook_event_name":"StopFailure","error":"rate_limit","error_details":"429 Too Many Requests"}"#;
     const CLAUDE_SUBAGENT_STOP: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","hook_event_name":"SubagentStop","agent_id":"def456","agent_type":"Explore"}"#;
+    const CLAUDE_PROMPT: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","permission_mode":"default","hook_event_name":"UserPromptSubmit","prompt":"SECRET"}"#;
+    const CLAUDE_INTERRUPT: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","permission_mode":"default","hook_event_name":"Interrupt","source":"user","reason":"stop","via":"terminal"}"#;
+    const CLAUDE_END: &str = r#"{"session_id":"abc123","transcript_path":"/x.jsonl","cwd":"/Users/x","hook_event_name":"SessionEnd","reason":"other"}"#;
+    const CODEX_PROMPT: &str = r#"{"session_id":"abc123","turn_id":"t","transcript_path":null,"cwd":"/x","hook_event_name":"UserPromptSubmit","model":"gpt","permission_mode":"default","prompt":"SECRET"}"#;
+    const CODEX_INTERRUPT: &str = r#"{"session_id":"abc123","turn_id":"t","transcript_path":null,"cwd":"/x","hook_event_name":"Interrupt","model":"gpt","permission_mode":"default"}"#;
     const CODEX_STOP: &str = r#"{"session_id":"s","turn_id":"t","transcript_path":null,"cwd":"/x","hook_event_name":"Stop","model":"gpt","permission_mode":"default","stop_hook_active":false,"last_assistant_message":null}"#;
     const CODEX_PERMISSION: &str = r#"{"session_id":"s","turn_id":"t","transcript_path":null,"cwd":"/x","hook_event_name":"PermissionRequest","model":"gpt","permission_mode":"default","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
     const CODEX_QUESTION: &str = r#"{"session_id":"s","turn_id":"t","transcript_path":null,"cwd":"/x","hook_event_name":"PreToolUse","model":"gpt","permission_mode":"plan","tool_name":"request_user_input","tool_input":{"questions":[]},"tool_use_id":"c"}"#;
@@ -220,7 +245,8 @@ mod tests {
             env,
         };
         let mut stdout = Vec::new();
-        let args = ["agent-event".to_owned(), agent.to_owned()];
+        // Hooks of every version run this, so what follows the agent is ignored.
+        let args = ["agent-event", agent, "v99", "--more"].map(str::to_owned);
         assert_eq!(run_command(&args, &context, stdin, &mut stdout), Some(0));
         assert!(stdout.is_empty());
         for entry in std::fs::read_dir(&spool).expect("spool") {
@@ -237,7 +263,7 @@ mod tests {
 
     #[test]
     fn documented_payloads_map_to_events() {
-        use AgentEventKind::{Finished, NeedsAttention};
+        use AgentEventKind::{Failed, Finished, NeedsAttention, Started, Stopped};
         for (agent, source, payload, kind) in [
             ("claude", AgentSource::Claude, CLAUDE_STOP, Finished),
             (
@@ -246,12 +272,12 @@ mod tests {
                 CLAUDE_PERMISSION,
                 NeedsAttention,
             ),
-            (
-                "claude",
-                AgentSource::Claude,
-                CLAUDE_STOP_FAILURE,
-                NeedsAttention,
-            ),
+            ("claude", AgentSource::Claude, CLAUDE_STOP_FAILURE, Failed),
+            ("claude", AgentSource::Claude, CLAUDE_PROMPT, Started),
+            ("claude", AgentSource::Claude, CLAUDE_INTERRUPT, Stopped),
+            ("claude", AgentSource::Claude, CLAUDE_END, Stopped),
+            ("codex", AgentSource::Codex, CODEX_PROMPT, Started),
+            ("codex", AgentSource::Codex, CODEX_INTERRUPT, Stopped),
             ("codex", AgentSource::Codex, CODEX_STOP, Finished),
             (
                 "codex",
@@ -285,6 +311,25 @@ mod tests {
         }
         let events = send_text("codex", r#"{"hook_event_name":"Stop"}"#);
         assert_eq!(events[0].project, None);
+    }
+
+    #[test]
+    fn sessions_are_told_apart_without_their_ids() {
+        let session = |agent, payload: &str| send_text(agent, payload)[0].session;
+        let first = session("claude", CLAUDE_PROMPT);
+        assert!(first.is_some());
+        assert_eq!(session("claude", CLAUDE_STOP), first);
+        assert_ne!(session("codex", CODEX_PROMPT), first, "another agent");
+        assert_ne!(
+            session("claude", &CLAUDE_STOP.replace("abc123", "abc124")),
+            first
+        );
+        for none in [
+            r#"{"hook_event_name":"Stop"}"#,
+            r#"{"session_id":7,"hook_event_name":"Stop"}"#,
+        ] {
+            assert_eq!(session("claude", none), None);
+        }
     }
 
     #[test]

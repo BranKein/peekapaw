@@ -507,6 +507,8 @@ pub enum RuntimeCommand {
     SetExpression(ExpressionId),
     /// A coding agent finished or needs the user. Only the layered cat shows it.
     NotifyAgent(AgentEvent),
+    /// The project of each agent at work, the one that began last first.
+    SetAgentWork(Arc<[Option<ProjectName>]>),
 }
 
 impl ShortcutAction {

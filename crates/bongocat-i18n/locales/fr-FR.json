@@ -633,15 +633,17 @@
     "status": {
       "connected": "Connecté. Fichier de réglages : %{file}",
       "not_connected": "Non connecté. La connexion modifie %{file}.",
-      "outdated": "À vérifier : connecté à une copie de l’app située ailleurs. La reconnexion modifie %{file}.",
+      "outdated": "Mise à jour nécessaire : ces hooks viennent d’une version antérieure. La mise à jour modifie %{file}.",
+      "elsewhere": "À vérifier : connecté à une copie de l’app située ailleurs. La reconnexion modifie %{file}.",
       "not_found": "Introuvable. Lancez %{name} une fois, puis revenez ici.",
       "unreadable": "À vérifier : %{file} n’a pas pu être lu."
     },
-    "codex_trust": "Codex ignore les nouveaux hooks tant que vous ne les approuvez pas : ouvrez /hooks dans Codex et approuvez les trois hooks de peekapaw.",
+    "codex_trust": "Codex ignore les nouveaux hooks tant que vous ne les approuvez pas. Ouvrez /hooks dans Codex et approuvez tous les hooks de peekapaw.",
     "actions": {
       "connect": "Connecter",
       "disconnect": "Déconnecter",
       "reconnect": "Reconnecter",
+      "update": "Mettre à jour",
       "test": "Tester"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "Notification de test",
       "description": "Montre la réaction du chat quand un agent a terminé."
+    },
+    "update": {
+      "title": "Mettre à jour les hooks des agents de code",
+      "description": "Les hooks installés par peekapaw doivent être mis à jour. La mise à jour modifie ces fichiers :",
+      "codex_trust": "Codex ignore les hooks modifiés tant que vous ne les approuvez pas à nouveau. Après la mise à jour, ouvrez /hooks dans Codex et approuvez les hooks de peekapaw.",
+      "later": "Plus tard"
     }
   }
 }

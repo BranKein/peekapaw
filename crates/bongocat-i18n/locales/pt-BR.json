@@ -633,15 +633,17 @@
     "status": {
       "connected": "Conectado. Arquivo de configurações: %{file}",
       "not_connected": "Não conectado. Conectar altera %{file}.",
-      "outdated": "Requer atenção: conectado a uma cópia do app em outro local. Reconectar altera %{file}.",
+      "outdated": "Atualização necessária: estes hooks são de uma versão anterior. Atualizar altera %{file}.",
+      "elsewhere": "Requer atenção: conectado a uma cópia do app em outro local. Reconectar altera %{file}.",
       "not_found": "Não encontrado. Inicie o %{name} uma vez e volte aqui.",
       "unreadable": "Requer atenção: não foi possível ler %{file}."
     },
-    "codex_trust": "O Codex ignora novos hooks até você confiar neles: abra /hooks no Codex e confie nos três hooks do peekapaw.",
+    "codex_trust": "O Codex ignora hooks novos até você confiar neles. Abra /hooks no Codex e confie em todos os hooks do peekapaw.",
     "actions": {
       "connect": "Conectar",
       "disconnect": "Desconectar",
       "reconnect": "Reconectar",
+      "update": "Atualizar",
       "test": "Testar"
     },
     "notice_scale": {
@@ -651,6 +653,12 @@
     "test": {
       "label": "Notificação de teste",
       "description": "Mostra como o gato reage quando um agente termina."
+    },
+    "update": {
+      "title": "Atualizar hooks dos agentes de código",
+      "description": "Os hooks instalados pelo peekapaw precisam ser atualizados. Atualizar altera estes arquivos:",
+      "codex_trust": "O Codex ignora hooks alterados até você confiar neles de novo. Depois de atualizar, abra /hooks no Codex e confie nos hooks do peekapaw.",
+      "later": "Mais tarde"
     }
   }
 }

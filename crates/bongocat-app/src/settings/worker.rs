@@ -14,7 +14,7 @@ use super::error_mapping::*;
 use super::model_projection::*;
 use super::projection::*;
 use super::snapshot::*;
-use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, ProjectName};
+use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, HOOKS_VERSION, ProjectName};
 use bongocat_runtime::RuntimeCommand;
 
 #[allow(clippy::too_many_arguments)]
@@ -590,6 +590,17 @@ pub(super) fn run_service(
                 }
                 let _ = reply.respond(result);
             }
+            SettingsCommand::ReadCodingAgentUpdates { reply } => {
+                let declined = application.config().cat.declined_hooks_version;
+                let agents = crate::coding_agents::read();
+                let _ = reply.respond(Ok(crate::coding_agents::to_update(agents, declined)));
+            }
+            SettingsCommand::DeclineCodingAgentUpdate { reply } => {
+                let mut settings = settings_cat_from_config(&application.config().cat);
+                settings.declined_hooks_version = HOOKS_VERSION;
+                let result = application.set_cat(settings).map_err(map_application_error);
+                let _ = reply.respond(result);
+            }
             SettingsCommand::TestCodingAgentReaction { reply } => {
                 let result = application
                     .runtime_client()
@@ -597,6 +608,7 @@ pub(super) fn run_service(
                         source: AgentSource::Claude,
                         kind: AgentEventKind::Finished,
                         project: ProjectName::new("peekapaw"),
+                        session: None,
                     }))
                     .map(|_| ())
                     .map_err(|_| SettingsError::new(SettingsErrorCode::ServiceUnavailable));

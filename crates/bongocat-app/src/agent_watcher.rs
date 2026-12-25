@@ -1,7 +1,7 @@
 //! Coding agent events: the process an agent's hook starts, and the thread that
 //! carries what it leaves behind to the runtime (ADR-0103).
 
-use bongocat_agent_events::{AgentEventInbox, CommandContext};
+use bongocat_agent_events::{AgentEventInbox, AgentEventKind, CommandContext, RunningWork};
 use bongocat_app::BUILD_ENVIRONMENT;
 use bongocat_config::platform_layout;
 use bongocat_runtime::{RuntimeClient, RuntimeCommand};
@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, RecvTimeoutError},
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -59,10 +59,28 @@ impl AgentWatcher {
         let thread = thread::Builder::new()
             .name("agent-events".to_owned())
             .spawn(move || {
+                let mut work = RunningWork::default();
+                let mut unsent = false;
                 while stopped.recv_timeout(POLL_INTERVAL) == Err(RecvTimeoutError::Timeout) {
-                    for event in inbox.poll() {
-                        // A runtime too busy or already gone costs one reaction.
-                        let _ = runtime.send(RuntimeCommand::NotifyAgent(event));
+                    let now = Instant::now();
+                    unsent |= work.expire(now);
+                    for mut event in inbox.poll() {
+                        unsent |= work.observe(&event, now);
+                        // Both ask the user to look; only one of them ended the work.
+                        if event.kind == AgentEventKind::Failed {
+                            event.kind = AgentEventKind::NeedsAttention;
+                        }
+                        if matches!(
+                            event.kind,
+                            AgentEventKind::Finished | AgentEventKind::NeedsAttention
+                        ) {
+                            // A runtime too busy or already gone costs one reaction.
+                            let _ = runtime.send(RuntimeCommand::NotifyAgent(event));
+                        }
+                    }
+                    if unsent {
+                        let command = RuntimeCommand::SetAgentWork(work.projects());
+                        unsent = runtime.send(command).is_err();
                     }
                 }
             })?;

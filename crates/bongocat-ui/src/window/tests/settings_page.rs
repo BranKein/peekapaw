@@ -952,3 +952,81 @@ fn connecting_an_agent_reports_what_the_service_answered(cx: &mut TestAppContext
         assert_eq!(view.coding_agents, Some(Vec::new()));
     });
 }
+
+#[gpui_kit::test]
+fn an_offered_update_changes_files_only_after_a_yes(cx: &mut TestAppContext) {
+    let (view, visual, endpoint) = settings_view_with_endpoint(cx);
+    // The opening animation follows the wall clock and would move the buttons.
+    visual.update(|_, cx| cx.set_reduce_motion(true));
+    let agents = SettingsCodingAgent::ALL.map(|agent| SettingsCodingAgentStatus {
+        agent,
+        state: SettingsCodingAgentState::Outdated,
+        config_file: "~/agent.json".to_owned(),
+    });
+    let offer = |visual: &mut VisualTestContext, button: &'static str| {
+        // A second offer does not open a second dialog.
+        for _ in 0..2 {
+            visual.update(|window, cx| {
+                view.update(cx, |view, cx| {
+                    view.offer_coding_agent_update(agents.to_vec(), window, cx);
+                });
+                window.render_frame(cx);
+                window.press("enter", cx);
+            });
+        }
+        visual.run_until_parked();
+        assert!(endpoint.try_recv().is_err(), "nothing happens unasked");
+        visual.update(|window, cx| match button {
+            "escape" => window.press(button, cx),
+            _ => window.click(button, cx),
+        });
+        visual.run_until_parked();
+        visual.update(|window, cx| assert!(!window.has_active_dialog(cx)));
+        view.update(visual, |view, _| view.coding_agents_busy = false);
+        endpoint.try_recv().expect("the answer")
+    };
+    for later in ["coding-agent-update-later", "escape"] {
+        assert!(matches!(
+            offer(visual, later),
+            crate::SettingsCommand::DeclineCodingAgentUpdate { .. }
+        ));
+        visual.run_until_parked();
+        assert!(matches!(
+            endpoint.try_recv().expect("a look"),
+            crate::SettingsCommand::ReadCodingAgents { .. }
+        ));
+        visual.run_until_parked();
+    }
+    let crate::SettingsCommand::SetCodingAgentConnected {
+        agent: SettingsCodingAgent::Claude,
+        connected: true,
+        reply,
+    } = offer(visual, "coding-agent-update-now")
+    else {
+        panic!("expected the first agent");
+    };
+    // One that fails is reported and stops no other.
+    let failed = SettingsError::new(SettingsErrorCode::CodingAgentUpdateFailed);
+    reply.respond(Err(failed)).expect("reply");
+    visual.run_until_parked();
+    let crate::SettingsCommand::SetCodingAgentConnected {
+        agent: SettingsCodingAgent::Codex,
+        connected: true,
+        reply,
+    } = endpoint.try_recv().expect("the other agent")
+    else {
+        panic!("expected the other agent");
+    };
+    reply.respond(Ok(Vec::new())).expect("reply");
+    visual.run_until_parked();
+    let crate::SettingsCommand::ReadCodingAgents { reply } = endpoint.try_recv().expect("a look")
+    else {
+        panic!("expected the page to look again");
+    };
+    reply.respond(Ok(agents.to_vec())).expect("reply");
+    visual.run_until_parked();
+    view.update(visual, |view, _| {
+        assert_eq!(view.coding_agents, Some(agents.to_vec()));
+    });
+    visual.update(|window, cx| assert_eq!(window.notifications(cx).len(), 1));
+}

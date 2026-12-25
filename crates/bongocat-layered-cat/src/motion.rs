@@ -422,8 +422,8 @@ impl Motion {
         }
         if let Some((event, _)) = &self.showing {
             return Some(match event.kind {
-                AgentEventKind::Finished => Pose::AgentFinished,
                 AgentEventKind::NeedsAttention => Pose::AgentNeedsAttention,
+                _ => Pose::AgentFinished,
             });
         }
         if let Some((mood, _)) = self.mood {
@@ -539,8 +539,8 @@ impl Motion {
     fn advance_events(&mut self, now: Duration) {
         let expired = self.showing.as_ref().is_some_and(|(event, since)| {
             let duration = match event.kind {
-                AgentEventKind::Finished => FINISHED_DURATION,
                 AgentEventKind::NeedsAttention => ATTENTION_DURATION,
+                _ => FINISHED_DURATION,
             };
             now.saturating_sub(*since) >= duration
         });
