@@ -66,6 +66,7 @@ impl GilrsGamepad {
     }
 
     /// Whether anything is connected whose state has to be read at a steady pace.
+    #[cfg(target_os = "macos")]
     pub(crate) fn is_connected(&self) -> bool {
         !self.backend_ids.is_empty()
     }
