@@ -647,6 +647,23 @@
       "update": "업데이트",
       "test": "테스트"
     },
+    "notice": {
+      "finished": "다 했어요",
+      "attention": "확인해 주세요",
+      "finished_note": "다 했다냥!",
+      "attention_note": "이거 봐 줘냥",
+      "finished_short": "완료",
+      "attention_short": "확인"
+    },
+    "notice_design": {
+      "label": "알림 디자인",
+      "options": {
+        "bubble": "둥근 말풍선",
+        "pill": "까만 알약",
+        "note": "메모지",
+        "paws": "발자국 카드"
+      }
+    },
     "notice_scale": {
       "label": "알림 크기",
       "description": "고양이 크기와 따로 조절됩니다."

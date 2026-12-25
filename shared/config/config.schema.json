@@ -57,6 +57,10 @@
         "icon_forehead_spot": {
           "type": "boolean"
         },
+        "notice_design": {
+          "$ref": "#/$defs/NoticeDesign",
+          "default": "bubble"
+        },
         "notice_scale_percent": {
           "default": 100,
           "format": "uint16",
@@ -450,6 +454,15 @@
       },
       "type": "object"
     },
+    "NoticeDesign": {
+      "enum": [
+        "bubble",
+        "pill",
+        "note",
+        "paws"
+      ],
+      "type": "string"
+    },
     "OverlayConfig": {
       "additionalProperties": false,
       "properties": {
@@ -691,6 +704,7 @@
         "declined_hooks_version": 0,
         "desk_mouse": true,
         "icon_forehead_spot": true,
+        "notice_design": "bubble",
         "notice_scale_percent": 100,
         "sleep_after_minutes": 1
       }

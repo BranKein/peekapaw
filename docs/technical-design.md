@@ -1264,8 +1264,9 @@ hook 命令带有版本号（`HOOKS_VERSION`），启动后若已连接的 hook 
 提醒气泡随 `RenderSnapshot::notice` 下发，由 overlay session 画在小猫窗口上方独立的、始终不接收指针的小窗口里；大小由
 `cat.notice_scale_percent` 决定，与小猫大小无关，靠近屏幕边缘时换到另一侧。指针位于小猫窗口的空白处时，窗口不接收指针，
 点击落到后面的应用；判断只用当前 snapshot 的三角形和加载纹理时生成的覆盖位图，每帧一个点（ADR-0106）。
-气泡里的项目名作为 `RenderSnapshot::label` 下发；overlay 在文字或显示尺寸变化时用 `bongocat-platform::draw_text_line`
-（macOS Core Text、Windows GDI）画成一张小纹理，绑定到 `TextureId::LABEL`，不逐帧绘制，也不内置字体。
+样式由 `cat.notice_design` 选择：圆形气泡、深色胶囊、便利贴或爪印卡片。四种样式的图形始终都在 snapshot 里，未选中的不可见，
+切换样式不改变 drawable 数量。提醒里的项目名、状态和 agent 名按界面语言作为 `RenderSnapshot::labels` 下发；overlay 在文字或显示尺寸变化时用
+`bongocat-platform::draw_text_line`（macOS Core Text、Windows GDI）各画成一张小纹理，绑定到 `TextureId::label(n)`，不逐帧绘制，也不内置字体。
 
 设置项 `cat.batting`、`cat.desk_mouse`（关闭后不画小鼠标，爪子也不离开键盘）与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
 设置页只显示对它有效的项；Live2D 模型激活时不显示这三项。`cat.icon_forehead_spot` 只影响图标：macOS 运行时的

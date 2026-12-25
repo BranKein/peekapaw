@@ -21,7 +21,11 @@ resize the cat's window, its saved position and everything that depends on them.
 - The tip of its tail stays at the head and the notice grows away from it. It stands
   on the right, or on the left of a mirrored cat; if it would leave the screen there it
   changes sides, and only if neither side has room is it moved into the screen.
-- Its text is drawn again for the size in pixels it is shown at.
+- `cat.notice_design` picks one of four looks: a round bubble (the default), a dark
+  pill, a sticky note or a card with paw prints. Each writes the project first and then
+  what became of it, in the language of the app; only the bubble also has room to name
+  the agent. Without a project the agent takes its place.
+- Its text is drawn by the system, again for the size in pixels it is shown at.
 - Two windows cost more than one, so once the opening hop is over the cat and the notice
   are drawn 12 times a second, and the notice is only drawn and placed when it changed.
 

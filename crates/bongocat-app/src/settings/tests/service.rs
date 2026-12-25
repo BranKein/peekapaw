@@ -190,6 +190,7 @@ fn service_persists_and_projects_the_selected_language() {
     let base = tempdir().expect("temporary storage");
     let layout = StorageLayout::under(base.path(), crate::BUILD_ENVIRONMENT);
     let application = Application::start_with_layout(layout.clone()).expect("application start");
+    let runtime = application.runtime_client();
     let service = ApplicationSettingsService::start(application).expect("service start");
     let client = service.client();
 
@@ -209,6 +210,13 @@ fn service_persists_and_projects_the_selected_language() {
     );
     assert_eq!(updated.revision, initial.revision.saturating_add(1));
     assert_ne!(updated.config_revision, initial.config_revision);
+    // The cat's notices follow without a restart.
+    let written_in = || runtime.snapshot().model_settings.cat.locale;
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while written_in() != "zh-CN" && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(written_in(), "zh-CN");
 
     let stale = client
         .set_language_blocking(
@@ -591,6 +599,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
         batting: false,
         desk_mouse: false,
         notice_scale_percent: 150,
+        notice_design: bongocat_ui_protocol::SettingsNoticeDesign::Note,
         declined_hooks_version: 1,
         sleep_after_minutes: None,
         icon_forehead_spot: false,
@@ -661,6 +670,8 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
                 batting: false,
                 desk_mouse: false,
                 notice_scale_percent: 150,
+                notice_design: bongocat_runtime::NoticeDesign::Note,
+                locale: "en-US",
                 sleep_after: None,
             },
         }

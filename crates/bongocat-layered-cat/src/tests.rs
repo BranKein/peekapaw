@@ -604,29 +604,29 @@ fn every_event_brings_its_own_project() {
     let mut texts = Vec::new();
     for step in 0..1_500 {
         let snapshot = cat.frame(&CatInput::default(), ms(step * 16));
-        let caption = |part: &&DrawableSnapshot| part.texture_id == TextureId::LABEL;
-        let text = snapshot.notice.and_then(|notice| {
-            let side = &notice.sides[0];
-            let shown = side.drawables.iter().find(caption).expect("caption");
-            assert!(!shown.visible || side.label.is_some());
-            side.label.as_ref().map(|label| label.text.to_string())
-        });
+        let text = snapshot
+            .notice
+            .map(|notice| notice.sides[0].labels[0].text.to_string());
         if texts.last() != Some(&text) {
             texts.push(text);
         }
     }
     let name = |text: &str| Some(text.to_owned());
-    assert_eq!(texts, [name("first"), name("둘째"), None]);
+    // Without a project the agent stands for itself.
+    let expected = [name("first"), name("둘째"), name("Claude"), None];
+    assert_eq!(texts, expected);
 }
 
 /// The notice's canvas has room for it at every moment, on either side, and its tail
 /// points at the cat.
 #[test]
 fn a_notice_is_never_cut_off() {
-    for (kind, mirror) in [AgentEventKind::Finished, AgentEventKind::NeedsAttention]
-        .into_iter()
-        .flat_map(|kind| [(kind, false), (kind, true)])
-    {
+    let kinds = [AgentEventKind::Finished, AgentEventKind::NeedsAttention];
+    let cases = DESIGNS.into_iter().flat_map(|design| {
+        let sides = [false, true];
+        kinds.map(|kind| sides.map(|mirror| (design, kind, mirror)))
+    });
+    for (notice_design, kind, mirror) in cases.flatten() {
         let mut cat = preset("grey");
         cat.notify(
             AgentEvent {
@@ -640,6 +640,7 @@ fn a_notice_is_never_cut_off() {
             mirror,
             settings: CatSettings {
                 notice_scale_percent: 150,
+                notice_design,
                 ..CatSettings::default()
             },
             ..CatInput::default()
@@ -664,45 +665,79 @@ fn a_notice_is_never_cut_off() {
     }
 }
 
-/// The agent's name makes room for a project, and only for one.
+const DESIGNS: [NoticeDesign; 4] = [
+    NoticeDesign::Bubble,
+    NoticeDesign::Pill,
+    NoticeDesign::Note,
+    NoticeDesign::Paws,
+];
+
+/// Every design writes the project and what became of it, in the user's language, on
+/// its own ground, and one line does not run into the other.
 #[test]
-fn the_caption_stays_inside_the_bubble() {
-    let boxes = |project: &str| {
-        let mut cat = preset("grey");
-        let project = ProjectName::new(project);
-        let event = AgentEvent {
-            project,
-            ..CLAUDE_FINISHED
-        };
-        cat.notify(event, ms(0));
-        cat.frame(&CatInput::default(), ms(0));
-        let snapshot = cat.frame(&CatInput::default(), ms(400));
-        let side = Arc::clone(&snapshot.notice.expect("a notice").sides[0]);
-        let visible = side.drawables.iter().filter(|part| part.visible);
-        let mut boxes: Vec<[f32; 4]> = visible
-            .map(|part| {
-                let corner = |at: usize| part.vertices[at].position;
-                let ([left, top], [right, bottom]) = (corner(0), corner(2));
-                [left, top, right, bottom].map(|value| value * rig::CANVAS[0])
-            })
-            .collect();
-        boxes.reverse();
-        boxes
-    };
-    let plain = boxes("");
-    let named = boxes("peekapaw");
-    let [caption, agent, _badge, bubble] = named[..4] else {
-        panic!("four parts");
-    };
-    assert!(caption[0] > bubble[0] && caption[2] < bubble[2]);
-    assert!(
-        caption[1] <= agent[3] + 4.0,
-        "{caption:?} is under {agent:?}"
-    );
-    assert!(caption[3] > bubble[3] + 30.0, "above the bubble's tail");
-    assert_eq!(plain[1..3], named[2..4], "the bubble is the same");
-    let width = |part: [f32; 4]| part[2] - part[0];
-    assert!(width(plain[0]) > width(agent) * 1.1, "room for the project");
+fn every_design_says_which_project_and_what_happened() {
+    let grounds = ["notice_round", "notice_pill", "notice_note", "notice_card"];
+    let mut words = std::collections::BTreeSet::new();
+    for (design, ground) in DESIGNS.into_iter().zip(grounds) {
+        for event in [CLAUDE_FINISHED, CODEX_WAITS] {
+            for locale in ["ko-KR", "en-US"] {
+                let mut cat = preset("grey");
+                let project = ProjectName::new("peekapaw");
+                cat.notify(
+                    AgentEvent {
+                        project,
+                        ..event.clone()
+                    },
+                    ms(0),
+                );
+                let mut input = CatInput::default();
+                input.settings.notice_design = design;
+                input.settings.locale = locale;
+                cat.frame(&input, ms(0));
+                let notice = cat.frame(&input, ms(900)).notice.expect("a notice");
+                let side = &notice.sides[0];
+                let texts: Vec<&str> = side.labels.iter().map(|label| &*label.text).collect();
+                assert_eq!(texts[0], "peekapaw");
+                assert!(!texts[1].is_empty() && !texts[1].contains("coding_agents"));
+                words.insert(texts[1].to_owned());
+
+                let shown = |part: &&DrawableSnapshot| part.visible && part.opacity > 0.9;
+                let corners = |part: &DrawableSnapshot| {
+                    [0, 2].map(|at| part.vertices[at].position.map(|v| v * rig::CANVAS[0]))
+                };
+                let [left, top, ..] = cat.parts[ground].atlas;
+                let uv = [left / cat.texture_size[0], 1.0 - top / cat.texture_size[1]];
+                let mut parts = side.drawables.iter().filter(shown);
+                let ground = parts
+                    .find(|part| part.vertices[0].uv == uv)
+                    .map(corners)
+                    .expect("its ground");
+                let lines: Vec<_> = (0..side.labels.len())
+                    .filter_map(|index| {
+                        let id = TextureId::label(index);
+                        side.drawables
+                            .iter()
+                            .filter(shown)
+                            .find(|part| part.texture_id == id)
+                    })
+                    .map(corners)
+                    .collect();
+                assert_eq!(
+                    lines.len(),
+                    texts.iter().filter(|text| !text.is_empty()).count()
+                );
+                for (index, [from, to]) in lines.iter().enumerate() {
+                    assert!(from[0] > ground[0][0] && to[0] < ground[1][0], "{design:?}");
+                    assert!(from[1] < ground[0][1] && to[1] > ground[1][1], "{design:?}");
+                    for [next, end] in &lines[index + 1..] {
+                        let apart = to[0] <= next[0] + 1.0 || to[1] >= next[1] - 14.0;
+                        assert!(apart, "{design:?}: {to:?} {next:?} {end:?}");
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(words.len(), 12, "{words:?}");
 }
 
 /// How visible the desk mouse is.

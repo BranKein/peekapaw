@@ -53,8 +53,8 @@ pub struct RenderSnapshot {
     pub active_keys: Vec<KeyOverlay>,
     pub model_opacity: f32,
     pub mirror_horizontal: bool,
-    /// Text for the drawable with [`TextureId::LABEL`].
-    pub label: Option<TextLabel>,
+    /// Texts for the drawables with [`TextureId::label`], in that order.
+    pub labels: Vec<TextLabel>,
     pub drawables: Vec<DrawableSnapshot>,
     /// Shown beside the model, in a window of its own.
     pub notice: Option<Notice>,
@@ -80,7 +80,7 @@ pub struct Notice {
     pub sides: [Arc<RenderSnapshot>; 2],
 }
 
-/// One centred line of white text, which its drawable colours. A renderer draws it
+/// One line of white text, which its drawable colours. A renderer draws it
 /// once for the size it is shown at, and again when either changes.
 #[derive(Clone, PartialEq)]
 pub struct TextLabel {
@@ -89,6 +89,8 @@ pub struct TextLabel {
     pub width: f32,
     pub height: f32,
     pub font_size: f32,
+    /// Where it stands if there is room: `0` on the left, `1` on the right.
+    pub align: f32,
 }
 
 impl fmt::Debug for TextLabel {

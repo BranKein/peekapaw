@@ -80,13 +80,10 @@ pub fn validate_render_snapshot(
         return Err(RenderSnapshotValidationError::DuplicateDrawableId);
     }
 
+    let is_label = |id| (0..snapshot.labels.len()).any(|index| id == TextureId::label(index));
     for drawable in &snapshot.drawables {
-        let available = if drawable.texture_id == TextureId::LABEL {
-            snapshot.label.is_some() || !drawable.visible
-        } else {
-            texture_ids.contains(&drawable.texture_id)
-        };
-        if !available {
+        let id = drawable.texture_id;
+        if !texture_ids.contains(&id) && !is_label(id) {
             return Err(RenderSnapshotValidationError::MissingDrawableTexture);
         }
         if drawable

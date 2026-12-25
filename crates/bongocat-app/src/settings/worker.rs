@@ -477,7 +477,11 @@ pub(super) fn run_service(
                         .model
                         .toggle_repeated_expression,
                     ignore_pointer: settings.ignore_pointer,
-                    cat: model_settings_from_config(application.config()).cat,
+                    cat: model_settings_from_config(
+                        application.config(),
+                        application.effective_language(),
+                    )
+                    .cat,
                 };
                 let result = check_revision(&application, expected_config_revision)
                     .and_then(|()| {

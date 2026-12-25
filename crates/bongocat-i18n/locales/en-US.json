@@ -647,6 +647,23 @@
       "update": "Update",
       "test": "Test"
     },
+    "notice": {
+      "finished": "All done",
+      "attention": "Needs you",
+      "finished_note": "All done, meow!",
+      "attention_note": "Look at this, meow",
+      "finished_short": "Done",
+      "attention_short": "Look"
+    },
+    "notice_design": {
+      "label": "Notification style",
+      "options": {
+        "bubble": "Round bubble",
+        "pill": "Dark pill",
+        "note": "Sticky note",
+        "paws": "Paw card"
+      }
+    },
     "notice_scale": {
       "label": "Notification size",
       "description": "Does not change with the size of the cat."

@@ -13,11 +13,11 @@ use crate::{
     SettingsModelEntry, SettingsModelImportMonitor, SettingsModelImportOperation,
     SettingsModelImportRequest, SettingsModelKey, SettingsModelMode, SettingsModelOrigin,
     SettingsModelSettings, SettingsModelSourceCandidate, SettingsModelSourceContent,
-    SettingsMverMode, SettingsOperationId, SettingsOverlay, SettingsRandomBehavior,
-    SettingsRandomBehaviorMode, SettingsRuntimeErrorCode, SettingsShortcutBinding,
-    SettingsShortcuts, SettingsSnapshot, SettingsStartupItemState, SettingsStartupItemStatus,
-    SettingsStartupItemUnsupportedReason, SettingsTheme, SettingsWindowPlacement,
-    SettingsWindowState,
+    SettingsMverMode, SettingsNoticeDesign, SettingsOperationId, SettingsOverlay,
+    SettingsRandomBehavior, SettingsRandomBehaviorMode, SettingsRuntimeErrorCode,
+    SettingsShortcutBinding, SettingsShortcuts, SettingsSnapshot, SettingsStartupItemState,
+    SettingsStartupItemStatus, SettingsStartupItemUnsupportedReason, SettingsTheme,
+    SettingsWindowPlacement, SettingsWindowState,
 };
 use bongocat_config::ShortcutChord;
 use bongocat_platform::{

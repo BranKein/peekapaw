@@ -2,6 +2,18 @@
 
 use super::*;
 
+/// What a coding agent's notice looks like.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(any(test, feature = "schema-generation"), derive(JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum NoticeDesign {
+    #[default]
+    Bubble,
+    Pill,
+    Note,
+    Paws,
+}
+
 /// Settings of the layered cats. A Live2D model ignores them.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[cfg_attr(any(test, feature = "schema-generation"), derive(JsonSchema))]
@@ -20,6 +32,8 @@ pub struct CatConfig {
         schemars(range(min = 50, max = 200))
     )]
     pub notice_scale_percent: u16,
+    #[serde(default)]
+    pub notice_design: NoticeDesign,
     /// The version of the coding agent hooks whose update the user put off, or `0`.
     /// They are asked again about a later one.
     #[serde(default)]
@@ -51,6 +65,7 @@ impl Default for CatConfig {
             batting: true,
             desk_mouse: desk_mouse_by_default(),
             notice_scale_percent: notice_scale_by_default(),
+            notice_design: NoticeDesign::default(),
             declined_hooks_version: 0,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,

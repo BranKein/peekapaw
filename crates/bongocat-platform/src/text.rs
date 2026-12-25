@@ -3,16 +3,23 @@
 //! The system picks a font that has the characters, whatever script they are in,
 //! which is why none is bundled.
 
-/// Draw `text` centred and in white on nothing, as straight-alpha RGBA rows from
-/// the top. What does not fit ends in an ellipsis.
+/// Draw `text` in white on nothing, as straight-alpha RGBA rows from the top. What
+/// does not fit ends in an ellipsis; `align` shares out the room that is left, from
+/// `0` for text on the left to `1` for text on the right.
 ///
 /// `None` means that the system could not draw it. The text belongs to the user, so
 /// nothing here reports it.
-pub fn draw_text_line(text: &str, width: u32, height: u32, font_size: f32) -> Option<Vec<u8>> {
+pub fn draw_text_line(
+    text: &str,
+    width: u32,
+    height: u32,
+    font_size: f32,
+    align: f32,
+) -> Option<Vec<u8>> {
     if text.is_empty() || width == 0 || height == 0 || width > 4096 || height > 4096 {
         return None;
     }
-    let coverage = platform::coverage(text, width as usize, height as usize, font_size)?;
+    let coverage = platform::coverage(text, width as usize, height as usize, font_size, align)?;
     Some(
         coverage
             .into_iter()
@@ -38,6 +45,7 @@ mod platform {
         width: usize,
         height: usize,
         font_size: f32,
+        align: f32,
     ) -> Option<Vec<u8>> {
         let size = f64::from(font_size);
         let rounded = || {
@@ -101,7 +109,7 @@ mod platform {
         };
         CGContext::set_text_position(
             Some(&context),
-            ((width as f64 - advance) / 2.0).max(0.0),
+            ((width as f64 - advance) * f64::from(align)).max(0.0),
             (height as f64 - ascent - descent) / 2.0 + descent,
         );
         // SAFETY: the line and the context are alive.
@@ -121,9 +129,9 @@ mod platform {
             Graphics::Gdi::{
                 ANTIALIASED_QUALITY, BITMAPINFO, BITMAPINFOHEADER, CLIP_DEFAULT_PRECIS,
                 CreateCompatibleDC, CreateDIBSection, CreateFontW, DEFAULT_CHARSET, DIB_RGB_COLORS,
-                DT_CENTER, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, DeleteDC, DeleteObject,
-                DrawTextW, FW_BOLD, GdiFlush, GetTextExtentExPointW, GetTextExtentPoint32W, HDC,
-                HGDIOBJ, OUT_DEFAULT_PRECIS, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
+                DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, DeleteDC, DeleteObject, DrawTextW, FW_BOLD,
+                GdiFlush, GetTextExtentExPointW, GetTextExtentPoint32W, HDC, HGDIOBJ,
+                OUT_DEFAULT_PRECIS, SelectObject, SetBkMode, SetTextColor, TRANSPARENT,
             },
         },
         core::{PCWSTR, w},
@@ -161,6 +169,7 @@ mod platform {
         width: usize,
         height: usize,
         font_size: f32,
+        align: f32,
     ) -> Option<Vec<u8>> {
         let (columns, rows) = (i32::try_from(width).ok()?, i32::try_from(height).ok()?);
         // SAFETY: no arguments but an absent context.
@@ -228,8 +237,9 @@ mod platform {
         }
 
         let mut line = fitting(context, text, columns);
+        let room = (columns - measure(context, &line)).max(0);
         let mut area = RECT {
-            left: 0,
+            left: (room as f32 * align) as i32,
             top: 0,
             right: columns,
             bottom: rows,
@@ -244,7 +254,7 @@ mod platform {
                 context,
                 &mut line,
                 &raw mut area,
-                DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_NOPREFIX,
+                DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX,
             );
             let _ = GdiFlush();
             let pixels = slice::from_raw_parts(bits.cast::<[u8; 4]>(), width * height);
@@ -253,16 +263,17 @@ mod platform {
         }
     }
 
+    fn measure(context: HDC, text: &[u16]) -> i32 {
+        let mut size = SIZE::default();
+        // SAFETY: the callers' context is alive and the size writable.
+        let _ = unsafe { GetTextExtentPoint32W(context, text, &raw mut size) };
+        size.cx
+    }
+
     /// `DT_END_ELLIPSIS` would write three dots.
     fn fitting(context: HDC, text: &str, width: i32) -> Vec<u16> {
         let mut line: Vec<u16> = text.encode_utf16().collect();
-        let measure = |text: &[u16]| {
-            let mut size = SIZE::default();
-            // SAFETY: the context is alive and the size writable.
-            let _ = unsafe { GetTextExtentPoint32W(context, text, &raw mut size) };
-            size.cx
-        };
-        if measure(&line) <= width {
+        if measure(context, &line) <= width {
             return line;
         }
         let ellipsis = 0x2026;
@@ -274,7 +285,7 @@ mod platform {
                 context,
                 PCWSTR(line.as_ptr()),
                 line.len() as i32,
-                width - measure(&[ellipsis]),
+                width - measure(context, &[ellipsis]),
                 Some(&raw mut fits),
                 None,
                 &raw mut size,
@@ -301,8 +312,8 @@ mod tests {
     const HEIGHT: u32 = 56;
 
     /// The first and last column with ink.
-    fn ink(text: &str) -> (u32, u32) {
-        let pixels = draw_text_line(text, WIDTH, HEIGHT, 42.0).expect("drawn");
+    fn ink(text: &str, align: f32) -> (u32, u32) {
+        let pixels = draw_text_line(text, WIDTH, HEIGHT, 42.0, align).expect("drawn");
         assert_eq!(pixels.len(), (WIDTH * HEIGHT * 4) as usize);
         let columns: Vec<u32> = (0..WIDTH)
             .filter(|x| (0..HEIGHT).any(|y| pixels[((y * WIDTH + x) * 4 + 3) as usize] > 40))
@@ -311,7 +322,7 @@ mod tests {
     }
 
     #[test]
-    fn text_in_any_script_is_centred_and_fits() {
+    fn text_in_any_script_is_placed_and_fits() {
         for text in [
             "app",
             "고양이",
@@ -320,25 +331,27 @@ mod tests {
             "a very long project name",
             "아주아주 긴 프로젝트 이름",
         ] {
-            let (left, right) = ink(text);
+            let (left, right) = ink(text, 0.5);
             assert!(
                 left.abs_diff(WIDTH - 1 - right) < 24,
                 "{text}: {left}..{right}"
             );
         }
-        let (left, right) = ink("app");
-        assert!(right - left < WIDTH / 2);
+        let (left, right) = ink("app", 0.0);
+        assert!(left < 12 && right < WIDTH / 2);
+        let (left, right) = ink("app", 1.0);
+        assert!(left > WIDTH / 2 && right > WIDTH - 12);
     }
 
     #[test]
     fn different_text_looks_different_and_nothing_is_refused() {
-        let draw = |text| draw_text_line(text, WIDTH, HEIGHT, 42.0);
+        let draw = |text| draw_text_line(text, WIDTH, HEIGHT, 42.0, 0.5);
         assert_ne!(
             draw("고"),
             draw("양"),
             "both would be the same box without a font"
         );
         assert_eq!(draw(""), None);
-        assert_eq!(draw_text_line("a", 0, HEIGHT, 42.0), None);
+        assert_eq!(draw_text_line("a", 0, HEIGHT, 42.0, 0.5), None);
     }
 }

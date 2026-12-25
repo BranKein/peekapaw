@@ -29,8 +29,8 @@ pub(crate) struct GpuModel {
     pub(crate) mirror_horizontal: bool,
     pub(crate) active_keys: Vec<KeyOverlay>,
     pub(crate) masked_drawable_count: usize,
-    /// What the texture [`TextureId::LABEL`] shows, and at which scale.
-    pub(crate) label: Option<(TextLabel, f32)>,
+    /// What the textures [`TextureId::label`] show, and at which scale.
+    pub(crate) labels: Vec<(TextLabel, f32)>,
     pub(crate) shape: Shape,
     /// The plugin layer, drawn as one quad above every other layer.
     pub(crate) plugin_layer: Option<PluginLayer>,
@@ -263,30 +263,37 @@ impl GpuModel {
                 .iter()
                 .filter(|drawable| !drawable.masks.is_empty())
                 .count(),
-            label: None,
+            labels: Vec::new(),
             shape,
             plugin_layer: None,
         };
-        model.sync_label(device, snapshot, drawable_width);
+        model.sync_labels(device, snapshot, drawable_width);
         Ok(model)
     }
 
-    /// Draw the snapshot's text when it or its size changed. A new texture each time,
+    /// Draw each of the snapshot's texts when it or its size changed. A new texture each time,
     /// because the GPU may still read the last one. Text the system cannot draw is
     /// left out.
-    fn sync_label(&mut self, device: &Device, snapshot: &RenderSnapshot, drawable_width: u64) {
+    fn sync_labels(&mut self, device: &Device, snapshot: &RenderSnapshot, drawable_width: u64) {
         let scale = drawable_width as f32 / snapshot.canvas.width;
-        let label = snapshot.label.clone().map(|label| (label, scale));
-        if self.label == label {
-            return;
+        let labels: Vec<_> = snapshot
+            .labels
+            .iter()
+            .map(|it| (it.clone(), scale))
+            .collect();
+        for index in 0..labels.len().max(self.labels.len()) {
+            if self.labels.get(index) == labels.get(index) {
+                continue;
+            }
+            let id = TextureId::label(index);
+            self.textures.remove(&id);
+            if let Some((label, scale)) = labels.get(index) {
+                let (width, height, pixels) = label_pixels(label, *scale);
+                let texture = create_texture(device, width, height, &pixels);
+                self.textures.insert(id, texture);
+            }
         }
-        self.textures.remove(&TextureId::LABEL);
-        self.label = label;
-        if let Some((label, scale)) = &self.label {
-            let (width, height, pixels) = label_pixels(label, *scale);
-            let texture = create_texture(device, width, height, &pixels);
-            self.textures.insert(TextureId::LABEL, texture);
-        }
+        self.labels = labels;
     }
 
     pub(crate) fn sync_snapshot(
@@ -350,7 +357,7 @@ impl GpuModel {
         self.active_keys.clone_from(&snapshot.active_keys);
         self.model_opacity = snapshot.model_opacity;
         self.mirror_horizontal = snapshot.mirror_horizontal;
-        self.sync_label(device, snapshot, drawable_width);
+        self.sync_labels(device, snapshot, drawable_width);
         Ok(())
     }
 

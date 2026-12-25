@@ -647,6 +647,23 @@
       "update": "Mettre à jour",
       "test": "Tester"
     },
+    "notice": {
+      "finished": "C’est fini",
+      "attention": "À vérifier",
+      "finished_note": "Fini, miaou !",
+      "attention_note": "Regarde, miaou",
+      "finished_short": "Fini",
+      "attention_short": "À voir"
+    },
+    "notice_design": {
+      "label": "Style des notifications",
+      "options": {
+        "bubble": "Bulle ronde",
+        "pill": "Pilule sombre",
+        "note": "Pense-bête",
+        "paws": "Carte à pattes"
+      }
+    },
     "notice_scale": {
       "label": "Taille de la notification",
       "description": "Ne change pas avec la taille du chat."

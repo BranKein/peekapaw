@@ -647,6 +647,23 @@
       "update": "更新",
       "test": "测试"
     },
+    "notice": {
+      "finished": "完成了",
+      "attention": "请看一下",
+      "finished_note": "做完了喵！",
+      "attention_note": "来看看喵",
+      "finished_short": "完成",
+      "attention_short": "查看"
+    },
+    "notice_design": {
+      "label": "通知样式",
+      "options": {
+        "bubble": "圆形气泡",
+        "pill": "深色胶囊",
+        "note": "便利贴",
+        "paws": "爪印卡片"
+      }
+    },
     "notice_scale": {
       "label": "通知大小",
       "description": "不随猫咪的大小变化。"

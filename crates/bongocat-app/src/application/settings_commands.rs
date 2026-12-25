@@ -124,6 +124,13 @@ impl Application {
         self.config = next_config;
         self.config_revision = Some(next_revision);
         self.sync_plugin_language();
+        // The cat's notices are written in it, too.
+        self.runtime
+            .client()
+            .send(RuntimeCommand::SetModelSettings(
+                model_settings_from_config(&self.config, self.effective_language()),
+            ))
+            .map_err(ApplicationError::RuntimeCommand)?;
         Ok(())
     }
 
@@ -306,7 +313,13 @@ impl Application {
             .runtime
             .client()
             .send(RuntimeCommand::SetModelSettings(
-                model_settings_from_config(&next_config),
+                model_settings_from_config(
+                    &next_config,
+                    next_config
+                        .appearance
+                        .language
+                        .resolve(self.system_language),
+                ),
             ))
             .map_err(ApplicationError::RuntimeCommand);
         // The configuration is the source of truth and the commit already landed,
@@ -328,7 +341,13 @@ impl Application {
             .runtime
             .client()
             .send(RuntimeCommand::SetModelSettings(
-                model_settings_from_config(&next_config),
+                model_settings_from_config(
+                    &next_config,
+                    next_config
+                        .appearance
+                        .language
+                        .resolve(self.system_language),
+                ),
             ))
             .map_err(ApplicationError::RuntimeCommand);
         // The configuration is the source of truth and the commit already landed,
@@ -529,7 +548,13 @@ impl Application {
             .runtime
             .client()
             .send(RuntimeCommand::SetModelSettings(
-                model_settings_from_config(&next_config),
+                model_settings_from_config(
+                    &next_config,
+                    next_config
+                        .appearance
+                        .language
+                        .resolve(self.system_language),
+                ),
             ))
             .map_err(ApplicationError::RuntimeCommand);
         self.config = next_config;

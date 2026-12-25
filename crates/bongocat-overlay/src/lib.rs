@@ -61,9 +61,9 @@ const MAX_OVERLAY_WINDOW_DIMENSION: u32 = 16_384;
 pub(crate) fn label_pixels(label: &TextLabel, scale: f32) -> (u32, u32, Vec<u8>) {
     let [width, height] = [label.width, label.height].map(|side| (side * scale).ceil() as u32);
     let [width, height] = [width.max(1), height.max(1)];
-    let pixels =
-        bongocat_platform::draw_text_line(&label.text, width, height, label.font_size * scale)
-            .unwrap_or_else(|| vec![0; width as usize * height as usize * 4]);
+    let size = label.font_size * scale;
+    let pixels = bongocat_platform::draw_text_line(&label.text, width, height, size, label.align)
+        .unwrap_or_else(|| vec![0; width as usize * height as usize * 4]);
     (width, height, pixels)
 }
 

@@ -909,6 +909,7 @@ name = "bongocat-layered-cat"
 version = "2.4.1"
 dependencies = [
  "bongocat-agent-events",
+ "bongocat-i18n",
  "bongocat-live2d-render",
  "bongocat-model",
  "bongocat-render",

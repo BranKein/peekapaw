@@ -25,7 +25,7 @@ transport that needs no authentication and no port.
 - Nothing says that the user granted a permission. `PostToolUse` would, for a process
   after every tool call. A session that asked for something therefore keeps counting as
   working until one of the events above ends it, though it may just wait for the user.
-- The bubble names the project under the agent. The command walks up from the payload's
+- The notice names the project first. The command walks up from the payload's
   `cwd` to the nearest `.git` and takes that folder's name, or the main repository's if
   `.git` is a worktree's file, so T3 Code's worktrees show the project. Without a
   repository it is the name of `cwd` itself; the home folder and the root are no

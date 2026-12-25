@@ -60,6 +60,65 @@ fn actions(state: SettingsCodingAgentState) -> &'static [(bool, &'static str)] {
     }
 }
 
+/// Each with the name it has in the catalog.
+pub(super) const NOTICE_DESIGNS: [(&str, SettingsNoticeDesign); 4] = [
+    (
+        "coding_agents.notice_design.options.bubble",
+        SettingsNoticeDesign::Bubble,
+    ),
+    (
+        "coding_agents.notice_design.options.pill",
+        SettingsNoticeDesign::Pill,
+    ),
+    (
+        "coding_agents.notice_design.options.note",
+        SettingsNoticeDesign::Note,
+    ),
+    (
+        "coding_agents.notice_design.options.paws",
+        SettingsNoticeDesign::Paws,
+    ),
+];
+
+/// A row with a menu for one of the cat's settings.
+fn choice<T: Copy + PartialEq + 'static, const N: usize>(
+    view: &Entity<SettingsView>,
+    locale: &str,
+    label: &str,
+    options: [(&'static str, T); N],
+    field: fn(&mut SettingsCat) -> &mut T,
+) -> SettingItem {
+    let labels = options
+        .iter()
+        .map(|(name, _)| ((*name).into(), bongocat_i18n::text(locale, name).into()))
+        .collect();
+    let (shown, changed) = (view.clone(), view.clone());
+    SettingItem::new(
+        bongocat_i18n::text(locale, label),
+        SettingField::dropdown(
+            labels,
+            move |app| {
+                let snapshot = shown.read(app).snapshot.as_ref();
+                let mut cat = snapshot.map_or_else(SettingsCat::default, |s| s.cat);
+                let now = *field(&mut cat);
+                let option = options.iter().find(|(_, value)| *value == now);
+                option.map_or("", |(name, _)| name).into()
+            },
+            move |name, app| {
+                let option = options.iter().find(|(option, _)| *option == name.as_ref());
+                changed.update(app, |view, cx| {
+                    if let Some((_, value)) = option
+                        && let Some(mut cat) = view.snapshot.as_ref().map(|snapshot| snapshot.cat)
+                    {
+                        *field(&mut cat) = *value;
+                        view.set_cat(cat, cx);
+                    }
+                });
+            },
+        ),
+    )
+}
+
 pub(super) fn group(
     view: &Entity<SettingsView>,
     statuses: Option<&[SettingsCodingAgentStatus]>,
@@ -153,9 +212,16 @@ pub(super) fn group(
         locale,
         "coding_agents.notice_scale.description",
     ));
+    let design = choice(
+        view,
+        locale,
+        "coding_agents.notice_design.label",
+        NOTICE_DESIGNS,
+        |cat| &mut cat.notice_design,
+    );
     SettingGroup::new().items(
         rows.into_iter()
-            .chain([size, test])
+            .chain([design, size, test])
             .map(|row| row.keywords(keywords.clone())),
     )
 }

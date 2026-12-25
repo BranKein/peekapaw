@@ -18,8 +18,11 @@ impl fmt::Display for DrawableId {
 pub struct TextureId(pub(crate) usize);
 
 impl TextureId {
-    /// The picture a renderer makes of [`RenderSnapshot::label`].
-    pub const LABEL: Self = Self(usize::MAX);
+    /// The picture a renderer makes of one of [`RenderSnapshot::labels`]. These count
+    /// down from the top, where no model's own textures are.
+    pub const fn label(index: usize) -> Self {
+        Self(usize::MAX - index)
+    }
 
     pub const fn new(index: usize) -> Self {
         Self(index)

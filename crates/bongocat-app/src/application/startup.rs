@@ -305,7 +305,10 @@ impl Application {
             .ok_or(ApplicationError::RuntimeDidNotPublish)?;
         let sequence = client
             .send(RuntimeCommand::SetModelSettings(
-                model_settings_from_config(&config),
+                model_settings_from_config(
+                    &config,
+                    config.appearance.language.resolve(system_language),
+                ),
             ))
             .map_err(ApplicationError::RuntimeCommand)?;
         client

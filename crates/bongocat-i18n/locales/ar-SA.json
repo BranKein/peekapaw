@@ -647,6 +647,23 @@
       "update": "تحديث",
       "test": "اختبار"
     },
+    "notice": {
+      "finished": "اكتمل العمل",
+      "attention": "يحتاج إليك",
+      "finished_note": "انتهيت، مياو!",
+      "attention_note": "انظر هنا، مياو",
+      "finished_short": "تم",
+      "attention_short": "انظر"
+    },
+    "notice_design": {
+      "label": "نمط الإشعار",
+      "options": {
+        "bubble": "فقاعة مستديرة",
+        "pill": "كبسولة داكنة",
+        "note": "ورقة ملاحظات",
+        "paws": "بطاقة آثار الأقدام"
+      }
+    },
     "notice_scale": {
       "label": "حجم الإشعار",
       "description": "لا يتغير بتغير حجم القطة."

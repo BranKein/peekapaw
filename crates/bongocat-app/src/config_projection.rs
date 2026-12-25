@@ -6,7 +6,8 @@
 //! than a setting that quietly stops doing anything.
 
 use bongocat_config::{
-    CatConfig, ConfigError, LoggingConfig, LoggingLevel, NativeConfig, RandomBehaviorMode,
+    CatConfig, ConfigError, Language, LoggingConfig, LoggingLevel, NativeConfig, NoticeDesign,
+    RandomBehaviorMode,
 };
 use bongocat_input::GamepadAxisSettings;
 use bongocat_log::{LogLevel as RuntimeLogLevel, LogSettings as RuntimeLogSettings};
@@ -14,7 +15,7 @@ use bongocat_runtime::{
     CatSettings, CursorSettings, ModelSettings, OverlaySettings,
     RandomBehaviorMode as RuntimeRandomBehaviorMode, RandomBehaviorSettings,
 };
-use bongocat_ui_protocol::SettingsRandomBehaviorMode;
+use bongocat_ui_protocol::{SettingsNoticeDesign, SettingsRandomBehaviorMode};
 use std::time::Duration;
 
 pub(crate) const fn runtime_log_level(level: LoggingLevel) -> RuntimeLogLevel {
@@ -88,7 +89,11 @@ pub(crate) const fn cursor_settings_from_config(config: &NativeConfig) -> Cursor
     }
 }
 
-pub(crate) const fn model_settings_from_config(config: &NativeConfig) -> ModelSettings {
+/// `language` is what a notice is written in.
+pub(crate) const fn model_settings_from_config(
+    config: &NativeConfig,
+    language: Language,
+) -> ModelSettings {
     ModelSettings {
         mirror: config.model.mirror,
         mirror_pointer_tracking_horizontal: config.model.mirror_pointer_tracking_horizontal,
@@ -103,6 +108,13 @@ pub(crate) const fn model_settings_from_config(config: &NativeConfig) -> ModelSe
             batting: config.cat.batting,
             desk_mouse: config.cat.desk_mouse,
             notice_scale_percent: config.cat.notice_scale_percent,
+            notice_design: match config.cat.notice_design {
+                NoticeDesign::Bubble => bongocat_runtime::NoticeDesign::Bubble,
+                NoticeDesign::Pill => bongocat_runtime::NoticeDesign::Pill,
+                NoticeDesign::Note => bongocat_runtime::NoticeDesign::Note,
+                NoticeDesign::Paws => bongocat_runtime::NoticeDesign::Paws,
+            },
+            locale: language.code(),
             sleep_after: match config.cat.sleep_after_minutes {
                 Some(minutes) => Some(Duration::from_secs(minutes as u64 * 60)),
                 None => None,
@@ -118,6 +130,12 @@ pub(crate) const fn cat_config_from_settings(
         batting: settings.batting,
         desk_mouse: settings.desk_mouse,
         notice_scale_percent: settings.notice_scale_percent,
+        notice_design: match settings.notice_design {
+            SettingsNoticeDesign::Bubble => NoticeDesign::Bubble,
+            SettingsNoticeDesign::Pill => NoticeDesign::Pill,
+            SettingsNoticeDesign::Note => NoticeDesign::Note,
+            SettingsNoticeDesign::Paws => NoticeDesign::Paws,
+        },
         declined_hooks_version: settings.declined_hooks_version,
         sleep_after_minutes: settings.sleep_after_minutes,
         icon_forehead_spot: settings.icon_forehead_spot,
@@ -131,6 +149,12 @@ pub(crate) const fn settings_cat_from_config(
         batting: config.batting,
         desk_mouse: config.desk_mouse,
         notice_scale_percent: config.notice_scale_percent,
+        notice_design: match config.notice_design {
+            NoticeDesign::Bubble => SettingsNoticeDesign::Bubble,
+            NoticeDesign::Pill => SettingsNoticeDesign::Pill,
+            NoticeDesign::Note => SettingsNoticeDesign::Note,
+            NoticeDesign::Paws => SettingsNoticeDesign::Paws,
+        },
         declined_hooks_version: config.declined_hooks_version,
         sleep_after_minutes: config.sleep_after_minutes,
         icon_forehead_spot: config.icon_forehead_spot,

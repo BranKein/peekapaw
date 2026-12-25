@@ -1,5 +1,15 @@
 //! peekapaw's own cats, and the coding agents they react to.
 
+/// What a coding agent's notice looks like.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SettingsNoticeDesign {
+    #[default]
+    Bubble,
+    Pill,
+    Note,
+    Paws,
+}
+
 /// The habits of the layered cats and the icon that shows them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SettingsCat {
@@ -8,6 +18,7 @@ pub struct SettingsCat {
     pub desk_mouse: bool,
     /// The size of a coding agent's notice, whatever the size of the cat.
     pub notice_scale_percent: u16,
+    pub notice_design: SettingsNoticeDesign,
     /// The version of the agent hooks whose update the user put off, or `0`.
     pub declined_hooks_version: u32,
     /// Minutes without input until the cat falls asleep, or `None` for never.
@@ -21,6 +32,7 @@ impl Default for SettingsCat {
             batting: true,
             desk_mouse: true,
             notice_scale_percent: 100,
+            notice_design: SettingsNoticeDesign::default(),
             declined_hooks_version: 0,
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,

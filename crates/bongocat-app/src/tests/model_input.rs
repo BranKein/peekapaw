@@ -893,7 +893,8 @@ fn a_chord_draws_one_overlay_per_key_with_the_newest_on_top() {
     let collapsed = wait_for_render_frame(&consumer, expect_names(&["KeyD"]));
     assert_eq!(overlay_names(&collapsed.snapshot), vec!["KeyD".to_owned()]);
 
-    let mut settings = model_settings_from_config(application.config());
+    let mut settings =
+        model_settings_from_config(application.config(), application.effective_language());
     settings.show_all_pressed_keys = true;
     application
         .set_model_settings(settings)

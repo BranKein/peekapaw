@@ -28,7 +28,7 @@ use model::*;
 // glob would also carry the crate-private helpers, and a `pub` glob cannot
 // widen them.
 pub use appearance::{AppearanceConfig, Language, Theme};
-pub use cat::CatConfig;
+pub use cat::{CatConfig, NoticeDesign};
 pub use input::{GamepadInputConfig, InputConfig, MouseInputConfig};
 pub use logging::{LoggingConfig, LoggingLevel};
 pub use model::{

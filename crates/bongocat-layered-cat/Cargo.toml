@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 bongocat-agent-events.workspace = true
+bongocat-i18n.workspace = true
 bongocat-live2d-render.workspace = true
 bongocat-model.workspace = true
 bongocat-render.workspace = true

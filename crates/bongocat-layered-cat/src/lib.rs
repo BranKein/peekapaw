@@ -16,13 +16,14 @@ mod rig;
 mod tests;
 
 pub use motion::Pose;
+pub use notice::NoticeDesign;
 
 use bongocat_agent_events::{AgentEvent, ProjectName};
 use bongocat_live2d_render::prepare_render_resources;
 use bongocat_model::CommittedModel;
 use bongocat_render::{
     BlendMode, CanvasInfo, DrawableDynamicFlags, DrawableId, DrawableSnapshot, ModelBounds, Notice,
-    RenderResources, RenderSnapshot, TextLabel, TextureId, Vertex,
+    RenderResources, RenderSnapshot, TextureId, Vertex,
 };
 use motion::Motion;
 use rig::{Mesh, Placement, Rig};
@@ -93,6 +94,9 @@ pub struct CatSettings {
     pub desk_mouse: bool,
     /// The size of a coding agent's notice, whatever the size of the cat.
     pub notice_scale_percent: u16,
+    pub notice_design: NoticeDesign,
+    /// The catalog a notice takes its words from.
+    pub locale: &'static str,
     /// How long nothing happens before the cat sleeps, or `None` for never.
     pub sleep_after: Option<Duration>,
 }
@@ -103,6 +107,8 @@ impl Default for CatSettings {
             batting: true,
             desk_mouse: true,
             notice_scale_percent: 100,
+            notice_design: NoticeDesign::default(),
+            locale: "en-US",
             sleep_after: Some(Duration::from_secs(60)),
         }
     }
@@ -355,31 +361,32 @@ impl LayeredCat {
 
     fn notice(&self, input: &CatInput, now: Duration) -> Option<Notice> {
         let (event, age) = self.motion.event(now)?;
-        let placements = notice::place(event, age);
-        let [_, _, width, height] = notice::PROJECT_RECT;
-        let label = event.project.as_ref().map(|project| TextLabel {
-            text: project.text(),
-            width,
-            height,
-            font_size: notice::PROJECT_FONT,
-        });
+        let settings = input.settings;
+        let picture = notice::picture(event, age, settings.notice_design, settings.locale);
         let side = |mirror| {
-            let mut side = self.picture(&placements, mirror, (notice::ORIGIN, notice::CANVAS));
-            side.label.clone_from(&label);
+            let view = (notice::ORIGIN, notice::CANVAS);
+            let mut side = self.picture(&picture.placements, mirror, view);
+            side.labels.clone_from(&picture.labels);
+            if mirror {
+                // Writing keeps to the side its mirrored place is on.
+                for label in &mut side.labels {
+                    label.align = 1.0 - label.align;
+                }
+            }
             Arc::new(side)
         };
         let share = |[x, y]: [f32; 2]| {
             let ([left, top], [width, height]) = (notice::ORIGIN, notice::CANVAS);
             [(x - left) / width, (y - top) / height]
         };
-        let [x, y] = notice::TIP;
+        let [x, y] = picture.layout.tip;
         let x = if input.mirror { rig::CANVAS[0] - x } else { x };
-        let [left, top, right, bottom] = notice::BODY;
+        let [left, top, right, bottom] = picture.layout.body;
         let ([left, top], [right, bottom]) = (share([left, top]), share([right, bottom]));
         Some(Notice {
-            scale_percent: input.settings.notice_scale_percent,
+            scale_percent: settings.notice_scale_percent,
             anchor: [x / rig::CANVAS[0], y / rig::CANVAS[1]],
-            tip: share(notice::TIP),
+            tip: share(picture.layout.tip),
             body: [left, top, right, bottom],
             prefers_left: input.mirror,
             sides: [side(false), side(true)],
@@ -407,7 +414,7 @@ impl LayeredCat {
             active_keys: Vec::new(),
             model_opacity: 1.0,
             mirror_horizontal: mirror,
-            label: None,
+            labels: Vec::new(),
             drawables: placements
                 .iter()
                 .enumerate()
@@ -424,18 +431,17 @@ impl LayeredCat {
         mirror: bool,
         (origin, size): ([f32; 2], [f32; 2]),
     ) -> DrawableSnapshot {
-        let project = placement.part == notice::PROJECT;
-        let (part, texture_size) = if project {
+        let (part, texture_size, texture_id) = if let Mesh::Line(index, rect) = placement.mesh {
             let atlas = [0.0, 0.0, 1.0, 1.0];
-            let rect = notice::PROJECT_RECT;
-            (Part { rect, atlas }, [1.0, 1.0])
+            (Part { rect, atlas }, [1.0, 1.0], TextureId::label(index))
         } else {
-            (self.parts[placement.part], self.texture_size)
+            let part = self.parts[placement.part];
+            (part, self.texture_size, TextureId::new(0))
         };
         let [left, top, width, height] = part.rect;
         let [atlas_x, atlas_y, atlas_width, atlas_height] = part.atlas;
         let (points, indices) = match &placement.mesh {
-            Mesh::Quad => quad(left, top, width, height),
+            Mesh::Quad | Mesh::Line(..) => quad(left, top, width, height),
             Mesh::Ribbon(center) => ribbon(center, width, height),
         };
         // Writing must stay readable when the whole cat is mirrored.
@@ -452,16 +458,12 @@ impl LayeredCat {
             },
             render_order: placement.order,
             visible: placement.opacity > 0.0,
-            texture_id: if project {
-                TextureId::LABEL
-            } else {
-                TextureId::new(0)
-            },
+            texture_id,
             opacity: placement.opacity.clamp(0.0, 1.0),
             blend_mode: BlendMode::Normal,
             double_sided: true,
             inverted_mask: false,
-            multiply_color: if project { notice::INK } else { [1.0; 4] },
+            multiply_color: placement.tint,
             screen_color: [0.0; 4],
             masks: Vec::new(),
             vertices: points

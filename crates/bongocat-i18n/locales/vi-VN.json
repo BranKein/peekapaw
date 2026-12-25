@@ -647,6 +647,23 @@
       "update": "Cập nhật",
       "test": "Thử"
     },
+    "notice": {
+      "finished": "Xong rồi",
+      "attention": "Hãy xem nhé",
+      "finished_note": "Xong rồi, meo!",
+      "attention_note": "Xem này, meo",
+      "finished_short": "Xong",
+      "attention_short": "Xem"
+    },
+    "notice_design": {
+      "label": "Kiểu thông báo",
+      "options": {
+        "bubble": "Bong bóng tròn",
+        "pill": "Viên thuốc tối",
+        "note": "Giấy ghi chú",
+        "paws": "Thẻ dấu chân"
+      }
+    },
     "notice_scale": {
       "label": "Kích thước thông báo",
       "description": "Không thay đổi theo kích thước của mèo."

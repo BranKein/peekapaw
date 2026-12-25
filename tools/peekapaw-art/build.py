@@ -105,9 +105,9 @@ def fade(name, color, top, bottom):
 HEART = "M420 96c-9 -20 -36 -10 -28 11c5 12 19 18 28 27c9 -9 23 -15 28 -27c8 -21 -19 -31 -28 -11z"
 
 
-def label(text):
-    # Outlined by the rasterizer from a system font; plain text, not a logo.
-    return f'<text x="540" y="66" text-anchor="middle" font-family="Arial Rounded MT Bold" font-size="31" fill="{INK}">{text}</text>'
+def noticed(outline, fill):
+    """A notice with its shadow."""
+    return f'<path d="{outline}" fill="#1c2340" opacity=".14" transform="translate(0 5)"/><path d="{outline}" fill="{fill}"/>'
 
 
 def parts(cat):
@@ -330,14 +330,17 @@ def parts(cat):
         # Drawn with a light edge so it reads on a dark desktop as well.
         "z": ((276, 276, 48, 48), f'<path d="M286 286H313L287 314H314" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>'
                                   f'<path d="M286 286H313L287 314H314" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'),
-        "bubble": ((388, 8, 250, 126), "".join(
-            f'<path transform="translate(0 {dy})" d="M424 14H606C622 14 632 24 632 40V70C632 86 622 96 606 96H444C434 110 418 122 396 126C406 116 411 106 412 95C402 91 398 82 398 70V40C398 24 408 14 424 14Z" {style}/>'
-            for dy, style in ((4, 'fill="#000" opacity=".13"'), (0, f'fill="#fff"')))),
-        "badge_finished": ((408, 32, 46, 46), f'{ellipse(431, 55, 20, 20, "#4dbb8b")}<path d="M422 56L428.500 62.500L441 49" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>'),
-        "badge_attention": ((408, 32, 46, 46), f'{ellipse(431, 55, 20, 20, "#f0913a")}<path d="M431 44V57" stroke="#fff" stroke-width="6" stroke-linecap="round"/>{ellipse(431, 66, 3.6, 3.6, "#fff")}'),
-        "label_claude": ((460, 34, 164, 46), label("Claude")),
-        "label_codex": ((460, 34, 164, 46), label("Codex")),
-        "label_t3": ((460, 34, 164, 46), label("T3 Code")),
+        # The notices stand where they belong beside the head. All writing is the system's.
+        "notice_round": ((394, 6, 306, 156), noticed("M430 12H664a30 30 0 0 1 30 30V84a30 30 0 0 1 -30 30H462C446 132 424 146 402 150C416 138 422 124 422 108a30 30 0 0 1 -22 -28V42a30 30 0 0 1 30 -30Z", "#fff")),
+        "notice_pill": ((378, 30, 328, 110), noticed("M425 34H671a29 29 0 0 1 0 58H425a29 29 0 0 1 0 -58Z", "#2b2733") + ellipse(402, 112, 8, 8, "#2b2733") + ellipse(388, 130, 4.5, 4.5, "#2b2733")),
+        # The rig colors it by what it says; the tape keeps its own color.
+        "notice_note": ((410, 20, 240, 142), '<path d="M414 24H640V128L618 150H414Z" fill="#1c2340" opacity=".13" transform="translate(4 6)"/>'
+                                             '<path d="M414 24H640V128L618 150H414Z" fill="#fff"/><path d="M640 128H618V150Z" opacity=".12"/>'),
+        "note_tape": ((486, 6, 82, 34), '<rect x="490" y="10" width="74" height="26" rx="3" fill="#ff9d8c" opacity=".75"/>'),
+        "notice_card": ((380, 6, 294, 146), noticed("M422 12H644a24 24 0 0 1 24 24V104a24 24 0 0 1 -24 24H424L384 142L398 104V36a24 24 0 0 1 24 -24Z", "#fff")),
+        "badge_finished": ((276, 276, 48, 48), f'{ellipse(X, X, 21, 21, "#3fb27f")}<path d="M291.2 300.8l6.3 6.700l11.800 -13.400" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
+        "badge_attention": ((276, 276, 48, 48), f'{ellipse(X, X, 21, 21, "#f0913a")}<path d="M300 289.500V301" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/>{ellipse(X, 310, 3.2, 3.2, "#fff")}'),
+        "print": ((280, 280, 40, 40), ellipse(X, 305, 9, 7.5, "#fff") + "".join(ellipse(X + x, X + y, r, r, "#fff") for x, y, r in ((-10, -4, 4), (-3.6, -9, 4.2), (3.6, -9, 4.2), (10, -4, 4)))),
     }, {"head": [hw, hh], "ear": cat["eh"], "body": bw, "eye": ex, **EYES[cat["eye"]]}
 
 

@@ -647,6 +647,23 @@
       "update": "Обновить",
       "test": "Проверить"
     },
+    "notice": {
+      "finished": "Всё готово",
+      "attention": "Проверьте",
+      "finished_note": "Готово, мяу!",
+      "attention_note": "Глянь, мяу",
+      "finished_short": "Готово",
+      "attention_short": "Проверь"
+    },
+    "notice_design": {
+      "label": "Вид уведомления",
+      "options": {
+        "bubble": "Круглый пузырь",
+        "pill": "Тёмная капсула",
+        "note": "Стикер",
+        "paws": "Карточка с лапками"
+      }
+    },
     "notice_scale": {
       "label": "Размер уведомления",
       "description": "Не зависит от размера кота."

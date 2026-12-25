@@ -42,6 +42,7 @@ pub use bongocat_input::{ModifierKey, PressedModifiers};
 pub use build::{DIAGNOSTICS_EXPORT_FORMAT_VERSION, SettingsBuildEnvironment, SettingsBuildInfo};
 pub use cat::{
     SettingsCat, SettingsCodingAgent, SettingsCodingAgentState, SettingsCodingAgentStatus,
+    SettingsNoticeDesign,
 };
 pub use client::SettingsClient;
 pub use command::{SettingsApplicationShortcut, SettingsCommand, SettingsReply};

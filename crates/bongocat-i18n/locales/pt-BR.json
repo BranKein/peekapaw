@@ -647,6 +647,23 @@
       "update": "Atualizar",
       "test": "Testar"
     },
+    "notice": {
+      "finished": "Tudo pronto",
+      "attention": "Confira aqui",
+      "finished_note": "Pronto, miau!",
+      "attention_note": "Olha isso, miau",
+      "finished_short": "Pronto",
+      "attention_short": "Confira"
+    },
+    "notice_design": {
+      "label": "Estilo da notificação",
+      "options": {
+        "bubble": "Balão redondo",
+        "pill": "Pílula escura",
+        "note": "Bilhete adesivo",
+        "paws": "Cartão de patinhas"
+      }
+    },
     "notice_scale": {
       "label": "Tamanho da notificação",
       "description": "Não muda com o tamanho do gato."

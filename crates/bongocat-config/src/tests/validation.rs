@@ -1215,6 +1215,8 @@ fn a_document_written_before_the_notice_size_gets_the_usual_one() {
     let (mut config, _) = parse_config(old).expect("existing v1 configuration");
     assert_eq!(config.cat.notice_scale_percent, 100);
     assert_eq!(config.cat.declined_hooks_version, 0);
+    assert_eq!(config.cat.notice_design, NoticeDesign::Bubble);
+    config.cat.notice_design = NoticeDesign::Paws;
     for (percent, valid) in [(49, false), (50, true), (200, true), (201, false)] {
         config.cat.notice_scale_percent = percent;
         let bytes = serde_json::to_vec(&config).expect("serialize configuration");

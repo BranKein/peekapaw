@@ -13,7 +13,7 @@ use std::{f32::consts::TAU, time::Duration};
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
 
 /// Every part the rig draws; a layer list without one of them is refused.
-pub(crate) const PARTS: [&str; 66] = [
+pub(crate) const PARTS: [&str; 68] = [
     "tail",
     "tail_wrapped",
     "hind",
@@ -49,12 +49,14 @@ pub(crate) const PARTS: [&str; 66] = [
     "heart",
     "sparkle",
     "z",
-    "bubble",
+    "notice_round",
+    "notice_pill",
+    "notice_note",
+    "note_tape",
+    "notice_card",
     "badge_finished",
     "badge_attention",
-    "label_claude",
-    "label_codex",
-    "label_t3",
+    "print",
     "ear_folded_left",
     "ear_folded_right",
     "ear_back_left",
@@ -199,6 +201,8 @@ pub(crate) enum Mesh {
     Quad,
     /// A straight strip bent along these points.
     Ribbon(Vec<[f32; 2]>),
+    /// One of the snapshot's texts, in this box.
+    Line(usize, [f32; 4]),
 }
 
 #[derive(Clone, Debug)]
@@ -209,6 +213,8 @@ pub(crate) struct Placement {
     pub(crate) opacity: f32,
     pub(crate) order: i32,
     pub(crate) is_text: bool,
+    /// What the part's own colors are multiplied by.
+    pub(crate) tint: [f32; 4],
 }
 
 /// A front leg: the curve from the shoulder to the ankle, then the paw.
@@ -1712,6 +1718,7 @@ impl Scene {
             opacity,
             order: self.0.len() as i32,
             is_text: false,
+            tint: [1.0; 4],
         });
     }
 
@@ -1725,6 +1732,26 @@ impl Scene {
         self.add(part, transform, opacity);
         if let Some(placement) = self.0.last_mut() {
             placement.mesh = Mesh::Ribbon(center);
+        }
+    }
+
+    /// Color the part that was added last.
+    pub(crate) fn tint(&mut self, tint: [f32; 4]) {
+        if let Some(placement) = self.0.last_mut() {
+            placement.tint = tint;
+        }
+    }
+
+    pub(crate) fn add_line(
+        &mut self,
+        index: usize,
+        rect: [f32; 4],
+        transform: Transform,
+        opacity: f32,
+    ) {
+        self.add_text("", transform, opacity);
+        if let Some(placement) = self.0.last_mut() {
+            placement.mesh = Mesh::Line(index, rect);
         }
     }
 
@@ -1806,7 +1833,7 @@ fn curve_of([a, b, c, d, _]: Leg) -> Vec<[f32; 2]> {
 }
 
 /// Paws and other loose parts are drawn around (300, 300).
-fn centred([x, y]: [f32; 2], scale: [f32; 2]) -> Transform {
+pub(crate) fn centred([x, y]: [f32; 2], scale: [f32; 2]) -> Transform {
     Transform::about([X, X], 0.0, scale).then(Transform::translate(x - X, y - X))
 }
 

@@ -964,6 +964,16 @@ fn connecting_an_agent_reports_what_the_service_answered(cx: &mut TestAppContext
 }
 
 #[test]
+fn every_choice_about_agents_has_a_name_of_its_own() {
+    use super::coding_agents_page::NOTICE_DESIGNS;
+    for language in SettingsLanguage::ALL {
+        let names =
+            NOTICE_DESIGNS.map(|(key, _)| bongocat_i18n::text(language.catalog_locale(), key));
+        assert_eq!(BTreeSet::from(names).len(), names.len(), "{names:?}");
+    }
+}
+
+#[test]
 fn a_failed_change_names_the_agent_and_its_file() {
     let agents = SettingsCodingAgent::ALL.map(|agent| SettingsCodingAgentStatus {
         agent,
