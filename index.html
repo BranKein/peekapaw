@@ -7,7 +7,7 @@
 <meta name="description" content="타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓는 데스크톱 고양이. macOS와 Windows에서 삽니다.">
 <meta property="og:title" content="peekapaw">
 <meta property="og:description" content="타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓는 데스크톱 고양이">
-<link rel="icon" href="icon.png">
+<link rel="icon" id="tab" href="icon-grey.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -15,13 +15,16 @@
 <body>
 <header class="hero">
   <div class="words">
-    <h1>peekapaw</h1>
+    <h1><img id="icon" src="icon-grey.png" width="256" height="256" alt="">peekapaw</h1>
     <p>모니터 한쪽에 사는 고양이입니다. 타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓다가 가끔 앞발을 뻗습니다.</p>
-    <p class="hint"><span class="keys">지금 아무 키나 눌러 보세요. 귀, 수염, 꼬리에 마우스를 올리거나 머리를 쓰다듬어도 됩니다.</span><span class="touch">고양이의 귀, 수염, 꼬리, 머리를 톡 건드려 보세요.</span></p>
+    <p class="hint"><span class="keys">지금 아무 키나 눌러 보세요. 귀, 수염, 꼬리에 마우스를 올리거나 머리를 쓰다듬거나 고양이를 잡고 들어 올려도 됩니다.</span><span class="touch">고양이의 귀, 수염, 꼬리, 머리를 톡 건드리거나 잡고 들어 올려 보세요.</span></p>
     <div class="cats" id="cats" role="group" aria-label="고양이 고르기"></div>
     <div class="get"><button type="button">Mac용 내려받기</button><button type="button">Windows용 내려받기</button></div>
   </div>
-  <svg id="hero" viewBox="0 20 660 580" role="img" aria-label="키보드 앞에 앉은 고양이"></svg>
+  <div class="stage">
+    <svg id="hero" viewBox="-30 20 660 580" role="img" aria-label="키보드 앞에 앉은 고양이"></svg>
+    <div class="desk"><input id="typed" type="text" aria-label="고양이와 함께 쳐 보기" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="secret" aria-pressed="false">비밀번호 치기</button></div>
+  </div>
 </header>
 
 <main>
