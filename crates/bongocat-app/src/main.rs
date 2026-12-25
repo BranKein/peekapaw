@@ -2067,8 +2067,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 for _ in 0..SMOKE_FIRST_FRAME_WAIT_TICKS {
                     Timer::after(Duration::from_millis(50)).await;
                     let verified = cx.update(|cx| -> Result<bool, String> {
-                        if cx.windows().len() != 1 {
-                            return Err("Open Settings created a duplicate GPUI window".to_owned());
+                        match cx.windows().len() {
+                            // The menu loop has not picked the request up yet.
+                            0 => return Ok(false),
+                            1 => {}
+                            _ => {
+                                return Err(
+                                    "Open Settings created a duplicate GPUI window".to_owned()
+                                );
+                            }
                         }
                         let window = cx
                             .global::<ProductCoordinator>()
