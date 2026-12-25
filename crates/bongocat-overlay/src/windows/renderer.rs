@@ -366,8 +366,11 @@ impl Renderer {
         }
         // SAFETY: buffer sizes and topology are checked before UpdateSubresource
         // copies from immutable snapshot slices into device-owned buffers.
-        unsafe { self.model.sync_snapshot(&self.context, &frame.snapshot) }
-            .map_err(windows_error("update D3D11 model snapshot"))?;
+        unsafe {
+            self.model
+                .sync_snapshot(&self.device, &self.context, &frame.snapshot)
+        }
+        .map_err(windows_error("update D3D11 model snapshot"))?;
         Ok(false)
     }
 

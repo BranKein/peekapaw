@@ -22,7 +22,7 @@ mod tests;
 mod transport;
 mod worker;
 
-pub use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource};
+pub use bongocat_agent_events::{AgentEvent, AgentEventKind, AgentSource, ProjectName};
 use bongocat_audio::{
     MotionAudioClient, MotionAudioCommand, MotionAudioDiagnostics, MotionAudioStopReason,
     MotionAudioVolume,

@@ -32,6 +32,9 @@ pub use single_instance::{SingleInstanceAction, SingleInstanceEnvironment, Singl
 mod secure_input;
 pub use secure_input::secure_input_is_enabled;
 
+mod text;
+pub use text::draw_text_line;
+
 mod shortcut;
 pub use shortcut::{
     GlobalShortcutCounters, GlobalShortcutService, GlobalShortcutServiceError, ShortcutHotkeyError,

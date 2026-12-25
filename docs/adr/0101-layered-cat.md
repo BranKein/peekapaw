@@ -16,7 +16,8 @@ motions these cats need (ADR-0102) are reactions to state, not authored clips.
   crate `bongocat-layered-cat` owns the parts and turns them into the existing
   `RenderSnapshot`: one quad per part, or a strip bent along a curve for the legs
   and the tail, all from one texture atlas. The Metal and D3D11
-  renderers do not change and do not know which kind of model they draw.
+  renderers do not know which kind of model they draw. The one part that is not in the
+  atlas is a project's name (ADR-0103).
 - It is an ordinary model package. Its `model3.json` names a layer list,
   `*.layers.json`, where a Live2D package names its moc. That is the only thing
   that tells the two apart; path safety, limits, textures and the cover are shared.

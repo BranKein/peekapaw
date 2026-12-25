@@ -4,19 +4,22 @@
 //! The agents run `<app> agent-event <agent>` from their own hooks. That short
 //! process drops one file in a spool directory which only exists while the app
 //! runs, and the app polls it through [`AgentEventInbox`]. An event carries
-//! nothing but its source, kind and time: prompts, messages, paths and session
-//! ids are never kept.
+//! nothing but its source, kind, time and the name of the project's folder:
+//! prompts, messages, paths and session ids are never kept.
 
 #![forbid(unsafe_code)]
 
 mod hooks;
+mod project;
 mod spool;
 
 pub use hooks::{HookStatus, hooks_file, hooks_status, set_hooks};
+pub use project::ProjectName;
 pub use spool::AgentEventInbox;
 
 use serde::{Deserialize, Serialize};
 use std::{
+    env,
     ffi::OsString,
     io::{BufReader, Read, Write},
     path::Path,
@@ -30,6 +33,8 @@ use std::{
 const MAX_PAYLOAD_BYTES: u64 = 16 * 1024 * 1024;
 /// Must stay below the timeout the installed hooks declare.
 const PAYLOAD_TIMEOUT: Duration = Duration::from_secs(2);
+/// On top of it, for a project on a disk that does not answer.
+const PROJECT_TIMEOUT: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -49,10 +54,11 @@ pub enum AgentEventKind {
     NeedsAttention,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentEvent {
     pub source: AgentSource,
     pub kind: AgentEventKind,
+    pub project: Option<ProjectName>,
 }
 
 /// What [`run_command`] needs to know about the process it runs in.
@@ -127,10 +133,14 @@ pub fn run_command(
             // problem here is silent.
             if let [name] = rest
                 && let Some(agent) = Agent::parse(name)
-                && let Some(kind) = read_event_kind(agent, stdin)
+                && let Some((kind, project)) = read_event(agent, stdin)
             {
-                let source = agent.source(context.env);
-                let _ = spool::send(context.spool, AgentEvent { source, kind });
+                let event = AgentEvent {
+                    source: agent.source(context.env),
+                    kind,
+                    project,
+                };
+                let _ = spool::send(context.spool, event);
             }
             Some(0)
         }
@@ -149,22 +159,36 @@ pub fn run_command(
 #[derive(Deserialize)]
 struct HookPayload {
     hook_event_name: String,
+    /// Whatever it holds, it must not cost the event.
+    #[serde(default)]
+    cwd: serde_json::Value,
 }
 
 /// Parsing stops at the end of the JSON object, so an agent that keeps stdin open
 /// costs nothing; the timeout covers one that never completes the object.
-fn read_event_kind(agent: Agent, stdin: impl Read + Send + 'static) -> Option<AgentEventKind> {
-    let (sender, receiver) = mpsc::channel();
+fn read_event(
+    agent: Agent,
+    stdin: impl Read + Send + 'static,
+) -> Option<(AgentEventKind, Option<ProjectName>)> {
+    let (event_name, received_name) = mpsc::channel();
+    let (project, received_project) = mpsc::channel();
     thread::spawn(move || {
         let reader = BufReader::new(stdin.take(MAX_PAYLOAD_BYTES));
         let payload = HookPayload::deserialize(&mut serde_json::Deserializer::from_reader(reader));
-        let _ = sender.send(payload.ok());
+        let Ok(payload) = payload else {
+            return;
+        };
+        let _ = event_name.send(payload.hook_event_name);
+        let cwd = Path::new(payload.cwd.as_str().unwrap_or_default());
+        let _ = project.send(project::project_name(cwd, env::home_dir().as_deref()));
     });
-    let payload = receiver.recv_timeout(PAYLOAD_TIMEOUT).ok()??;
-    hooks::EVENTS
+    let name = received_name.recv_timeout(PAYLOAD_TIMEOUT).ok()?;
+    let kind = hooks::EVENTS
         .iter()
-        .find(|event| event.agent == agent && event.name == payload.hook_event_name)
-        .map(|event| event.kind)
+        .find(|event| event.agent == agent && event.name == name)?
+        .kind;
+    let project = received_project.recv_timeout(PROJECT_TIMEOUT);
+    Some((kind, project.ok().flatten()))
 }
 
 #[cfg(test)]
@@ -202,6 +226,7 @@ mod tests {
         for entry in std::fs::read_dir(&spool).expect("spool") {
             let text = std::fs::read_to_string(entry.expect("entry").path()).expect("event");
             assert!(!text.contains("SECRET") && !text.contains("abc123"));
+            assert!(!text.contains("Users") && !text.contains('/'));
         }
         inbox.poll()
     }
@@ -236,8 +261,30 @@ mod tests {
             ),
             ("codex", AgentSource::Codex, CODEX_QUESTION, NeedsAttention),
         ] {
-            assert_eq!(send_text(agent, payload), [AgentEvent { source, kind }]);
+            let events = send_text(agent, payload);
+            assert_eq!(events.len(), 1);
+            assert_eq!((events[0].source, events[0].kind), (source, kind));
         }
+    }
+
+    #[test]
+    fn an_event_names_the_project_and_survives_without_one() {
+        let directory = tempdir().expect("tempdir");
+        let project = directory.path().join("my-project");
+        std::fs::create_dir_all(project.join(".git")).expect("project");
+        let cwd = serde_json::to_string(&project).expect("json");
+        let named = |cwd: &str| {
+            let payload = format!(r#"{{"cwd":{cwd},"hook_event_name":"Stop"}}"#);
+            let events = send_text("codex", &payload);
+            assert_eq!(events.len(), 1);
+            events[0].project.clone()
+        };
+        assert_eq!(named(&cwd), ProjectName::new("my-project"));
+        for none in ["null", "7", "\"\"", "\"/\""] {
+            assert_eq!(named(none), None);
+        }
+        let events = send_text("codex", r#"{"hook_event_name":"Stop"}"#);
+        assert_eq!(events[0].project, None);
     }
 
     #[test]

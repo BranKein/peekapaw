@@ -1256,8 +1256,10 @@ runtime，不占用命令队列，也不消费任何窗口事件；click-through
 系统的一个全局布尔值，不读取、记录或推断按键内容，遮眼最长 30 秒。
 
 编码 agent 的 hook 启动 `agent-event <claude|codex>`，它只向当前环境的 `agent-events/` 写入来源、
-种类和时间；该目录由运行中的应用创建并在退出时删除，不存在即不写入。无 socket、无端口
+种类、时间和项目文件夹名（从 `cwd` 向上找到的仓库名，worktree 取主仓库；不写路径，读写两端都清洗并限长，不进日志）；该目录由运行中的应用创建并在退出时删除，不存在即不写入。无 socket、无端口
 （ADR-0103）。设置页“编程助手”读取和修改两个 agent 的 hook 配置，文件工作只在 settings worker 上进行，且只由用户点击触发。
+气泡第二行的项目名作为 `RenderSnapshot::label` 下发；overlay 在文字变化时用 `bongocat-platform::draw_text_line`
+（macOS Core Text、Windows GDI）画成一张小纹理，绑定到 `TextureId::LABEL`，不逐帧绘制，也不内置字体。
 
 设置项 `cat.batting` 与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
 设置页只显示对它有效的项；Live2D 模型激活时不显示这两项。`cat.icon_forehead_spot` 只影响图标：macOS 运行时的

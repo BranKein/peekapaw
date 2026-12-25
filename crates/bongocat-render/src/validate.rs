@@ -81,7 +81,12 @@ pub fn validate_render_snapshot(
     }
 
     for drawable in &snapshot.drawables {
-        if !texture_ids.contains(&drawable.texture_id) {
+        let available = if drawable.texture_id == TextureId::LABEL {
+            snapshot.label.is_some() || !drawable.visible
+        } else {
+            texture_ids.contains(&drawable.texture_id)
+        };
+        if !available {
             return Err(RenderSnapshotValidationError::MissingDrawableTexture);
         }
         if drawable

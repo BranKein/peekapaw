@@ -181,6 +181,7 @@ impl CoreModel {
             active_keys: Vec::new(),
             model_opacity: 1.0,
             mirror_horizontal: false,
+            label: None,
             drawables,
         })
     }

@@ -46,7 +46,8 @@ and press Connect for each agent you use.
 - On the command line, the app's own program does the same:
   `bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`.
 
-Only the agent's name and whether it finished or needs you reach the cat, and only on your computer.
+The cat shows the agent and the name of the project's folder. Only that and whether the agent finished
+or needs you reach the cat, and only on your computer.
 
 ## More models
 

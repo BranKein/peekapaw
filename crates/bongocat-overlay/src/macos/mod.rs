@@ -42,7 +42,7 @@ use crate::{
     default_overlay_window_dimensions, drawable_cull_mode,
     hover::{PointerHoverHide, PointerHoverObservation, pointer_inside_window},
     idle::{IdleHide, IdleObservation},
-    model_switch_window_bounds, model_window_dimensions,
+    label_pixels, model_switch_window_bounds, model_window_dimensions,
     placement::{OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens},
     resize_drag::{ResizeBase, ResizeDrag, ResizeOutcome},
     validate_frame_smoke, validate_model_generation_advance,
@@ -56,7 +56,7 @@ use bongocat_platform::{
 use bongocat_render::{
     BlendMode, CanvasInfo, DrawableId, KeyAssetId, KeyOverlay, ModelBounds, ModelCommitErrorCode,
     ModelCommitFeedback, ModelCommitOutcome, ModelCommitToken, RenderConsumer, RenderFrame,
-    RenderResources, RenderSnapshot, TextureAsset, TextureId, legacy_key_overlay_bounds,
+    RenderResources, RenderSnapshot, TextLabel, TextureAsset, TextureId, legacy_key_overlay_bounds,
     quad_vertices, validate_render_snapshot,
 };
 use bongocat_runtime::{

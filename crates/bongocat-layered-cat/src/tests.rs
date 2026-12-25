@@ -1,15 +1,17 @@
 use super::*;
-use bongocat_agent_events::{AgentEventKind, AgentSource};
+use bongocat_agent_events::{AgentEventKind, AgentSource, ProjectName};
 use bongocat_model::{ModelId, ModelPackageLimits, PresetModelCatalog};
 use bongocat_render::validate_render_snapshot;
 
 const CLAUDE_FINISHED: AgentEvent = AgentEvent {
     source: AgentSource::Claude,
     kind: AgentEventKind::Finished,
+    project: None,
 };
 const CODEX_WAITS: AgentEvent = AgentEvent {
     source: AgentSource::Codex,
     kind: AgentEventKind::NeedsAttention,
+    project: None,
 };
 
 const CATS: [&str; 5] = ["calico", "tuxedo", "grey", "siamese", "cheese"];
@@ -90,7 +92,7 @@ fn poses_are_ordered_by_priority() {
     assert_eq!(motion.update(&secure(), ms(1200)), Pose::CoveringEyes);
     assert_eq!(
         motion.event(ms(1200)).map(|(event, _)| event),
-        Some(CODEX_WAITS),
+        Some(&CODEX_WAITS),
         "the bubble stays while the eyes are covered"
     );
 }
@@ -223,7 +225,13 @@ fn every_cat_loads_and_every_frame_keeps_its_drawables() {
         for step in 0..7_000_u64 {
             if step == 250 {
                 cat.notify(CODEX_WAITS, ms(4_000));
-                cat.notify(CLAUDE_FINISHED, ms(4_000));
+                cat.notify(
+                    AgentEvent {
+                        project: ProjectName::new("peekapaw"),
+                        ..CLAUDE_FINISHED
+                    },
+                    ms(4_000),
+                );
             }
             let input = match step {
                 0..200 => rubbing(step),
@@ -580,6 +588,71 @@ fn a_mirrored_cat_keeps_its_writing_readable() {
 }
 
 #[test]
+fn every_event_brings_its_own_project() {
+    let named = |project: &str| AgentEvent {
+        project: ProjectName::new(project),
+        ..CLAUDE_FINISHED
+    };
+    let mut cat = preset("grey");
+    cat.notify(named("first"), ms(0));
+    cat.notify(named("둘째"), ms(100));
+    cat.notify(CLAUDE_FINISHED, ms(200));
+    let mut texts = Vec::new();
+    for step in 0..1_500 {
+        let snapshot = cat.frame(&CatInput::default(), ms(step * 16));
+        let caption = |part: &&DrawableSnapshot| part.texture_id == TextureId::LABEL;
+        let shown = snapshot.drawables.iter().find(caption).expect("caption");
+        assert!(!shown.visible || snapshot.label.is_some());
+        let text = snapshot.label.map(|label| label.text.to_string());
+        if texts.last() != Some(&text) {
+            texts.push(text);
+        }
+    }
+    let name = |text: &str| Some(text.to_owned());
+    assert_eq!(texts, [name("first"), name("둘째"), None]);
+}
+
+/// The agent's name makes room for a project, and only for one.
+#[test]
+fn the_caption_stays_inside_the_bubble() {
+    let boxes = |project: &str| {
+        let mut cat = preset("grey");
+        let project = ProjectName::new(project);
+        let event = AgentEvent {
+            project,
+            ..CLAUDE_FINISHED
+        };
+        cat.notify(event, ms(0));
+        cat.frame(&CatInput::default(), ms(0));
+        let snapshot = cat.frame(&CatInput::default(), ms(400));
+        let visible = snapshot.drawables.into_iter().filter(|part| part.visible);
+        let mut boxes: Vec<[f32; 4]> = visible
+            .map(|part| {
+                let corner = |at: usize| part.vertices[at].position;
+                let ([left, top], [right, bottom]) = (corner(0), corner(2));
+                [left, top, right, bottom].map(|value| value * rig::CANVAS[0])
+            })
+            .collect();
+        boxes.reverse();
+        boxes
+    };
+    let plain = boxes("");
+    let named = boxes("peekapaw");
+    let [caption, agent, _badge, bubble] = named[..4] else {
+        panic!("four parts");
+    };
+    assert!(caption[0] > bubble[0] && caption[2] < bubble[2]);
+    assert!(
+        caption[1] <= agent[3] + 4.0,
+        "{caption:?} is under {agent:?}"
+    );
+    assert!(caption[3] > bubble[3] + 30.0, "above the bubble's tail");
+    assert_eq!(plain[1..3], named[2..4], "the bubble is the same");
+    let width = |part: [f32; 4]| part[2] - part[0];
+    assert!(width(plain[0]) > width(agent) * 1.1, "room for the project");
+}
+
+#[test]
 fn damaged_layer_lists_are_refused() {
     let list = |version: u32, parts: &str| {
         let shape = r#"{"head":[1,1],"body":1,"eye":1,"pupil":[1,1],"ear":1,"dilate":[1,1],"travel":[1,1],"drop":0,"glint":[1,1,1],"lid":false}"#;
@@ -843,11 +916,7 @@ fn a_resting_cat_needs_few_frames_but_reacts_at_once() {
     // A pointer move can wait for a moment, a press cannot.
     assert!(!cat.is_due(&at(0.9, 0.9), ms(16_220)));
     assert!(cat.is_due(&at(0.9, 0.9), ms(16_280)));
-    let event = AgentEvent {
-        source: AgentSource::Claude,
-        kind: AgentEventKind::Finished,
-    };
-    cat.notify(event, ms(16_217));
+    cat.notify(CLAUDE_FINISHED, ms(16_217));
     assert!(cat.is_due(&idle, ms(16_217)));
     let cheering = drawn(&mut cat, 16_217, &idle);
     assert!((75..100).contains(&cheering), "{cheering} frames in 3 s");
