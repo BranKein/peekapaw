@@ -27,13 +27,22 @@ buttons($('cats'),NAMES.map((n,i)=>`<svg viewBox="-125 -160 250 250" aria-hidden
 [...$('cats').children].forEach((b,i)=>{b.ariaLabel=NAMES[i];b.title=NAMES[i]});
 
 /* ---------- small helpers for the pictures ---------- */
-const sit=(st={},pose='idle')=>cat(CATS[me],pose,{eye:CATS[me].e,gx:0,gy:0,...st});
+// Ears as in the app: they quiver when let go, and one flicks now and then.
+const quiver=age=>age>=0&&age<.45?Math.sin(age/.45*Math.PI*4)*(1-age/.45)*13:0;
+function earsAt(t,fold=[0,0],turn=[0,0]){
+  const slot=Math.floor(t/9),chance=k=>{const v=Math.sin((slot*3+k)*91.7)*43758.5;return v-Math.floor(v)};
+  const age=(t-slot*9-chance(2)*8.55)/.45,side=chance(3)<.5?0:1;
+  const flick=chance(1)<=.7&&age>=0&&age<1&&!still?Math.sin(age*Math.PI*4)*(1-age)*13:0;
+  return[0,1].map(i=>({f:fold[i],a:turn[i]+(i==side?flick:0)}));
+}
+let flaps=null;
+const sit=(st={},pose='idle')=>cat(CATS[me],pose,{eye:CATS[me].e,gx:0,gy:0,ears:flaps||earsAt(now),...st});
 const blinks=t=>!still&&t%4.3<.13;
 const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" font-family="IBM Plex Sans KR,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${s}</text>`;
 const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
 
 /* ---------- the cat at the top ---------- */
-const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9,cover:0,grab:null,up:0,dx:0,dy:0,swing:0,was:0,landed:-9,paws:[{strike:0,typing:0,tap:0,code:null},{strike:0,typing:0,tap:0,code:null}],at:0,far:-9,hold:0,mx:0,my:0};
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9,cover:0,grab:null,up:0,dx:0,dy:0,swing:0,was:0,landed:-9,paws:[{strike:0,typing:0,tap:0,code:null},{strike:0,typing:0,tap:0,code:null}],at:0,ears:[{f:0,off:-9},{f:0,off:-9}],far:-9,hold:0,mx:0,my:0};
 let now=0;
 function place(e){
   const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
@@ -111,7 +120,7 @@ $('hero').addEventListener('pointerdown',e=>{
   if(act){hero.act=act;hero.from=now}
 });
 function touched({name,q},f,t){
-  if(name=='ear')return{gx:q*.6*f,gy:-.6*f,fold:{q,f}};
+  if(name=='ear')return{gx:q*.6*f,gy:-.6*f};
   if(name=='whiskers')return{gx:q*.7*f,gy:.3*f,whisk:{q,a:f*(q*-14+Math.sin(t*38)*6)},tilt:`translate(${-q*7*f} 0) rotate(${-q*6*f} 300 280)`};
   return{gx:.9*f,gy:.8*f,dil:.6*f,wag:f*(13+Math.sin(t*13)*13)};
 }
@@ -173,7 +182,15 @@ function drawHero(t){
   h.hold+=((holding?1:0)-h.hold)*(1-Math.exp(-9*dt));
   if(h.hold<.02&&!holding)h.hold=0;
   h.mx*=Math.exp(-1.2*dt);h.my*=Math.exp(-1.2*dt);
+  const fold=h.ears.map((ear,i)=>{
+    const on=+(!held&&h.part?.name=='ear'&&h.part.q==(i?1:-1));
+    if(on)ear.off=-9;else if(ear.f>.1&&ear.off<0)ear.off=t;
+    ear.f+=(on-ear.f)*(1-Math.exp(-20*dt));
+    return ear.f;
+  });
+  flaps=earsAt(t,fold,h.ears.map((ear,i)=>(ear.off<0?0:quiver(t-ear.off))+(i?9:-9)*h.pet));
   const c=drawCat(t);
+  flaps=null;
   return h.cover>0?c:c+hearts(t-h.petAt,h.petEnd-h.petAt+.01);
 }
 function drawCat(t){
@@ -214,7 +231,7 @@ const MOVES=[
  ['쓰다듬기','손길을 따라 머리를 비비며 골골거립니다.',t=>petted(clamp(t*2.2,0,1),Math.sin(t*2.1)*.85,t)+hearts(t,1e9)],
  ['식빵 굽기','한동안 아무것도 하지 않으면 발을 접고 앉아 졸기 시작합니다.',t=>sit({blink:1,br:wave(t,1.6)},'loaf')],
  ['잠에서 깨기','자다가 깨면 머리를 절레절레 흔듭니다.',t=>{const p=t%3.2;return p<1.4?sit({blink:1,br:wave(t,1.6)},'sleep'):p<2.3?sit({mood:'happy',tilt:`rotate(${wave(p,34)*9} 300 280)`}):sit({dil:.6})}],
- ['귀 접기','귀를 건드리면 접었다 폅니다.',t=>{const q=Math.floor(t/1.3)%2?1:-1;return sit({gx:q*.5,gy:-.6,fold:{q,f:Math.max(0,Math.sin(t%1.3/1.3*Math.PI*1.4))}})}],
+ ['귀 접기','귀를 건드리면 접었다 폅니다.',t=>{const i=Math.floor(t/1.5)%2,p=t%1.5,f=p<.8?1-Math.exp(-20*p):Math.exp(-20*(p-.8)),fold=[0,0],turn=[0,0];fold[i]=f;turn[i]=quiver(p-.8);return sit({gx:(i?.5:-.5)*f,gy:-.6*f,ears:earsAt(now,fold,turn)})}],
  ['수염 건드리기','수염이 간지러워 고개를 슬쩍 뺍니다. 자꾸 건드리면 화를 냅니다.',t=>sit(touched({name:'whiskers',q:Math.floor(t/1.4)%2?1:-1},Math.max(0,Math.sin(t%1.4/1.4*Math.PI)),t))],
  ['꼬리 건드리기','돌아보며 꼬리를 휙휙 칩니다. 이것도 자꾸 하면 화를 냅니다.',t=>sit(touched({name:'tail',q:1},Math.max(0,Math.sin(t%2.4/2.4*Math.PI*1.25)),t))],
  ['화내기','너무 자주 만지면 화를 냅니다. 잠깐 두면 풀립니다.',t=>sit({mood:'angry',tilt:`rotate(${wave(t,38)*1.2} 300 280)`})+vein(408,120+wave(t,6)*3)],
