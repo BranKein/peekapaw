@@ -25,8 +25,8 @@ BEGIN
             VALUE "CompanyName", "peekapaw\0"
             VALUE "FileDescription", "peekapaw\0"
             VALUE "FileVersion", VERSION "\0"
-            VALUE "InternalName", "bongocat-app\0"
-            VALUE "OriginalFilename", "bongocat-app.exe\0"
+            VALUE "InternalName", "peekapaw\0"
+            VALUE "OriginalFilename", "peekapaw.exe\0"
             VALUE "ProductName", "peekapaw\0"
             VALUE "ProductVersion", VERSION "\0"
         END

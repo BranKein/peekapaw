@@ -15,7 +15,7 @@ pub(crate) const SMOKE_FIRST_FRAME_WAIT_TICKS: u32 = 120;
 
 pub(crate) fn write_smoke_status(status: &str) -> io::Result<()> {
     let mut stdout = io::stdout().lock();
-    writeln!(stdout, "bongocat-app: {status}")?;
+    writeln!(stdout, "peekapaw: {status}")?;
     stdout.flush()
 }
 

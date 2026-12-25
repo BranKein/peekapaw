@@ -7,14 +7,14 @@ use super::*;
 fn bundled_preset_models_resolve_from_contents_resources() {
     assert_eq!(
         bundled_preset_root(Path::new(
-            "/Applications/peekapaw.app/Contents/MacOS/bongocat-app"
+            "/Applications/peekapaw.app/Contents/MacOS/peekapaw"
         )),
         Some(PathBuf::from(
             "/Applications/peekapaw.app/Contents/Resources/models"
         ))
     );
     assert_eq!(
-        bundled_preset_root(Path::new("/tmp/target/release/bongocat-app")),
+        bundled_preset_root(Path::new("/tmp/target/release/peekapaw")),
         None
     );
 }
@@ -22,7 +22,7 @@ fn bundled_preset_models_resolve_from_contents_resources() {
 #[test]
 fn executable_relative_preset_models_resolve_next_to_a_product_executable() {
     assert_eq!(
-        executable_relative_preset_root(Path::new("/Applications/peekapaw/bongocat-app.exe")),
+        executable_relative_preset_root(Path::new("/Applications/peekapaw/peekapaw.exe")),
         Some(PathBuf::from("/Applications/peekapaw/resources/models"))
     );
 }

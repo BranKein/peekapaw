@@ -98,7 +98,8 @@ const BUNDLE_IDENTIFIER: &str = "me.yeonhyuk.peekapaw";
 /// The oldest macOS release the product supports.
 const MACOS_MINIMUM_SYSTEM_VERSION: &str = "12.0";
 /// The product executable. `bongocat-update` pins this name for release archives.
-const APPLICATION_BINARY: &str = "bongocat-app";
+const APPLICATION_PACKAGE: &str = "bongocat-app";
+const APPLICATION_BINARY: &str = "peekapaw";
 /// Preset models that must ship inside every packaged artifact.
 const PRESET_MODELS: [&str; 8] = [
     "grey", "calico", "tuxedo", "siamese", "cheese", "standard", "keyboard", "gamepad",
@@ -802,7 +803,7 @@ fn build_application(workspace: &Path, target: ReleaseTarget, environment: &str)
         "--target",
         target.triple(),
         "-p",
-        APPLICATION_BINARY,
+        APPLICATION_PACKAGE,
     ]);
     let features = environment_features(environment);
     if features != "default" {
@@ -951,7 +952,12 @@ fn windows_installer(workspace: &Path) -> NsisConfig {
             ("Vietnamese", workspace.join(VIETNAMESE_INSTALLER_STRINGS)),
             ("Russian", workspace.join(RUSSIAN_INSTALLER_STRINGS)),
         ])
-        .display_language_selector(true);
+        .display_language_selector(true)
+        .installer_icon(
+            workspace
+                .join(RESOURCE_DIRECTORY)
+                .join("icons/logo-windows.ico"),
+        );
     // Per-user install: no administrator prompt, no machine-level registry keys.
     nsis.install_mode = NSISInstallerMode::CurrentUser;
     nsis
@@ -3127,7 +3133,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let bundle = root.join("peekapaw.app");
         std::fs::create_dir_all(bundle.join("Contents/MacOS")).expect("bundle directory");
-        std::fs::write(bundle.join("Contents/MacOS/bongocat-app"), "binary").expect("write file");
+        std::fs::write(bundle.join("Contents/MacOS/peekapaw"), "binary").expect("write file");
 
         let archive = root.join("peekapaw.app.tar.gz");
         super::write_bundle_archive(&bundle, &archive).expect("archive the bundle");
@@ -3157,7 +3163,7 @@ mod tests {
         assert!(
             entries
                 .iter()
-                .any(|entry| entry == "peekapaw.app/Contents/MacOS/bongocat-app"),
+                .any(|entry| entry == "peekapaw.app/Contents/MacOS/peekapaw"),
             "the bundle contents must sit under that root, got {entries:?}"
         );
     }

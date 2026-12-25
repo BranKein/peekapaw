@@ -25,7 +25,7 @@ fn configuration(channel: ReleaseChannel) -> ReleaseConfiguration {
         channel,
         repository_owner: "BranKein",
         repository_name: "peekapaw",
-        binary_name: "bongocat-app",
+        binary_name: "peekapaw",
         bundle_name: Some("peekapaw.app"),
         target: UpdateTargetTriple::Aarch64AppleDarwin,
     }
@@ -549,7 +549,7 @@ fn unavailability_names_the_gate_that_closed() {
 /// The release identity constants describe what the packaging pipeline ships.
 #[test]
 fn the_release_identity_matches_the_packaging_conventions() {
-    assert_eq!(RELEASE_BINARY_NAME, "bongocat-app");
+    assert_eq!(RELEASE_BINARY_NAME, "peekapaw");
     assert_eq!(RELEASE_BUNDLE_NAME, "peekapaw.app");
 }
 

@@ -9,7 +9,7 @@
 use super::*;
 
 /// The name `clap` puts in its own diagnostics and usage line.
-pub(crate) const PROGRAM_NAME: &str = "bongocat-app";
+pub(crate) const PROGRAM_NAME: &str = "peekapaw";
 
 /// How this process was asked to run.
 ///
@@ -23,7 +23,7 @@ pub(crate) const PROGRAM_NAME: &str = "bongocat-app";
 /// by the login item.
 #[derive(Clone, Debug, Eq, PartialEq, clap::Parser)]
 #[command(
-    name = "bongocat-app",
+    name = "peekapaw",
     about = "peekapaw",
     long_about = "The application runs until it is explicitly quit by default. A positive \
                   --run-seconds value enables a bounded diagnostic run."

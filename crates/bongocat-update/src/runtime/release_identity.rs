@@ -44,7 +44,7 @@ pub const RELEASE_MANIFEST_NAME: &str = "latest.json";
 /// installed application from the running executable and takes the payload location
 /// from the manifest, so this name no longer finds a path inside an archive. It stays
 /// the single source of truth for what the pipeline builds and installs.
-pub const RELEASE_BINARY_NAME: &str = "bongocat-app";
+pub const RELEASE_BINARY_NAME: &str = "peekapaw";
 
 /// The macOS bundle directory name.
 ///

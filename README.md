@@ -48,7 +48,7 @@ and press Connect for each agent you use.
 - While agents work, a mouse in a wheel stands beside the cat for each job, and too many jobs wear the
   cat out. The same page also offers papers, yarn or nothing instead, and four notice designs.
 - On the command line, the app's own program does the same:
-  `bongocat-app agent-hooks <install|uninstall|status> <claude|codex>`.
+  `peekapaw agent-hooks <install|uninstall|status> <claude|codex>`.
 
 The cat shows the agent and the name of the project's folder. Only that, whether the agent works,
 finished or needs you, and a code that tells sessions apart reach the cat, and only on your computer.

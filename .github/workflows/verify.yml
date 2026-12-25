@@ -302,7 +302,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
-          $executable = Join-Path $PWD "target/release/bongocat-app.exe"
+          $executable = Join-Path $PWD "target/release/peekapaw.exe"
           Add-Type -AssemblyName UIAutomationTypes
           Add-Type -AssemblyName UIAutomationClient
           function Find-UiAutomationElement {
@@ -402,24 +402,24 @@ jobs:
         timeout-minutes: 30
         run: |
           cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
-          target/release/bongocat-app --run-seconds 8 --settings-window-smoke --models-page-smoke
+          target/release/peekapaw --run-seconds 8 --settings-window-smoke --models-page-smoke
       - name: Smoke hidden overlay model switching
         if: matrix.os != 'ubuntu-latest'
         timeout-minutes: 5
         shell: bash
         run: |
           cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
-          if [ -f target/release/bongocat-app.exe ]; then
-            target/release/bongocat-app.exe --run-seconds 20 --hidden-model-switch-smoke
+          if [ -f target/release/peekapaw.exe ]; then
+            target/release/peekapaw.exe --run-seconds 20 --hidden-model-switch-smoke
           else
-            target/release/bongocat-app --run-seconds 20 --hidden-model-switch-smoke
+            target/release/peekapaw --run-seconds 20 --hidden-model-switch-smoke
           fi
       - name: Smoke Windows single-instance wake
         if: matrix.os == 'windows-latest'
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $executable = Join-Path $PWD "target/release/bongocat-app.exe"
+          $executable = Join-Path $PWD "target/release/peekapaw.exe"
           $primaryStdout = Join-Path $env:RUNNER_TEMP "single-instance-primary.stdout.log"
           $primaryStderr = Join-Path $env:RUNNER_TEMP "single-instance-primary.stderr.log"
           $secondaryStdout = Join-Path $env:RUNNER_TEMP "single-instance-secondary.stdout.log"
@@ -526,7 +526,7 @@ jobs:
         if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
-          $executable = Join-Path $PWD "target/release/bongocat-app.exe"
+          $executable = Join-Path $PWD "target/release/peekapaw.exe"
           Add-Type -TypeDefinition @'
           using System;
           using System.Runtime.InteropServices;
@@ -558,10 +558,10 @@ jobs:
         timeout-minutes: 10
         run: |
           cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release
-          if [ -f target/release/bongocat-app.exe ]; then
-            target/release/bongocat-app.exe --run-seconds 10 --system-menu-smoke
+          if [ -f target/release/peekapaw.exe ]; then
+            target/release/peekapaw.exe --run-seconds 10 --system-menu-smoke
           else
-            target/release/bongocat-app --run-seconds 10 --system-menu-smoke
+            target/release/peekapaw --run-seconds 10 --system-menu-smoke
           fi
       - name: Build isolated storage smoke executable
         if: matrix.os != 'ubuntu-latest'
@@ -576,53 +576,53 @@ jobs:
         run: |
           cargo build --manifest-path Cargo.toml --locked -p bongocat-app --release --features storage-test-injection
           mkdir -p target/storage-smoke
-          if [ -f target/release/bongocat-app.exe ]; then
-            cp target/release/bongocat-app.exe target/storage-smoke/bongocat-app.exe
+          if [ -f target/release/peekapaw.exe ]; then
+            cp target/release/peekapaw.exe target/storage-smoke/peekapaw.exe
           else
-            cp target/release/bongocat-app target/storage-smoke/bongocat-app
+            cp target/release/peekapaw target/storage-smoke/peekapaw
           fi
       - name: Smoke macOS settings window state restore
         if: matrix.os == 'macos-latest'
         timeout-minutes: 2
         run: |
           set +e
-          output=$(target/storage-smoke/bongocat-app --settings-window-state-smoke 2>&1)
+          output=$(target/storage-smoke/peekapaw --settings-window-state-smoke 2>&1)
           status=$?
           set -e
           printf '%s\n' "$output"
           if ((status != 0)); then
             exit "$status"
           fi
-          grep -Fq 'bongocat-app: Chinese Appearance and language localization verified' <<<"$output"
-          grep -Fq 'bongocat-app: Chinese Model library localization verified' <<<"$output"
-          grep -Fq 'bongocat-app: settings window state restored after restart' <<<"$output"
+          grep -Fq 'peekapaw: Chinese Appearance and language localization verified' <<<"$output"
+          grep -Fq 'peekapaw: Chinese Model library localization verified' <<<"$output"
+          grep -Fq 'peekapaw: settings window state restored after restart' <<<"$output"
       - name: Smoke macOS release panic diagnostics
         if: matrix.os == 'macos-latest'
         timeout-minutes: 2
         run: |
-          output=$(target/storage-smoke/bongocat-app --panic-diagnostics-smoke 2>&1)
+          output=$(target/storage-smoke/peekapaw --panic-diagnostics-smoke 2>&1)
           printf '%s\n' "$output"
-          grep -Fq 'bongocat-app: panic diagnostics recovered after crash' <<<"$output"
+          grep -Fq 'peekapaw: panic diagnostics recovered after crash' <<<"$output"
       - name: Smoke macOS diagnostics preview export
         if: matrix.os == 'macos-latest'
         timeout-minutes: 2
         run: |
-          output=$(target/storage-smoke/bongocat-app --diagnostics-export-smoke 2>&1)
+          output=$(target/storage-smoke/peekapaw --diagnostics-export-smoke 2>&1)
           printf '%s\n' "$output"
-          grep -Fq 'bongocat-app: diagnostics export completed with a private preview bundle' <<<"$output"
+          grep -Fq 'peekapaw: diagnostics export completed with a private preview bundle' <<<"$output"
       - name: Smoke macOS diagnostics export filesystem failures
         if: matrix.os == 'macos-latest'
         timeout-minutes: 2
         run: |
-          output=$(target/storage-smoke/bongocat-app --diagnostics-export-failure-smoke 2>&1)
+          output=$(target/storage-smoke/peekapaw --diagnostics-export-failure-smoke 2>&1)
           printf '%s\n' "$output"
-          grep -Fq 'bongocat-app: diagnostics export filesystem failures preserved the previous bundle' <<<"$output"
+          grep -Fq 'peekapaw: diagnostics export filesystem failures preserved the previous bundle' <<<"$output"
       - name: Smoke Windows settings window state restore
         if: matrix.os == 'windows-latest'
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $executable = Join-Path $PWD "target/storage-smoke/bongocat-app.exe"
+          $executable = Join-Path $PWD "target/storage-smoke/peekapaw.exe"
           if (-not (Test-Path $executable)) {
             throw "storage injection smoke executable was not built"
           }
@@ -646,13 +646,13 @@ jobs:
           ) -join "`n"
           Write-Host $stateOutput
           if ($stateProcess.ExitCode -ne 0) { throw "Windows settings window state smoke exited with $($stateProcess.ExitCode)" }
-          if (-not $stateOutput.Contains("bongocat-app: settings window state restored after restart")) {
+          if (-not $stateOutput.Contains("peekapaw: settings window state restored after restart")) {
             throw "Windows settings window state smoke did not report restart restore"
           }
-          if (-not $stateOutput.Contains("bongocat-app: Chinese Appearance and language localization verified")) {
+          if (-not $stateOutput.Contains("peekapaw: Chinese Appearance and language localization verified")) {
             throw "Windows settings window state smoke did not verify Chinese Appearance and language localization"
           }
-          if (-not $stateOutput.Contains("bongocat-app: Chinese Model library localization verified")) {
+          if (-not $stateOutput.Contains("peekapaw: Chinese Model library localization verified")) {
             throw "Windows settings window state smoke did not verify Chinese Models localization"
           }
       - name: Smoke Windows release panic diagnostics
@@ -660,11 +660,11 @@ jobs:
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $output = & target/storage-smoke/bongocat-app.exe --panic-diagnostics-smoke 2>&1 | Out-String
+          $output = & target/storage-smoke/peekapaw.exe --panic-diagnostics-smoke 2>&1 | Out-String
           $exitCode = $LASTEXITCODE
           Write-Host $output
           if ($exitCode -ne 0) { exit $exitCode }
-          if (-not $output.Contains("bongocat-app: panic diagnostics recovered after crash")) {
+          if (-not $output.Contains("peekapaw: panic diagnostics recovered after crash")) {
             throw "Windows panic diagnostics smoke did not report recovery"
           }
       - name: Smoke Windows diagnostics preview export
@@ -672,11 +672,11 @@ jobs:
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $output = & target/storage-smoke/bongocat-app.exe --diagnostics-export-smoke 2>&1 | Out-String
+          $output = & target/storage-smoke/peekapaw.exe --diagnostics-export-smoke 2>&1 | Out-String
           $exitCode = $LASTEXITCODE
           Write-Host $output
           if ($exitCode -ne 0) { exit $exitCode }
-          if (-not $output.Contains("bongocat-app: diagnostics export completed with a private preview bundle")) {
+          if (-not $output.Contains("peekapaw: diagnostics export completed with a private preview bundle")) {
             throw "Windows diagnostics export smoke did not report a private preview bundle"
           }
       - name: Smoke Windows diagnostics export filesystem failures
@@ -684,11 +684,11 @@ jobs:
         shell: pwsh
         timeout-minutes: 2
         run: |
-          $output = & target/storage-smoke/bongocat-app.exe --diagnostics-export-failure-smoke 2>&1 | Out-String
+          $output = & target/storage-smoke/peekapaw.exe --diagnostics-export-failure-smoke 2>&1 | Out-String
           $exitCode = $LASTEXITCODE
           Write-Host $output
           if ($exitCode -ne 0) { exit $exitCode }
-          if (-not $output.Contains("bongocat-app: diagnostics export filesystem failures preserved the previous bundle")) {
+          if (-not $output.Contains("peekapaw: diagnostics export filesystem failures preserved the previous bundle")) {
             throw "Windows diagnostics export failure smoke did not preserve the previous bundle"
           }
       - name: Collect redacted failure evidence

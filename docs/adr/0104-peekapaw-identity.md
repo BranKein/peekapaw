@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-24). Supersedes the BongoCat bundle identifier in earlier records.
+Accepted (2026-12-24), amended 2026-12-25: the executable is renamed too. Supersedes the BongoCat bundle identifier in earlier records.
 
 ## Context
 
@@ -17,8 +17,10 @@ with an installed BongoCat, and would offer BongoCat's releases as its own updat
   Windows mutex and wake message, window classes, packages, schema ids.
 - The two products can run side by side. peekapaw never reads, writes, locks or
   imports BongoCat's data.
-- Internal names stay: the `bongocat-*` crates and the `bongocat-app` executable.
-  They are not shown to users, and keeping them keeps upstream merges possible.
+- The executable is `peekapaw`: the installer, the task list and the agent hooks show
+  its name.
+- Internal names stay: the `bongocat-*` crates. They are not shown to users, and
+  keeping them keeps upstream merges possible.
 - Application updates are off. `RELEASE_SIGNING_KEY` is `None`, which already
   fails closed before any request. The menu row, the About button, the settings
   group and the automatic check all follow that one fact.
@@ -40,5 +42,6 @@ with an installed BongoCat, and would offer BongoCat's releases as its own updat
 ## Consequences
 
 - macOS asks for Input Monitoring again, because permissions belong to the identifier.
-- Coding agent hooks name the program's path, so they are connected again after the
-  move to `peekapaw.app`.
+- Coding agent hooks name the program's path, so the app offers to update hooks whose
+  program is gone. On Windows, uninstall a build that still has `bongocat-app.exe` first:
+  installing over it leaves that file behind.

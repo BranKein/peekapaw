@@ -1300,7 +1300,7 @@ resolver，不接受外部 `StorageLayout`、根目录或生产路径覆盖；�
 每个根目录包含 `config.json`、`window-state.json`、`models/`、`model-overrides/`、`backups/`、`logs/`、`updates/` 和 `locks/`，运行期间另有 `agent-events/`（ADR-0103）。`model-overrides/` 是预置模型用户侧内容的命名空间（每张替换封面一个 `<id>/resources/cover.png`），因为预置包位于 app 包内、不可写；它与 `models/` 一样只被设置页与 app 层写入。锁、单实例命名、更新 channel 和诊断同样按环境隔离；任何环境不得读取、写入或 fallback 到另一个环境。`updates/` 是保留给更新的环境私有命名空间：当前 `cargo-packager-updater` 使用进程临时文件/目录下载和暂存载荷，不落在该目录下，因此 `updates/` 当前无写入方，仅作为环境形状契约的一部分保留。`StorageLayout` 只描述这些用户数据路径；安装器使用平台 `InstallationLayout` 描述 product files root，不能从用户数据根推导或操作安装目录。
 
 预置模型属于 product files：macOS 从 `peekapaw.app/Contents/Resources/models` 解析，Windows 从
-`bongocat-app.exe` 同级 `resources/models` 解析。仅未打包的开发二进制可在该相对路径缺失时回退到
+`peekapaw.exe` 同级 `resources/models` 解析。仅未打包的开发二进制可在该相对路径缺失时回退到
 仓库 `resources/models`；安装产物不得依赖源码树、当前工作目录或用户数据目录。
 
 要求：

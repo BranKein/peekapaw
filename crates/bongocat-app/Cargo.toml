@@ -8,6 +8,10 @@ repository.workspace = true
 publish.workspace = true
 build = "build.rs"
 
+[[bin]]
+name = "peekapaw"
+path = "src/main.rs"
+
 [features]
 production = []
 storage-test-injection = []

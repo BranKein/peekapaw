@@ -53,7 +53,7 @@
 ### 0.2 Windows 用 `.exe` 是当前实现的必然失败
 
 即使先不管签名格式：`self_update` 的安装语义是**用下载物替换自己**（单文件模式替换
-`bongocat-app.exe`，bundle 模式整包交换 `.app`）。用 NSIS 安装器去替换 `bongocat-app.exe`
+`peekapaw.exe`，bundle 模式整包交换 `.app`）。用 NSIS 安装器去替换 `peekapaw.exe`
 在语义上就是把应用本体换成一个安装器。上游对此有明确声明（`self_update-1.3.0/src/lib.rs:302`）：
 
 > `.deb` / `.msi` packages are a different shape entirely — hand the downloaded file to
@@ -570,7 +570,7 @@ peekapaw_1.1.0_x64.exe                      ← 现有名字，不含 triple
 | 平台 | 发布产物 | 相对现状新增 |
 | --- | --- | --- |
 | macOS | `.dmg`（人工安装）、`peekapaw-<ver>-<triple>.app.tar.gz`（更新，**签名内嵌**） | 把现在的 `.app.zip` 换成 `.tar.gz`，**不加任何文件** |
-| Windows | `.exe` 无法签名 → **必须**再加一个含 `bongocat-app.exe`（+`resources/`）的 `.zip`/`.tar.gz` | **+1 个归档文件**，与你的约束冲突 |
+| Windows | `.exe` 无法签名 → **必须**再加一个含 `peekapaw.exe`（+`resources/`）的 `.zip`/`.tar.gz` | **+1 个归档文件**，与你的约束冲突 |
 
 结论：**zipsign 满足 macOS 的零新增文件，但满足不了 Windows。**
 

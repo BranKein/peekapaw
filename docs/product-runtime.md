@@ -120,7 +120,7 @@ rollback smoke remain release gates.
 
 Preset models are product resources, not user data. macOS loads them from
 `peekapaw.app/Contents/Resources/models`; Windows packages must place them under
-`resources/models` beside `bongocat-app.exe`. An unpackaged development binary falls back to the
+`resources/models` beside `peekapaw.exe`. An unpackaged development binary falls back to the
 repository resource tree only when that product-relative location is absent.
 
 The application does not expose a runtime environment switch. Both environments use the same

@@ -85,10 +85,10 @@ class UpdateReleaseIdentityTests(unittest.TestCase):
 
         app_name = re.search(
             r'^name = "([^"]+)"',
-            section(read(APP_MANIFEST), "package"),
+            read(APP_MANIFEST).split("[[bin]]")[1],
             re.MULTILINE,
         )
-        self.assertIsNotNone(app_name, "bongocat-app must declare a package name")
+        self.assertIsNotNone(app_name, "bongocat-app must declare its executable")
         self.assertEqual(
             binary,
             app_name.group(1),

@@ -262,7 +262,7 @@ fn fixture(name: &str) -> Fixture {
     let payload = root.join("peekapaw.app.tar.gz");
     write_archive(
         &payload,
-        &[("peekapaw.app/Contents/MacOS/bongocat-app", "new-binary")],
+        &[("peekapaw.app/Contents/MacOS/peekapaw", "new-binary")],
     );
 
     let (public_key, signature) = sign_payload(&payload);
@@ -552,7 +552,7 @@ fn installing_replaces_the_configured_bundle() {
         .expect("the payload lives in the scratch directory")
         .to_path_buf();
     let bundle = root.join("Fake.app");
-    let executable = bundle.join("Contents/MacOS/bongocat-app");
+    let executable = bundle.join("Contents/MacOS/peekapaw");
     write(&executable, "old-binary");
     write(
         &bundle.join("Contents/Resources/stale.txt"),
@@ -563,7 +563,7 @@ fn installing_replaces_the_configured_bundle() {
     write_archive(
         &payload,
         &[
-            ("peekapaw.app/Contents/MacOS/bongocat-app", "new-binary"),
+            ("peekapaw.app/Contents/MacOS/peekapaw", "new-binary"),
             ("peekapaw.app/Contents/Resources/models/a.moc3", "new-model"),
         ],
     );
