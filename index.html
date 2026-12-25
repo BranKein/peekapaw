@@ -19,6 +19,7 @@
     <p>모니터 한쪽에 사는 고양이입니다. 타자를 치면 같이 치고, 마우스를 움직이면 눈으로 쫓다가 가끔 앞발을 뻗습니다.</p>
     <p class="hint"><span class="keys">지금 아무 키나 눌러 보세요. 귀, 수염, 꼬리에 마우스를 올리거나 머리를 쓰다듬어도 됩니다.</span><span class="touch">고양이의 귀, 수염, 꼬리, 머리를 톡 건드려 보세요.</span></p>
     <div class="cats" id="cats" role="group" aria-label="고양이 고르기"></div>
+    <div class="get"><button type="button">Mac용 내려받기</button><button type="button">Windows용 내려받기</button></div>
   </div>
   <svg id="hero" viewBox="0 20 660 580" role="img" aria-label="키보드 앞에 앉은 고양이"></svg>
 </header>
@@ -48,6 +49,9 @@
   <div>
     <h2>코딩 에이전트가 일하는 동안</h2>
     <p>Claude Code나 Codex가 일하면 옆에서 함께 바빠지고, 끝나거나 답이 필요하면 프로젝트 이름과 함께 알려 줍니다. 일이 너무 많으면 지칩니다.</p>
+    <div class="piles" id="news" role="group" aria-label="알림 고르기"></div>
+    <h3>알림 디자인</h3>
+    <div class="piles" id="designs" role="group" aria-label="알림 디자인 고르기"></div>
     <label for="jobs">동시에 하는 작업 <output id="count" for="jobs">3개</output></label>
     <input id="jobs" type="range" min="1" max="5" value="3">
     <div class="piles" id="piles" role="group" aria-label="작업 표시 고르기"></div>
@@ -68,6 +72,7 @@
 <footer class="deep">
   <p>peekapaw는 <a href="https://github.com/ayangweb">ayangweb</a>의 오픈 소스 프로젝트 <a href="https://github.com/ayangweb/BongoCat">BongoCat</a>(Apache License 2.0)을 바탕으로 만들었습니다.</p>
 </footer>
+<p id="toast" role="status"></p>
 <script src="cats.js"></script>
 <script src="page.js"></script>
 </body>
