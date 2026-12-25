@@ -30,34 +30,69 @@ const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" fon
 const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
 
 /* ---------- the cat at the top ---------- */
-const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[]};
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null};
 let now=0;
 function place(e){
   const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
   return[330+(e.clientX-r.left-r.width/2)*k,310+(e.clientY-r.top-r.height/2)*k];
 }
-addEventListener('pointermove',e=>{[hero.x,hero.y]=place(e);hero.seen=hero.moved=now},{passive:true});
+// What the pointer is on, as in the app: resting it there is enough, no click needed.
+function partAt(x,y){
+  const o=CATS[me],dx=x-300,q=dx<0?-1:1,far=Math.abs(dx);
+  if(y<208-o.hh*.55&&y>208-o.hh-o.eh-20&&far>o.hw*.3&&far<o.hw*1.12)return{name:'ear',q};
+  if(far>o.hw*.78&&far<o.hw*.72+62&&Math.abs(y-(216+o.hh*.4))<30)return{name:'whiskers',q};
+  if(dx>o.bw+2&&dx<o.bw+92&&y>312&&y<512)return{name:'tail',q:1};
+  if(Math.hypot(dx/o.hw,(y-208)/o.hh)<1)return{name:'head',q};
+  return null;
+}
+const same=(a,b)=>a?.name==b?.name&&a?.q==b?.q;
+function touch(x,y){
+  const h=hero,part=partAt(x,y);
+  if(part?.name=='head'&&h.part?.name=='head'){
+    h.stroke=(now-h.moved<.6?h.stroke:0)+Math.abs(x-h.x);
+    if(h.stroke>170&&!h.act){h.act='pet';h.from=now;h.stroke=0}
+  }else h.stroke=0;
+  if(!same(part,h.part)){
+    h.part=part;h.since=now;
+    if(part?.name=='whiskers'||part?.name=='tail'){
+      h.bothers=[...h.bothers.filter(t=>now-t<6),now];
+      if(h.bothers.length>3){h.act='angry';h.from=now;h.bothers=[]}
+    }
+  }
+  h.x=x;h.y=y;h.seen=h.moved=now;
+}
+addEventListener('pointermove',e=>touch(...place(e)),{passive:true});
+for(const end of['pointerup','pointercancel'])addEventListener(end,e=>{if(e.pointerType!='mouse')setTimeout(()=>hero.part=null,900)});
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.key=='Tab')return;
   hero.key=hero.seen=now;hero.side=1-hero.side;hero.act='';
 });
 $('hero').addEventListener('pointerdown',e=>{
   const[x,y]=place(e);
-  hero.x=x;hero.y=y;hero.seen=now;
-  const o=CATS[me];
-  if(Math.abs(x-300)>o.bw+30||y<208-o.hh-o.eh-15)return;
+  touch(x,y);
+  const o=CATS[me],on=hero.part?.name;
+  if(!on&&(Math.abs(x-300)>o.bw||y<250||y>500))return;
   hero.taps=[...hero.taps.filter(t=>now-t<2.5),now];
-  hero.from=now;hero.q=x<300?-1:1;
-  hero.act=hero.taps.length>5?'angry':y<208-o.hh*.55&&Math.abs(x-300)>o.hw*.3?'ear':y<285?'pet':'surprise';
+  const act=hero.taps.length>5?'angry':on=='head'?'pet':on?'':'surprise';
+  if(act){hero.act=act;hero.from=now}
 });
+function touched({name,q},f,t){
+  if(name=='ear')return{gx:q*.6*f,gy:-.6*f,fold:{q,f}};
+  if(name=='whiskers')return{gx:q*.7*f,gy:.3*f,whisk:{q,a:f*(q*-14+Math.sin(t*38)*6)},tilt:`translate(${-q*7*f} 0) rotate(${-q*6*f} 300 280)`};
+  return{gx:.9*f,gy:.8*f,dil:.6*f,wag:f*(13+Math.sin(t*13)*13)};
+}
 function drawHero(t){
   const h=hero,age=t-h.from,gx=clamp((h.x-300)/260,-1,1),gy=clamp((h.y-212)/260,-1,1);
-  if(h.act&&age>{ear:.9,pet:1.9,surprise:.8,angry:2.2}[h.act])h.act='';
-  if(h.act=='ear')return sit({gx:h.q*.6,gy:-.6,fold:{q:h.q,f:Math.sin(clamp(age/.9,0,1)*Math.PI)}});
+  if(h.act&&age>{pet:1.9,surprise:.8,angry:2.2}[h.act])h.act='';
   if(h.act=='pet')return sit({},'pet');
   if(h.act=='angry')return sit({gx,gy,mood:'angry',tilt:`rotate(${Math.sin(t*40)*1.2} 300 280)`})+vein(408,120);
   if(h.act=='surprise')return sit({gx,gy,mood:'surprise',dil:.6})+alarm;
   if(t-h.key<.5)return sit({gx:0,gy:.7,side:h.side},'type');
+  // Eases in and out, and keeps the part it was on until it has let go.
+  const on=h.part&&h.part.name!='head';
+  if(on&&(h.f<.05||same(h.held,h.part)))h.held=h.part;
+  h.f=clamp(h.f+(on&&same(h.held,h.part)?.2:-.14),0,1);
+  if(h.f>0)return sit(touched(h.held,ease(h.f),t));
   if(t-h.seen>14){
     const br=Math.sin(t*1.6);
     return sit({blink:1,br},Math.floor(t/20)%2?'loaf':'sleep');
@@ -80,6 +115,8 @@ const MOVES=[
  ['식빵 굽기','한동안 아무것도 하지 않으면 발을 접고 앉아 졸기 시작합니다.',t=>sit({blink:1,br:wave(t,1.6)},'loaf')],
  ['잠에서 깨기','자다가 깨면 머리를 절레절레 흔듭니다.',t=>{const p=t%3.2;return p<1.4?sit({blink:1,br:wave(t,1.6)},'sleep'):p<2.3?sit({mood:'happy',tilt:`rotate(${wave(p,34)*9} 300 280)`}):sit({dil:.6})}],
  ['귀 접기','귀를 건드리면 접었다 폅니다.',t=>{const q=Math.floor(t/1.3)%2?1:-1;return sit({gx:q*.5,gy:-.6,fold:{q,f:Math.max(0,Math.sin(t%1.3/1.3*Math.PI*1.4))}})}],
+ ['수염 건드리기','수염이 간지러워 고개를 슬쩍 뺍니다. 자꾸 건드리면 화를 냅니다.',t=>sit(touched({name:'whiskers',q:Math.floor(t/1.4)%2?1:-1},Math.max(0,Math.sin(t%1.4/1.4*Math.PI)),t))],
+ ['꼬리 건드리기','돌아보며 꼬리를 휙휙 칩니다. 이것도 자꾸 하면 화를 냅니다.',t=>sit(touched({name:'tail',q:1},Math.max(0,Math.sin(t%2.4/2.4*Math.PI*1.25)),t))],
  ['화내기','너무 자주 만지면 화를 냅니다. 잠깐 두면 풀립니다.',t=>sit({mood:'angry',tilt:`rotate(${wave(t,38)*1.2} 300 280)`})+vein(408,120+wave(t,6)*3)],
  ['눈 가리기','macOS에서 비밀번호를 치는 동안에는 보지 않습니다.',()=>sit({},'cover')],
  ['돌아앉기','가끔 등을 돌리고 꼬리만 흔듭니다.',t=>sit({k:wave(t,2.4),gx:wave(t,.8)*4},'back')],
