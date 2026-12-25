@@ -1198,6 +1198,17 @@ fn motion_overlap_defaults_off_for_existing_v1_documents_and_round_trips() {
 }
 
 #[test]
+fn a_document_written_before_the_desk_mouse_keeps_it() {
+    let old = include_bytes!("../../../../shared/config/fixtures/accept-cat-never-sleeps.json");
+    assert!(!String::from_utf8_lossy(old).contains("desk_mouse"));
+    let (mut config, _) = parse_config(old).expect("existing v1 configuration");
+    assert!(config.cat.desk_mouse);
+    config.cat.desk_mouse = false;
+    let bytes = serde_json::to_vec(&config).expect("serialize configuration");
+    assert_eq!(parse_config(&bytes).expect("read configuration").0, config);
+}
+
+#[test]
 fn a_document_written_before_the_cats_gets_their_defaults() {
     let old = include_bytes!("../../../../shared/config/fixtures/accept-before-cat.json");
     let (config, _) = parse_config(old).expect("existing v1 configuration");

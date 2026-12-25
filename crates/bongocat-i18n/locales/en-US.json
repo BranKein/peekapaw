@@ -461,6 +461,10 @@
         "batting": {
           "label": "Bat at a nearby pointer"
         },
+        "desk_mouse": {
+          "label": "Let the cat use a mouse",
+          "description": "The small mouse beside the cat's keyboard. Turning this off also removes it from the picture."
+        },
         "sleep_after": {
           "label": "Fall asleep after no input for",
           "options": {

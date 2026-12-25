@@ -383,7 +383,7 @@ impl Motion {
         let hands_free = !self.typed_within(TYPING_LINGER, now) && self.wake_age(now).is_none();
         let at_rest = hands_free && !input.mouse_left_down && !input.other_input;
         self.advance_bat(input, at_rest && input.settings.batting, now);
-        self.advance_mouse(hands_free, now);
+        self.advance_mouse(hands_free && input.settings.desk_mouse, now);
         let quiet = now.saturating_sub(self.quiet_since);
         let free = at_rest && self.bat.is_none() && !self.holding_mouse && quiet < self.sleep_after;
         self.advance_grooming(free && self.playing.is_none(), quiet, now);

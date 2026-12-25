@@ -254,6 +254,8 @@ pub(crate) struct Rig {
     swing: f32,
     landed: Option<Duration>,
     mouse: f32,
+    /// How much of the desk mouse there is: `0` when the user wants none.
+    mouse_shown: f32,
     mouse_offset: [f32; 2],
     /// For either paw, how far it is out and where to.
     bat: [f32; 2],
@@ -745,7 +747,11 @@ impl Rig {
             );
         }
         let [mouse_x, mouse_y] = self.mouse_shift();
-        scene.add("mouse", Transform::translate(mouse_x, mouse_y), desk);
+        scene.add(
+            "mouse",
+            Transform::translate(mouse_x, mouse_y),
+            desk * self.mouse_shown,
+        );
         // On top of the keyboard, which the seated cat's paws are, too.
         scene.add("body_lie", on_side, smooth(lie_up * 5.0));
         for (part, weight) in Lying::SHADES.iter().zip(self.play.weights) {
@@ -1238,6 +1244,11 @@ impl Rig {
         ease(&mut self.dilated, interest, 8.0, step);
 
         ease(&mut self.mouse, on(Pose::HoldingMouse), 9.0, step);
+        let shown = f32::from(input.settings.desk_mouse);
+        if first {
+            self.mouse_shown = shown;
+        }
+        ease(&mut self.mouse_shown, shown, 9.0, step);
         let [x, y] = motion.pointer_step();
         for (offset, (moved, limit)) in self.mouse_offset.iter_mut().zip([(x, 14.0), (y, 9.0)]) {
             *offset = (*offset + moved * 0.05).clamp(-limit, limit);

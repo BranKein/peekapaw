@@ -589,6 +589,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
     };
     let cat = bongocat_ui_protocol::SettingsCat {
         batting: false,
+        desk_mouse: false,
         sleep_after_minutes: None,
         icon_forehead_spot: false,
     };
@@ -656,6 +657,7 @@ fn service_orders_updates_persists_them_and_stops_runtime() {
             ignore_pointer: true,
             cat: bongocat_runtime::CatSettings {
                 batting: false,
+                desk_mouse: false,
                 sleep_after: None,
             },
         }

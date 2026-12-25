@@ -83,6 +83,8 @@ pub struct PawInput {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CatSettings {
     pub batting: bool,
+    /// Whether a mouse stands beside the keyboard for the cat to use.
+    pub desk_mouse: bool,
     /// How long nothing happens before the cat sleeps, or `None` for never.
     pub sleep_after: Option<Duration>,
 }
@@ -91,6 +93,7 @@ impl Default for CatSettings {
     fn default() -> Self {
         Self {
             batting: true,
+            desk_mouse: true,
             sleep_after: Some(Duration::from_secs(60)),
         }
     }

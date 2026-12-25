@@ -461,6 +461,10 @@
         "batting": {
           "label": "Khều con trỏ ở gần"
         },
+        "desk_mouse": {
+          "label": "Cho mèo dùng chuột",
+          "description": "Con chuột máy tính nhỏ cạnh bàn phím của mèo. Khi tắt, nó cũng biến mất khỏi hình."
+        },
         "sleep_after": {
           "label": "Ngủ khi không có thao tác sau",
           "options": {

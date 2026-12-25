@@ -1261,8 +1261,8 @@ runtime，不占用命令队列，也不消费任何窗口事件；click-through
 气泡第二行的项目名作为 `RenderSnapshot::label` 下发；overlay 在文字变化时用 `bongocat-platform::draw_text_line`
 （macOS Core Text、Windows GDI）画成一张小纹理，绑定到 `TextureId::LABEL`，不逐帧绘制，也不内置字体。
 
-设置项 `cat.batting` 与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
-设置页只显示对它有效的项；Live2D 模型激活时不显示这两项。`cat.icon_forehead_spot` 只影响图标：macOS 运行时的
+设置项 `cat.batting`、`cat.desk_mouse`（关闭后不画小鼠标，爪子也不离开键盘）与 `cat.sleep_after_minutes`（`null` 为从不）随模型设置下发给 runtime。小猫激活时，
+设置页只显示对它有效的项；Live2D 模型激活时不显示这三项。`cat.icon_forehead_spot` 只影响图标：macOS 运行时的
 Dock 图标跟随当前小猫，其他模型显示灰猫；安装包图标固定为带压痕的灰猫（ADR-0105）。
 
 ## 12. 配置、模型与安全

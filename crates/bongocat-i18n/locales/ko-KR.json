@@ -461,6 +461,10 @@
         "batting": {
           "label": "가까이 온 마우스 포인터 건드리기"
         },
+        "desk_mouse": {
+          "label": "고양이가 마우스 사용",
+          "description": "고양이 키보드 옆의 작은 마우스입니다. 끄면 그림에서도 사라집니다."
+        },
         "sleep_after": {
           "label": "입력이 없을 때 잠들기까지",
           "options": {

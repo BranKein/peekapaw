@@ -652,6 +652,109 @@ fn the_caption_stays_inside_the_bubble() {
     assert!(width(plain[0]) > width(agent) * 1.1, "room for the project");
 }
 
+/// How visible the desk mouse is.
+fn desk_mouse(cat: &LayeredCat, snapshot: &RenderSnapshot) -> f32 {
+    let [left, top, ..] = cat.parts["mouse"].atlas;
+    let uv = [left / cat.texture_size[0], 1.0 - top / cat.texture_size[1]];
+    let mouse = |part: &&DrawableSnapshot| part.vertices[0].uv == uv;
+    let part = snapshot.drawables.iter().find(mouse).expect("mouse");
+    if part.visible { part.opacity } else { 0.0 }
+}
+
+fn without_desk_mouse(mut input: CatInput) -> CatInput {
+    input.settings.desk_mouse = false;
+    input
+}
+
+#[test]
+fn without_a_desk_mouse_no_pose_shows_or_holds_one() {
+    let mut cat = preset("grey");
+    let mut seen = std::collections::BTreeSet::new();
+    for step in 0..14_000_u64 {
+        if step == 250 {
+            cat.notify(CODEX_WAITS, ms(4_000));
+        }
+        let mut input = match step {
+            0..200 => rubbing(step),
+            1_400..1_450 => secure(),
+            1_450..1_500 => dragged(step as i32),
+            1_600..1_800 => near(step),
+            1_900..2_100 => far(step),
+            6_800..6_900 => typing(),
+            // Clicks until it sulks.
+            6_900..7_100 if step % 16 < 8 => pressing(at(0.47, 0.5)),
+            6_900..7_100 => at(0.47, 0.5),
+            _ => CatInput::default(),
+        };
+        if (1_950..2_000).contains(&step) {
+            input.mouse_left_down = true;
+        }
+        let snapshot = cat.frame(&without_desk_mouse(input), ms(step * 16));
+        assert_eq!(desk_mouse(&cat, &snapshot), 0.0, "{:?}", cat.pose());
+        seen.insert(cat.pose());
+    }
+    assert!(!seen.contains(&Pose::HoldingMouse));
+    for pose in [
+        Pose::Batting,
+        Pose::CoveringEyes,
+        Pose::Lifted,
+        Pose::Sulking,
+    ] {
+        assert!(seen.contains(&pose), "{pose:?} is missing from {seen:?}");
+    }
+    let asleep = [Pose::SleepingUpright, Pose::SleepingLoaf];
+    assert!(asleep.iter().any(|pose| seen.contains(pose)), "{seen:?}");
+}
+
+#[test]
+fn the_desk_mouse_goes_smoothly_even_from_under_the_paw() {
+    let mut cat = preset("grey");
+    for step in 0..100 {
+        cat.frame(&far(step), ms(step * 16));
+    }
+    assert_eq!(cat.pose(), Pose::HoldingMouse);
+    let held = cat.frame(&far(100), ms(1_600));
+    assert_eq!(desk_mouse(&cat, &held), 1.0);
+
+    let off = |step| without_desk_mouse(far(step));
+    assert!(cat.is_due(&off(102), ms(1_632)));
+    let mut before = cat.frame(&off(101), ms(1_616));
+    assert_ne!(cat.pose(), Pose::HoldingMouse);
+    let mut shown = desk_mouse(&cat, &before);
+    assert!(shown > 0.5, "it fades");
+    for step in 102..200 {
+        let next = cat.frame(&off(step), ms(step * 16));
+        let now = desk_mouse(&cat, &next);
+        assert!(now <= shown);
+        shown = now;
+        for (a, b) in before.drawables.iter().zip(&next.drawables) {
+            if !a.visible || !b.visible {
+                continue;
+            }
+            for (a, b) in a.vertices.iter().zip(&b.vertices) {
+                let moved = (a.position[0] - b.position[0]).hypot(a.position[1] - b.position[1]);
+                assert!(moved * rig::CANVAS[0] < 60.0, "a jump of {moved}");
+            }
+        }
+        before = next;
+    }
+    assert!(shown < 0.01, "{shown}");
+    // It comes back as well, and only the mouse differs from a cat without one.
+    let mut on = preset("grey");
+    let mut none = preset("grey");
+    for step in 0..60 {
+        let with = on.frame(&typing(), ms(step * 16));
+        let without = none.frame(&without_desk_mouse(typing()), ms(step * 16));
+        let differing = with.drawables.iter().zip(&without.drawables);
+        assert_eq!(differing.filter(|(a, b)| a != b).count(), 1);
+    }
+    for step in 200..300 {
+        cat.frame(&CatInput::default(), ms(step * 16));
+    }
+    let back = cat.frame(&CatInput::default(), ms(4_800));
+    assert!(desk_mouse(&cat, &back) > 0.99);
+}
+
 #[test]
 fn damaged_layer_lists_are_refused() {
     let list = |version: u32, parts: &str| {
@@ -941,12 +1044,14 @@ fn the_user_decides_about_batting_and_sleep() {
     let still = CatSettings {
         batting: false,
         sleep_after: None,
+        ..CatSettings::default()
     };
     let still = run(still, 600);
     assert!(!still.contains("Batting") && !still.contains("Yawning"));
     let later = CatSettings {
         batting: true,
         sleep_after: Some(Duration::from_secs(300)),
+        ..CatSettings::default()
     };
     assert!(!run(later, 290).contains("Yawning"));
     assert!(run(later, 320).contains("Yawning"));

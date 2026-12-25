@@ -9,6 +9,9 @@ use super::*;
 pub struct CatConfig {
     /// Whether the cat reaches out for a pointer that moves close to it.
     pub batting: bool,
+    /// Whether a small mouse stands beside the cat's keyboard and the cat uses it.
+    #[serde(default = "desk_mouse_by_default")]
+    pub desk_mouse: bool,
     /// Minutes without input until the cat falls asleep, or `null` for never.
     #[cfg_attr(
         any(test, feature = "schema-generation"),
@@ -20,10 +23,16 @@ pub struct CatConfig {
     pub icon_forehead_spot: bool,
 }
 
+/// For documents written before the field.
+const fn desk_mouse_by_default() -> bool {
+    true
+}
+
 impl Default for CatConfig {
     fn default() -> Self {
         Self {
             batting: true,
+            desk_mouse: desk_mouse_by_default(),
             sleep_after_minutes: Some(1),
             icon_forehead_spot: true,
         }
