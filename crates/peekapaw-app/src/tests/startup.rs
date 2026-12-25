@@ -52,6 +52,7 @@ fn application_loads_config_updates_runtime_and_stops() {
         hide_on_pointer_hover_delay_seconds: 1,
         hide_on_idle: true,
         hide_on_idle_delay_seconds: 30,
+        hide_on_fullscreen: false,
         keep_inside_screen: false,
     };
     let settings_snapshot = application

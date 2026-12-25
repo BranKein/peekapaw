@@ -482,6 +482,10 @@
           "minimum": 0,
           "type": "integer"
         },
+        "hide_on_fullscreen": {
+          "default": true,
+          "type": "boolean"
+        },
         "hide_on_idle": {
           "default": false,
           "type": "boolean"

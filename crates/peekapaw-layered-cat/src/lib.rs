@@ -11,6 +11,7 @@
 
 mod motion;
 mod notice;
+mod outing;
 mod rig;
 #[cfg(test)]
 mod tests;
@@ -18,6 +19,7 @@ mod work;
 
 pub use motion::Pose;
 pub use notice::NoticeDesign;
+pub use outing::{Outing, Peek};
 pub use work::WorkDisplay;
 
 use motion::Motion;
@@ -73,6 +75,8 @@ pub struct CompanionSignals {
     /// The operating system is protecting keyboard entry, as it does for a
     /// password field. It says nothing about what is typed.
     pub secure_input: bool,
+    /// Away from home the cat takes no input and shows no notice.
+    pub outing: Outing,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,6 +165,16 @@ impl CatInput {
         other.gaze = self.gaze;
         other.signals.pointer = self.signals.pointer;
         *self == other
+    }
+
+    /// Where the cat is, on a canvas that `mirror` flips afterwards.
+    fn outing(&self) -> Outing {
+        let outing = self.signals.outing;
+        if self.mirror {
+            outing.mirrored()
+        } else {
+            outing
+        }
     }
 
     fn pointer_on_canvas(&self) -> Option<[f32; 2]> {
@@ -337,6 +351,9 @@ impl LayeredCat {
     /// input makes it so; a cat that only breathes needs few frames.
     pub fn is_due(&self, input: &CatInput, now: Duration) -> bool {
         self.drawn.as_ref().is_none_or(|drawn| {
+            if input.signals.outing == Outing::Gone && drawn.input.signals.outing == Outing::Gone {
+                return false;
+            }
             let elapsed = now.saturating_sub(drawn.at);
             input.presses() != drawn.input.presses()
                 || elapsed >= SHORTEST_REST
@@ -438,6 +455,9 @@ impl LayeredCat {
         jobs: &[Option<ProjectName>],
         now: Duration,
     ) -> Option<Notice> {
+        if input.signals.outing != Outing::Home {
+            return None;
+        }
         let (message, age) = match self.motion.event(now) {
             Some((event, age)) => (Message::Event(event), age),
             None => (Message::Work(jobs), self.motion.work_notice_age(now)?),
@@ -505,6 +525,7 @@ impl LayeredCat {
                 .enumerate()
                 .map(|(index, placement)| self.drawable(index, placement, mirror, view))
                 .collect(),
+            can_walk: true,
             notice: None,
         }
     }

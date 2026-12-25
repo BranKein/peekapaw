@@ -60,6 +60,7 @@ updates
 | `overlay`     | `hide_on_pointer_hover_delay_seconds` | 悬停隐藏前的等待秒数，`[0, 60]`        |
 | `overlay`     | `hide_on_idle`                        | 长时间无操作时淡出内容并临时穿透，默认 `false` |
 | `overlay`     | `hide_on_idle_delay_seconds`          | 无操作隐藏前的等待秒数，`[0, 600]`，默认 `10` |
+| `overlay`     | `hide_on_fullscreen`                  | 所在屏幕被全屏占用时离开并在结束后返回，默认 `true` |
 | `overlay`     | `keep_inside_screen`                  | 保持在所有屏幕范围内，允许覆盖任务栏等区域 |
 | `input`       | `gamepad.stick_dead_zone`             | 左/右摇杆死区，`[0, 1)`                |
 | `input`       | `gamepad.trigger_dead_zone`           | 扳机死区，`[0, 1)`                     |

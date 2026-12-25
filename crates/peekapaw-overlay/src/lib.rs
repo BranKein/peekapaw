@@ -18,6 +18,9 @@ mod hover;
 /// receive the input counters the state machine consumes.
 mod idle;
 
+/// Leaving a display that something wants to itself, and coming back.
+mod trip;
+
 /// Overlay placement constraint and its settle delay. Gated with the native
 /// sessions for the same reason as [`hover`].
 mod placement;
@@ -43,7 +46,7 @@ use peekapaw_render::BlendMode;
 use peekapaw_render::CanvasInfo;
 use peekapaw_render::{RenderConsumer, RenderTransportDiagnostics, TextLabel};
 use peekapaw_runtime::{
-    CompanionSignals, DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS, OverlaySettings, RuntimeClient,
+    CompanionSignals, DEFAULT_HIDE_ON_IDLE_DELAY_SECONDS, Outing, OverlaySettings, RuntimeClient,
     WindowPointer, hover_hide_delay_ms, idle_hide_delay_ms,
 };
 use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};

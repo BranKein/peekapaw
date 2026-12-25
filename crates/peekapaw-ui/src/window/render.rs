@@ -622,6 +622,46 @@ impl Render for SettingsView {
                         ),
                     )
                     .disabled(idle_hide_delay_gate.disables_controls() || pet_controls_disabled),
+                    SettingItem::new(
+                        #[cfg(target_os = "macos")]
+                        peekapaw_i18n::text(
+                            language.catalog_locale(),
+                            "settings.overlay.hide_on_fullscreen.label.macos",
+                        ),
+                        #[cfg(target_os = "windows")]
+                        peekapaw_i18n::text(
+                            language.catalog_locale(),
+                            "settings.overlay.hide_on_fullscreen.label.windows",
+                        ),
+                        SettingField::switch(
+                            {
+                                let view = view_entity.clone();
+                                move |app| {
+                                    view.read(app)
+                                        .snapshot
+                                        .as_ref()
+                                        .is_some_and(|s| s.overlay.hide_on_fullscreen)
+                                }
+                            },
+                            {
+                                let view = view_entity.clone();
+                                move |value, app| {
+                                    view.update(app, |view, cx| {
+                                        if let Some(snapshot) = view.snapshot.as_ref() {
+                                            let mut settings = snapshot.overlay;
+                                            settings.hide_on_fullscreen = value;
+                                            view.set_overlay_settings(settings, cx);
+                                        }
+                                    });
+                                }
+                            },
+                        ),
+                    )
+                    .description(peekapaw_i18n::text(
+                        language.catalog_locale(),
+                        "settings.overlay.hide_on_fullscreen.description",
+                    ))
+                    .disabled(pet_controls_disabled),
                     // Last row of the group, on purpose. This row suspends two
                     // switches rather than standing among them, and no linear
                     // position can put it next to both: click-through is third

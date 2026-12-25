@@ -66,6 +66,21 @@ pub(crate) fn appkit_pointer_position(
     })
 }
 
+/// A display in the coordinates of the system's window list, which count downwards.
+pub(crate) fn desktop_area(
+    screen: OverlayScreenBounds,
+    mtm: MainThreadMarker,
+) -> Option<DesktopArea> {
+    let top = f64::from(screen.y) + f64::from(screen.height);
+    let top = appkit_pointer_position(CursorPosition { x: 0.0, y: top }, mtm)?.y;
+    Some(DesktopArea {
+        x: f64::from(screen.x),
+        y: top,
+        width: f64::from(screen.width),
+        height: f64::from(screen.height),
+    })
+}
+
 pub(crate) fn centered_origin(mtm: MainThreadMarker, width: f64, height: f64) -> NSPoint {
     let mouse = NSEvent::mouseLocation();
     let screens = NSScreen::screens(mtm);

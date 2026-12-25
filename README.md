@@ -27,6 +27,7 @@ peekapaw is based on [BongoCat](https://github.com/ayangweb/BongoCat) by
 
 - Runs on macOS and Windows.
 - Five cats with their own looks and habits.
+- The cat walks off the screen for full-screen videos on macOS and full-screen apps on Windows, and comes back afterwards.
 - Matches the right motion to every key, mouse button or gamepad button you press.
 - Bring your own Live2D models and make the cat your own.
 - Fully open source, public code, and no collection of user data.

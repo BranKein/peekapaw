@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "Atraso para ocultar quando ocioso (segundos)"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "Ocultar durante vídeos em tela cheia",
+          "windows": "Ocultar quando um aplicativo estiver em tela cheia"
+        },
+        "description": "O gato sai da tela, dá uma espiada e volta quando terminar."
+      },
       "scale": {
         "label": "Escala da janela"
       },

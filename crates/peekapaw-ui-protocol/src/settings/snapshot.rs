@@ -245,6 +245,8 @@ pub struct SettingsOverlay {
     /// How long input may stay untouched before the idle hide starts, in whole
     /// seconds. `0` hides as soon as input stops.
     pub hide_on_idle_delay_seconds: u32,
+    /// Send the cat off its display while something there wants all of it.
+    pub hide_on_fullscreen: bool,
     /// Keep the overlay fully on a display. The window is allowed over a
     /// taskbar, Dock or menu bar, and a window dragged off the desktop returns
     /// after the drag ends rather than being pulled back mid-drag.
@@ -266,6 +268,7 @@ impl Default for SettingsOverlay {
             hide_on_pointer_hover_delay_seconds: 0,
             hide_on_idle: false,
             hide_on_idle_delay_seconds: 10,
+            hide_on_fullscreen: true,
             keep_inside_screen: true,
         }
     }

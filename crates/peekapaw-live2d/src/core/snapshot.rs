@@ -182,6 +182,7 @@ impl CoreModel {
             model_opacity: 1.0,
             mirror_horizontal: false,
             labels: Vec::new(),
+            can_walk: false,
             notice: None,
             drawables,
         })

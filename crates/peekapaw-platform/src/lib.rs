@@ -5,6 +5,9 @@ pub use peekapaw_input::{PlatformInputDiagnostics, PlatformInputServiceStatus};
 mod display;
 pub use display::DisplayBounds;
 
+mod full_screen;
+pub use full_screen::{DesktopArea, full_screen_wants};
+
 mod input_error;
 pub use input_error::PlatformInputError;
 

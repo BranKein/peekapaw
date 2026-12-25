@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "Idle hide delay (seconds)"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "Hide during full-screen videos",
+          "windows": "Hide while an app is full screen"
+        },
+        "description": "The cat walks off the screen, peeks in once, and comes back afterwards."
+      },
       "scale": {
         "label": "Window scale"
       },

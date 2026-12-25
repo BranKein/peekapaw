@@ -235,6 +235,8 @@ pub(crate) struct ProductOverlaySession {
     /// same alpha channel, and the pointer routing treats either one as
     /// "not ours right now".
     pub(crate) idle: IdleHide,
+    /// The cat's way off the display while something there wants all of it.
+    pub(crate) trip: Trip,
     /// Whether the pointer is over a part of the window that shows nothing, which
     /// lets it through to what is behind.
     pub(crate) beside: bool,
@@ -346,6 +348,7 @@ impl ProductOverlaySession {
             hud_layer: OverlayPluginLayer::default(),
             hover: PointerHoverHide::default(),
             idle: IdleHide::default(),
+            trip: Trip::default(),
             beside: false,
             placement: OverlayPlacementConstraint::default(),
             session_started: Instant::now(),
@@ -404,6 +407,8 @@ impl ProductOverlaySession {
             .options
             .with_runtime_settings(runtime_snapshot.overlay_settings);
         if next_options != self.options {
+            // Nothing below may take a place on the way for the user's.
+            self.come_home()?;
             if self.options.requires_window_recreation(next_options) {
                 let bounds = self.overlay.window.bounds()?;
                 let bounds = if next_options.scale_percent != self.options.scale_percent {
@@ -476,7 +481,8 @@ impl ProductOverlaySession {
         // the frame is drawn, and the window's own size is reported at the same
         // point so the next composed layer matches it.
         self.take_plugin_layer()?;
-        if self.options.keep_inside_screen && !minimized {
+        self.update_trip(runtime_snapshot.overlay_visible && !minimized)?;
+        if self.options.keep_inside_screen && !minimized && !self.trip.is_away() {
             let bounds = self.overlay.window.bounds()?;
             // A box that is still outside the displays is only corrected once it
             // has been observed at rest for the settle delay, so a drag that is
@@ -512,6 +518,7 @@ impl ProductOverlaySession {
         if let Some(frame) = next_frame {
             let model_changed = frame.model_generation != self.overlay.renderer.model_generation;
             if model_changed && !self.options.window_mode {
+                self.come_home()?;
                 let bounds = self.overlay.window.bounds()?;
                 let mut replacement = match self.create_overlay(
                     &frame,
@@ -654,8 +661,65 @@ impl ProductOverlaySession {
         Ok(OverlayTickOutcome::Presented)
     }
 
-    pub(crate) fn window_bounds(&self) -> Result<OverlayWindowBounds, OverlayError> {
-        self.overlay.window.bounds()
+    /// Where the window belongs, which during a trip is not where it is.
+    pub(crate) fn home_bounds(&self) -> Result<OverlayWindowBounds, OverlayError> {
+        self.trip
+            .home()
+            .map_or_else(|| self.overlay.window.bounds(), Ok)
+    }
+
+    /// Let the cat leave while something wants the whole display, and return after it.
+    fn update_trip(&mut self, overlay_visible: bool) -> Result<(), OverlayError> {
+        if !self.options.hide_on_fullscreen || self.options.window_mode || !overlay_visible {
+            return self.come_home();
+        }
+        let now = self.session_started.elapsed();
+        let window = self.overlay.window.bounds()?;
+        if self.trip.wants_look(now) {
+            let screens = screen_bounds_all();
+            let wanted = |screen: OverlayScreenBounds| {
+                full_screen_wants(DesktopArea {
+                    x: f64::from(screen.x),
+                    y: f64::from(screen.y),
+                    width: f64::from(screen.width),
+                    height: f64::from(screen.height),
+                })
+            };
+            if let Some(home) = self.trip.look(window, screens, wanted, now) {
+                self.overlay.window.set_origin(home)?;
+            }
+        }
+        // SAFETY: the call takes no pointer and only reads the key state.
+        let pressed = [VK_LBUTTON, VK_RBUTTON]
+            .iter()
+            .any(|button| unsafe { GetAsyncKeyState(i32::from(button.0)) } < 0);
+        let ready = !pressed && !self.overlay.window.is_resize_dragging();
+        let walks = self.last_frame.snapshot.can_walk;
+        if let Some(bounds) = self.trip.advance(window, walks, ready, now)
+            && bounds != window
+        {
+            self.overlay.window.set_origin(bounds)?;
+        }
+        self.show_plugin_layer()
+    }
+
+    /// Break off a trip, if there is one.
+    fn come_home(&mut self) -> Result<(), OverlayError> {
+        if let Some(home) = self.trip.end() {
+            self.overlay.window.set_origin(home)?;
+            self.show_plugin_layer()?;
+        }
+        Ok(())
+    }
+
+    /// Plugins stay behind while the cat is away.
+    fn show_plugin_layer(&mut self) -> Result<(), OverlayError> {
+        if self.hud_layer.set_away(self.trip.is_away()) {
+            // SAFETY: the renderer and immediate context stay on their owner thread.
+            unsafe { upload_plugin_layer(&mut self.overlay.renderer, self.hud_layer.layer()) }
+                .map_err(windows_error("upload the plugin layer"))?;
+        }
+        Ok(())
     }
 
     /// Apply `system.show_taskbar_icon` to the live model window.
@@ -793,6 +857,7 @@ impl ProductOverlaySession {
         // estimate of where the pointer is. Hit-testing the accumulated position
         // made the hide depend on how the mouse travelled to the window.
         let pointer_inside = !self.overlay.window.is_resize_dragging()
+            && !self.trip.is_away()
             && cursor.is_some_and(|sample| {
                 pointer_inside_window(bounds, sample.pointer.x, sample.pointer.y)
             });
@@ -825,7 +890,8 @@ impl ProductOverlaySession {
         let alpha = if options.window_mode {
             1.0
         } else {
-            f32::from(options.opacity_percent) / 100.0 * (fade * idle_fade) as f32
+            f32::from(options.opacity_percent) / 100.0
+                * (fade * idle_fade * self.trip.visible()) as f32
         };
         self.overlay.apply_presentation(
             alpha,
@@ -833,7 +899,8 @@ impl ProductOverlaySession {
                 && ((options.click_through && !held)
                     || self.hover.hidden()
                     || self.idle.hidden()
-                    || self.beside),
+                    || self.beside
+                    || self.trip.is_away()),
         )?;
         self.runtime_client.set_companion_signals(companion_signals(
             pointer,
@@ -842,6 +909,7 @@ impl ProductOverlaySession {
             [bounds.x, bounds.y],
             takes_pointer && !self.hover.hidden() && !self.idle.hidden(),
             self.hud_layer.targets(),
+            self.trip.outing(),
         ));
         Ok(())
     }
@@ -946,7 +1014,7 @@ impl ProductOverlaySession {
             ));
         }
         while self.render_consumer.take_latest().is_some() {}
-        let bounds = self.overlay.window.bounds()?;
+        let bounds = self.home_bounds()?;
         let placement_fully_visible =
             !self.options.keep_inside_screen || bounds_inside_screens(&screen_bounds_all(), bounds);
         Ok(ProductOverlayReport {

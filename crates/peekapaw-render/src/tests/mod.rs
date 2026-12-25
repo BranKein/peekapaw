@@ -31,6 +31,7 @@ fn frame(number: u64) -> RenderFrame {
             model_opacity: 1.0,
             mirror_horizontal: false,
             labels: Vec::new(),
+            can_walk: false,
             notice: None,
             drawables: vec![],
         }),
@@ -69,6 +70,7 @@ fn validated_snapshot() -> RenderSnapshot {
         model_opacity: 1.0,
         mirror_horizontal: false,
         labels: Vec::new(),
+        can_walk: false,
         notice: None,
         drawables: vec![DrawableSnapshot {
             id: DrawableId::new(0),

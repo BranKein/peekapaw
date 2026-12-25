@@ -416,6 +416,13 @@
       "hide_on_idle_delay": {
         "label": "입력 없음 숨김 지연 시간(초)"
       },
+      "hide_on_fullscreen": {
+        "label": {
+          "macos": "전체 화면으로 영상을 볼 때 숨기",
+          "windows": "전체 화면일 때 숨기"
+        },
+        "description": "고양이가 화면 밖으로 걸어 나가 한 번 빼꼼한 뒤 숨고, 끝나면 돌아옵니다."
+      },
       "scale": {
         "label": "창 크기 배율"
       },

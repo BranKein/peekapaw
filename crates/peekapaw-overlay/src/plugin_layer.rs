@@ -110,6 +110,7 @@ pub struct OverlayPluginLayer {
     targets: OverlayPluginTargets,
     hovered: Option<HudTarget>,
     base_pixels: Vec<u8>,
+    away: bool,
 }
 
 impl OverlayPluginLayer {
@@ -193,12 +194,17 @@ impl OverlayPluginLayer {
 
     /// The layer to draw, or `None` when no plugin draws anything.
     pub fn layer(&self) -> Option<&HudLayer> {
-        self.layer.as_ref()
+        self.layer.as_ref().filter(|_| !self.away)
+    }
+
+    /// Leave the panels out while the cat is away; whether that changed what to draw.
+    pub(crate) fn set_away(&mut self, away: bool) -> bool {
+        std::mem::replace(&mut self.away, away) != away && self.layer.is_some()
     }
 
     /// Whether a panel is drawn at a device-pixel point.
     pub(crate) fn covers(&self, x: f32, y: f32) -> bool {
-        self.layer.as_ref().is_some_and(|layer| {
+        self.layer().is_some_and(|layer| {
             let (x, y) = (x - layer.origin_x, y - layer.origin_y);
             (0.0..layer.width as f32).contains(&x)
                 && (0.0..layer.height as f32).contains(&y)

@@ -1197,6 +1197,17 @@ presentation alpha；动作与延迟本身也在 frame tick 内原地生效，�
 输入服务不在 `Running` 状态时无操作隐藏同样关闭，避免输入链路失效时永久隐藏窗口。窗口、frame
 loop 与 runtime overlay visibility 都不受影响，shutdown 顺序不变。
 
+全屏离场是第三个临时状态（ADR-0107）。`overlay.hide_on_fullscreen` 默认开启，session 每秒通过
+`peekapaw_platform::full_screen_wants` 询问小猫所在屏幕是否被占用：Windows 看前台窗口是否覆盖整块屏幕，
+macOS 要求某个应用的普通窗口覆盖屏幕，并且同一应用持有阻止显示器休眠的 power assertion。平台层只返回
+布尔值，不读取窗口标题，也不记录应用信息。条件稳定 1 秒后离开，解除后稳定 1 秒（macOS 为 3 秒）返回。
+overlay 的 `trip` 状态机使用注入时钟，决定惊讶、行走、随机探头一次、消失和返回；小猫从最近的左右边缘离开，该边缘连接另一块
+屏幕时改为走到那里坐下，待解除后返回，那块屏幕也被占用时才隐藏。窗口任何时刻只位于一块屏幕，越界部分
+由画面偏移并被窗口边缘裁掉。离场期间保存的位置始终是原位，屏幕内约束
+暂停，指针穿透，通知与插件面板不显示；屏幕、设置或模型变化会立即结束离场并回到可见位置。画面通过
+`CompanionSignals::outing` 交给 runtime 绘制，消失后不再产生新帧；`RenderSnapshot::can_walk` 为 false 的
+Live2D 模型只淡出和淡入。Windows 窗口模式不使用该功能。
+
 原生 overlay 窗口创建后默认保持隐藏。平台 owner 只有在对应 renderer 已成功完成至少一次
 非空帧 draw/present 后才允许首次显示；启动、隐藏后重显、设置导致的窗口重建和模型切换重建
 都遵守同一顺序。首帧提交或验证失败时窗口保持隐藏，模型准备失败仍保留当前可用窗口与模型，

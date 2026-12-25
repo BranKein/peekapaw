@@ -7,6 +7,7 @@
 use crate::{
     CatInput, Pose, Shape,
     motion::{GROOM_DURATION, Motion, Part, Play, Startle, Swipe, YAWN_DURATION, shoulder, twitch},
+    outing::Outing,
     work::Pile,
 };
 use std::{f32::consts::TAU, time::Duration};
@@ -14,7 +15,7 @@ use std::{f32::consts::TAU, time::Duration};
 pub(crate) const CANVAS: [f32; 2] = [640.0, 620.0];
 
 /// Every part the rig draws; a layer list without one of them is refused.
-pub(crate) const PARTS: [&str; 83] = [
+pub(crate) const PARTS: [&str; 91] = [
     "tail",
     "tail_wrapped",
     "hind",
@@ -98,10 +99,18 @@ pub(crate) const PARTS: [&str; 83] = [
     "mark_angry",
     "mark_surprise",
     "swat",
+    "walk_body",
+    "walk_marks",
+    "walk_leg",
+    "walk_leg_far",
+    "walk_haunch",
+    "walk_haunch_far",
+    "walk_paw",
+    "walk_paw_far",
 ];
 
-const X: f32 = 300.0;
-const HEAD_Y: f32 = 208.0;
+pub(crate) const X: f32 = 300.0;
+pub(crate) const HEAD_Y: f32 = 208.0;
 const EYE_Y: f32 = 212.0;
 /// The middle of the whiskers; the cats differ by less than two.
 const WHISKERS_Y: f32 = 247.0;
@@ -546,7 +555,7 @@ pub(crate) fn pop(progress: f32) -> f32 {
 }
 
 /// A cubic curve as a run of points.
-fn curve(points: [[f32; 2]; 4]) -> impl Iterator<Item = [f32; 2]> {
+pub(crate) fn curve(points: [[f32; 2]; 4]) -> impl Iterator<Item = [f32; 2]> {
     const STEPS: usize = 12;
     (0..=STEPS).map(move |step| {
         let t = step as f32 / STEPS as f32;
@@ -703,6 +712,9 @@ impl Rig {
         let roll = flop * self.play.plan.swing;
         let head = head.mix(self.lying_head(roll, breath).then(cat), lie);
 
+        let outing = input.outing();
+        let head = outing.head(time).unwrap_or(head);
+
         let mut scene = Scene::default();
 
         // Lying down squeezes one body into the other and swaps them midway,
@@ -762,7 +774,7 @@ impl Rig {
         scene.add("body_loaf", lying, smooth(up * 5.0));
         scene.add("shade_loaf", lying, smooth(loaf * 4.0 - 3.0));
 
-        let desk = 1.0 - lift;
+        let desk = (1.0 - lift) * outing.desk();
         scene.add("keyboard", Transform::translate(0.0, taps * 1.2), desk);
         let legs = [-1.0, 1.0].map(|side| self.leg(side, shape, lean, time));
         for (paw, leg) in self.paws.iter().zip(&legs) {
@@ -856,6 +868,8 @@ impl Rig {
         self.lying_legs(&mut scene, cat, lie, [1.0 - held, tucked, tucked]);
         self.yarn(&mut scene, 1.0 - held);
 
+        let seat_to = scene.0.len();
+        outing.place_walker(&mut scene);
         let face_from = scene.0.len();
         let droop = self.pet * 9.0 + cover * 7.0 + sleep * 5.0 - self.wave * 4.0 + self.yawn * 13.0;
         let flick = twitch(now, sleep > 0.5).map_or((0.0, 0.0), |(side, age)| {
@@ -949,6 +963,9 @@ impl Rig {
                 part.opacity = 0.0;
             }
         }
+        let face_to = scene.0.len();
+        outing.place_paws(&mut scene);
+        let seat_again = scene.0.len();
         for (part, ear) in ["ear_back_left", "ear_back_right"].into_iter().zip(ears) {
             scene.add(part, ear, 1.0 - front);
         }
@@ -1046,6 +1063,23 @@ impl Rig {
             );
         }
         self.head = Some(head);
+        if outing.is_seated() {
+            let seat = outing.seat();
+            let seat_parts = scene.0.iter_mut().enumerate();
+            let walker = seat_to..face_from;
+            for (_, part) in seat_parts.filter(|(index, _)| !walker.contains(index)) {
+                part.transform = part.transform.then(seat);
+            }
+        } else {
+            for (index, part) in scene.0.iter_mut().enumerate() {
+                let face = (face_from..face_to).contains(&index) && outing != Outing::Gone;
+                let away =
+                    (seat_to..face_from).contains(&index) || (face_to..seat_again).contains(&index);
+                if !face && !away {
+                    part.opacity = 0.0;
+                }
+            }
+        }
         scene.0
     }
 
@@ -1295,6 +1329,8 @@ impl Rig {
         } else {
             look
         };
+        let away = input.outing().look();
+        let look = away.map_or(look, |(look, _)| look);
         ease(&mut self.gaze[0], look[0], 13.0, step);
         ease(&mut self.gaze[1], look[1], 13.0, step);
         let interest = match pose {
@@ -1303,6 +1339,7 @@ impl Rig {
             Pose::Playing => f32::from(plan.is_some_and(|plan| plan.yarn.is_some())),
             _ => f32::from(awake && motion.watching()),
         };
+        let interest = away.map_or(interest, |(_, interest)| interest);
         ease(&mut self.dilated, interest, 8.0, step);
 
         ease(&mut self.mouse, on(Pose::HoldingMouse), 9.0, step);
@@ -1809,7 +1846,7 @@ impl Scene {
         });
     }
 
-    fn add_ribbon(
+    pub(crate) fn add_ribbon(
         &mut self,
         part: &'static str,
         center: Vec<[f32; 2]>,

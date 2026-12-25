@@ -75,12 +75,13 @@ fn hover_hide_hit_tests_the_pointer_position_rather_than_the_model_position() {
         hud_layer: OverlayPluginLayer::default(),
         hover: PointerHoverHide::default(),
         idle: IdleHide::default(),
+        trip: Trip::default(),
         beside: false,
         placement: OverlayPlacementConstraint::default(),
         session_started: Instant::now(),
     };
 
-    let bounds = session.window_bounds().unwrap();
+    let bounds = session.home_bounds().unwrap();
     let over_window = CursorPosition {
         x: f64::from(bounds.x) + 5.0,
         y: f64::from(bounds.y) + 5.0,
@@ -198,6 +199,7 @@ fn window_mode_numeric_scale_uses_model_size_instead_of_saved_geometry() {
         hud_layer: OverlayPluginLayer::default(),
         hover: PointerHoverHide::default(),
         idle: IdleHide::default(),
+        trip: Trip::default(),
         beside: false,
         placement: OverlayPlacementConstraint::default(),
         session_started: Instant::now(),
@@ -301,7 +303,7 @@ fn window_mode_numeric_scale_uses_model_size_instead_of_saved_geometry() {
 }
 
 fn assert_session_scale(session: &ProductOverlaySession, scale_percent: u16) {
-    let bounds = session.window_bounds().unwrap();
+    let bounds = session.home_bounds().unwrap();
     let canvas = session.last_frame.snapshot.canvas;
     // SAFETY: the session owns this HWND on the calling test thread.
     let dpi = unsafe { GetDpiForWindow(session.overlay.window.hwnd) };

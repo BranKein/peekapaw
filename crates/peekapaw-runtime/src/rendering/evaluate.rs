@@ -27,6 +27,10 @@ impl RuntimeRenderer {
                 }
                 cat.frame(&input, now)
             }
+            // Nobody sees it, and nothing it would do meanwhile matters.
+            RenderModel::Live2d(_) if self.companion_signals.outing == Outing::Gone => {
+                return Ok(RenderEvaluation::default());
+            }
             RenderModel::Live2d(model) => {
                 model.restore_parameter_defaults().map_err(|error| {
                     map_live2d_error(error, RuntimeRenderErrorCode::ModelEvaluationFailed)

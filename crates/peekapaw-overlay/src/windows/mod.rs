@@ -52,13 +52,15 @@ use crate::{
     placement::{OverlayPlacementConstraint, bounds_inside_screens, correction_for_screens},
     resize_drag::{ResizeBase, ResizeDrag, ResizeOutcome},
     shape::{Coverage, Shape},
+    trip::Trip,
     validate_frame_smoke, validate_model_generation_advance,
 };
 use image::ImageReader;
 use peekapaw_input::PressedModifiers;
 use peekapaw_model::{CommittedModel, ModelId, ModelPackageLimits, PresetModelCatalog};
 use peekapaw_platform::{
-    PlatformInputDiagnostics, PlatformInputError, PlatformInputServiceStatus, WindowsInputService,
+    DesktopArea, PlatformInputDiagnostics, PlatformInputError, PlatformInputServiceStatus,
+    WindowsInputService, full_screen_wants,
 };
 use peekapaw_render::{
     BlendMode, CanvasInfo, DrawableId, KeyAssetId, KeyOverlay, ModelBounds, ModelCommitErrorCode,
