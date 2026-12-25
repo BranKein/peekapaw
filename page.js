@@ -30,7 +30,7 @@ const text=(x,y,size,weight,fill,s,anchor='start')=>`<text x="${x}" y="${y}" fon
 const alarm='<path d="M446 84 l-9 52" stroke="#e5484d" stroke-width="15" stroke-linecap="round"/><circle cx="433" cy="162" r="9" fill="#e5484d"/>';
 
 /* ---------- the cat at the top ---------- */
-const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null};
+const hero={x:300,y:420,seen:-9,moved:-9,key:-9,side:0,act:'',from:-9,q:1,bat:-9,taps:[],part:null,since:-9,stroke:0,bothers:[],f:0,held:null,pet:0,sway:0,petAt:-9,petEnd:-9};
 let now=0;
 function place(e){
   const r=$('hero').getBoundingClientRect(),k=Math.max(660/r.width,580/r.height);
@@ -50,7 +50,8 @@ function touch(x,y){
   const h=hero,part=partAt(x,y);
   if(part?.name=='head'&&h.part?.name=='head'){
     h.stroke=(now-h.moved<.6?h.stroke:0)+Math.abs(x-h.x);
-    if(h.stroke>170&&!h.act){h.act='pet';h.from=now;h.stroke=0}
+    if(h.act=='pet')h.from=now;
+    else if(h.stroke>120&&!h.act){h.act='pet';h.from=now}
   }else h.stroke=0;
   if(!same(part,h.part)){
     h.part=part;h.since=now;
@@ -81,11 +82,37 @@ function touched({name,q},f,t){
   if(name=='whiskers')return{gx:q*.7*f,gy:.3*f,whisk:{q,a:f*(q*-14+Math.sin(t*38)*6)},tilt:`translate(${-q*7*f} 0) rotate(${-q*6*f} 300 280)`};
   return{gx:.9*f,gy:.8*f,dil:.6*f,wag:f*(13+Math.sin(t*13)*13)};
 }
+// Leans into the hand, shuts its eyes and purrs. `f` is how far it has given in.
+function petted(f,sway,t){
+  const o=CATS[me],e=ease(f),tilt=`translate(${(sway*11*e+Math.sin(t*52)*.7*e).toFixed(2)} ${(-5*e+Math.abs(sway)*5*e).toFixed(2)}) rotate(${(sway*9*e).toFixed(2)} 300 290)`;
+  const eyes=f>.62?{mood:'happy'}:f>.4?{blink:1}:{gx:sway*.5,gy:-.4*e};
+  const blush=[-1,1].map(q=>`<ellipse cx="${300+q*o.hw*.6}" cy="${208+o.hh*.42}" rx="15" ry="9" fill="#ff7f8d" opacity="${.42*e}"/>`).join('');
+  return sit({...eyes,tilt,wag:e*(4+Math.sin(t*2.3)*6)})+`<g transform="${tilt}">${blush}</g>`;
+}
+// One heart after the other, each rising and fading on its own.
+function hearts(age,until){
+  let out='';
+  for(let i=Math.max(0,Math.ceil((age-1.9)/.55));i*.55<Math.min(age,until);i++){
+    const p=(age-i*.55)/1.9,q=i%2?-1:1,size=(.55+i*7%5*.09)*Math.min(1,p*7)*(1+.25*Math.max(0,1-Math.abs(p-.14)*12));
+    const x=300+q*(CATS[me].hw+6+i*5%3*9)+Math.sin(p*5+i)*9,y=172-p*118;
+    out+=`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(q*10+Math.sin(p*5+i)*8).toFixed(1)}) scale(${size.toFixed(3)})" d="M0 -10 c-9 -20 -36 -10 -28 11 c5 12 19 18 28 27 c9 -9 23 -15 28 -27 c8 -21 -19 -31 -28 -11z" fill="#ee7f8b" opacity="${Math.min(1,(1-p)*2.2).toFixed(2)}"/>`;
+  }
+  return out;
+}
 function drawHero(t){
+  const h=hero,on=h.act=='pet'&&t-h.from<1.1;
+  if(on&&!h.petting)h.petAt=t-(t-h.petEnd<1?h.petEnd-h.petAt:0);
+  if(on)h.petEnd=t;
+  h.petting=on;
+  h.pet=clamp(h.pet+(on?.09:-.07),0,1);
+  h.sway+=((on?clamp((h.x-300)/(CATS[me].hw*.8),-1,1):0)-h.sway)*.16;
+  return drawCat(t)+hearts(t-h.petAt,h.petEnd-h.petAt+.01);
+}
+function drawCat(t){
   const h=hero,age=t-h.from,gx=clamp((h.x-300)/260,-1,1),gy=clamp((h.y-212)/260,-1,1);
-  if(h.act&&age>{pet:1.9,surprise:.8,angry:2.2}[h.act])h.act='';
-  if(h.act=='pet')return sit({},'pet');
+  if(h.act&&age>{pet:1.1,surprise:.8,angry:2.2}[h.act])h.act='';
   if(h.act=='angry')return sit({gx,gy,mood:'angry',tilt:`rotate(${Math.sin(t*40)*1.2} 300 280)`})+vein(408,120);
+  if(h.pet>0)return petted(h.pet,h.sway,t);
   if(h.act=='surprise')return sit({gx,gy,mood:'surprise',dil:.6})+alarm;
   if(t-h.key<.5)return sit({gx:0,gy:.7,side:h.side},'type');
   // Eases in and out, and keeps the part it was on until it has let go.
@@ -111,7 +138,7 @@ function drawHero(t){
 const wave=(t,s=1)=>Math.sin(t*s);
 const MOVES=[
  ['털실 굴리기','엎드려서 털실을 앞발로 톡톡 굴립니다.',t=>sit({lie:'bat',k:.5+.5*wave(t,5)},'lie')],
- ['쓰다듬기','머리를 만지면 눈을 감고 좋아합니다.',()=>sit({},'pet')],
+ ['쓰다듬기','손길을 따라 머리를 비비며 골골거립니다.',t=>petted(clamp(t*2.2,0,1),Math.sin(t*2.1)*.85,t)+hearts(t,1e9)],
  ['식빵 굽기','한동안 아무것도 하지 않으면 발을 접고 앉아 졸기 시작합니다.',t=>sit({blink:1,br:wave(t,1.6)},'loaf')],
  ['잠에서 깨기','자다가 깨면 머리를 절레절레 흔듭니다.',t=>{const p=t%3.2;return p<1.4?sit({blink:1,br:wave(t,1.6)},'sleep'):p<2.3?sit({mood:'happy',tilt:`rotate(${wave(p,34)*9} 300 280)`}):sit({dil:.6})}],
  ['귀 접기','귀를 건드리면 접었다 폅니다.',t=>{const q=Math.floor(t/1.3)%2?1:-1;return sit({gx:q*.5,gy:-.6,fold:{q,f:Math.max(0,Math.sin(t%1.3/1.3*Math.PI*1.4))}})}],

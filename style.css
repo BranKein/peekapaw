@@ -5,7 +5,7 @@ h1,h2{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-height:
 h1{font-size:clamp(52px,8vw,104px)}
 h2{font-size:clamp(32px,4vw,50px)}
 p{max-width:32em;margin:18px 0}
-svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+svg{display:block;overflow:visible;width:100%;height:auto;user-select:none;-webkit-user-select:none}
 a{color:inherit;text-underline-offset:3px}
 small{display:block;font-size:14px;line-height:1.55;max-width:34em;margin-top:18px}
 button{font:inherit;color:inherit;cursor:pointer;min-height:46px;touch-action:manipulation}
