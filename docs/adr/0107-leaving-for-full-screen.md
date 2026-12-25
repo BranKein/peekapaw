@@ -19,7 +19,9 @@ with yes or no, once a second, and nothing about the program is kept or logged.
   list needs a permission as long as window names are not read.
   - Beside a camera housing a full-screen window begins below it, exactly where a zoomed
     one begins. The menu bar's window tells them apart: while it is on the display, only
-    a window over the whole of it counts.
+    a window over the whole of it counts. macOS 27 keeps
+    listing the menu bar there, but under a strip as wide as the display that a zoomed
+    window does not have (seen with a full-screen video in Chrome).
   - A browser may hold the assertion through a helper. A helper belongs to the
     application it says it acts for, whose bundle it lies in, or which the system holds
     responsible for a WebKit service. `caffeinate` belongs to nobody.

@@ -50,6 +50,9 @@ mod native {
 
     /// The main menu's window level.
     const MENU_BAR: i32 = 24;
+    /// The level of what the system puts beside the camera housing over a full-screen
+    /// window. Single menu bar items share it, but are not as wide as the display.
+    const HOUSING_STRIP: i32 = 25;
     /// Beside a camera housing a full-screen window begins below it.
     const HOUSING: f64 = 50.0;
     /// Keeps a display awake for whoever started it, whatever is on it.
@@ -91,14 +94,19 @@ mod native {
         belongs: impl Fn(Holder, i32) -> bool,
     ) -> bool {
         // A window that is only zoomed has the same place as a full-screen one beside a
-        // camera housing. The menu bar tells them apart.
-        let menu_bar = windows.iter().any(|window| {
-            window.layer == MENU_BAR
-                && (window.area.y - display.y).abs() < 1.0
-                && window.area.x < display.x + display.width
-                && window.area.x + window.area.width > display.x
-        });
-        let allowed = if menu_bar { 1.0 } else { HOUSING };
+        // camera housing. Only there the menu bar is missing or, since macOS 27, stays
+        // listed under a strip as wide as the display.
+        let on_top = |layer, width| {
+            windows.iter().any(|window| {
+                window.layer == layer
+                    && (window.area.y - display.y).abs() < 1.0
+                    && window.area.x < display.x + display.width
+                    && window.area.x + window.area.width > display.x
+                    && window.area.width >= width
+            })
+        };
+        let zoomed = on_top(MENU_BAR, 0.0) && !on_top(HOUSING_STRIP, display.width - 1.0);
+        let allowed = if zoomed { 1.0 } else { HOUSING };
         windows
             .iter()
             .filter(|window| window.layer == 0)
@@ -365,6 +373,11 @@ mod tests {
         // Full screen beside a camera housing, and only zoomed in the same place.
         assert!(plays(&[window(7, 0, below)], &[holder(7)]));
         assert!(!plays(&[menu_bar, window(7, 0, below)], &[holder(7)]));
+        // As listed by macOS 27 for a full-screen video in a browser.
+        let strip = window(1, 25, area(1512.0, 0.0, 1512.0, 33.0));
+        let item = window(1, 25, area(2900.0, 0.0, 40.0, 33.0));
+        assert!(plays(&[strip, menu_bar, window(7, 0, below)], &[holder(7)]));
+        assert!(!plays(&[item, menu_bar, window(7, 0, below)], &[holder(7)]));
         // The menu bar may be on another display.
         let elsewhere = window(1, 24, area(0.0, 0.0, 1512.0, 33.0));
         assert!(plays(&[elsewhere, window(7, 0, below)], &[holder(7)]));
